@@ -22,6 +22,20 @@ export interface MatchMenuSheetProps {
   readonly onQuitConfirmed: () => void;
 }
 
+const QUIT_TEXT: Readonly<Record<GameMode, { readonly title: string; readonly warning: string; readonly button: string }>> = {
+  daily: {
+    title: "Quit today's Daily?",
+    warning: "Your Daily ends here and unanswered prompts count as misses. You can't replay it today.",
+    button: "Quit Daily",
+  },
+  casual: { title: "Quit this match?", warning: "This match won't be saved.", button: "Quit match" },
+  ranked: {
+    title: "Quit this Ranked match?",
+    warning: "It still counts as one of your matches this week. Unanswered prompts score 0, and your rating changes.",
+    button: "Quit Ranked match",
+  },
+};
+
 const MOTION_OPTIONS: readonly {
   readonly id: MotionPreference;
   readonly label: string;
@@ -46,7 +60,7 @@ export function MatchMenuSheet({
   onQuitConfirmed,
 }: MatchMenuSheetProps) {
   const [confirmingQuit, setConfirmingQuit] = useState(false);
-  const isDaily = mode === "daily";
+  const quit = QUIT_TEXT[mode];
 
   const handleClose = useCallback(() => {
     setConfirmingQuit(false);
@@ -58,16 +72,12 @@ export function MatchMenuSheet({
       open={open}
       title={
         confirmingQuit
-          ? isDaily
-            ? "Quit today's Daily?"
-            : "Quit this match?"
+          ? quit.title
           : "Match menu"
       }
       subtitle={
         confirmingQuit
-          ? isDaily
-            ? "Your Daily ends here and unanswered prompts count as misses. You can't replay it today."
-            : "This match won't be saved."
+          ? quit.warning
           : clockRunning
             ? "The clock keeps running while this is open."
             : "Paused between prompts."
@@ -93,7 +103,7 @@ export function MatchMenuSheet({
             className="btn btn-secondary h-12 w-full"
           >
             <span className="btn-face px-4 text-base text-danger">
-              {isDaily ? "Quit Daily" : "Quit match"}
+              {quit.button}
             </span>
           </button>
         </div>

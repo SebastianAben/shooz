@@ -428,22 +428,15 @@ describe("Next.js App Router API routes & Client API repositories", () => {
 
     const { triviaRepo, matchRepo } = createApiRepositories({ fetchImpl });
 
-    // Create a Ranked match (even with UR skin -> 0 bonus, null hint, rareExamples shown post-match)
+    // Create a Casual match end-to-end through API repositories (Ranked requires a signed-in account)
     const created = await matchRepo.createMatch({
-      mode: "ranked",
+      mode: "casual",
       theme: "matchday",
       equippedSkinId: "fixture-skin-mascot-crossover",
     });
     expect(created.prompts).toHaveLength(7);
-    expect(created.skinBonusActive).toBe(false);
+    expect(created.skinBonusActive).toBe(true);
     expect(matchRepo.getMatchTiming(created.matchId)).not.toBeNull();
-
-    // Hint must return null in Ranked
-    const rankedHint = await triviaRepo.requestHint(
-      created.matchId,
-      created.prompts[0]!.id
-    );
-    expect(rankedHint).toBeNull();
 
     // Play prompt 1 (correct) and prompt 2 (advance + timeout sync)
     const prompt0 = dataset.prompts.find((p) => p.id === created.prompts[0]!.id)!;
@@ -451,7 +444,7 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     clockMs += MATCH_CONFIG.previewDurationMs;
     const eval0 = await triviaRepo.evaluateAnswer({
       matchId: created.matchId,
-      mode: "ranked",
+      mode: "casual",
       promptId: prompt0.id,
       promptIndex: 0,
       rawInput: shoozillion.canonicalName,
@@ -460,7 +453,7 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     });
     expect(eval0.isCorrect).toBe(true);
     expect(eval0.basePoints).toBe(100);
-    expect(eval0.skinBonusPoints).toBe(0);
+    expect(eval0.skinBonusPoints).toBe(20);
     await matchRepo.recordAnswerResult(created.matchId, eval0);
 
     const advanced = await matchRepo.advancePrompt(created.matchId);
@@ -471,7 +464,7 @@ describe("Next.js App Router API routes & Client API repositories", () => {
       await matchRepo.recordAnswerResult(created.matchId, {
         ...eval0, promptIndex: index, promptId: created.prompts[index]!.id,
         isCorrect: false, outcome: "miss", timedOut: true,
-        normalizedInput: "", matchedCanonicalName: null, basePoints: 0, totalPoints: 0,
+        normalizedInput: "", matchedCanonicalName: null, basePoints: 0, skinBonusPoints: 0, totalPoints: 0,
       });
     }
 
@@ -479,12 +472,12 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     const [summary, rareExamples] = await Promise.all([
       matchRepo.completeMatch(created.matchId),
       triviaRepo.getPostMatchRareExamples(
-        "ranked",
+        "casual",
         created.prompts.map((p) => p.id)
       ),
     ]);
-    expect(summary.totalScore).toBe(100);
-    expect(summary.skinBonusScore).toBe(0);
+    expect(summary.totalScore).toBe(120);
+    expect(summary.skinBonusScore).toBe(20);
     expect(Object.keys(rareExamples)).toHaveLength(7);
 
     // Verify recent matches endpoint returns completed match

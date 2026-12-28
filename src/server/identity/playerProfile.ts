@@ -3,7 +3,7 @@ import type { AccountProfile } from "@/contracts/account";
 import { diffUtcDays, getUtcDateKey } from "@/contracts/daily";
 import { GOAL_TIERS, type GoalTier } from "@/contracts/game";
 import type { DailyStreakRecord } from "@/contracts/repositories";
-import { logDbError, matches, players, type ShoozDb } from "@/db";
+import { logDbError, matches, players, rankedPlayers, type ShoozDb } from "@/db";
 import { TriviaServiceError, isTriviaServiceError } from "@/server/wallet/serviceError";
 
 function toDbUnavailable(area: string, error: unknown): never {
@@ -73,30 +73,51 @@ export async function loadAccountProfile(
       isNotNull(matches.completedAt),
       eq(matches.leftEarly, false)
     );
-    const [[player], streak, modes, goalRows] = await Promise.all([
-      db
-        .select({ createdAt: players.createdAt })
-        .from(players)
-        .where(eq(players.id, playerId))
-        .limit(1),
-      readDailyStreak(db, playerId),
-      db
-        .select({
-          mode: matches.mode,
-          count: sql<number>`count(*)::int`,
-          best: sql<number>`max(${matches.totalScore})::int`,
-        })
-        .from(matches)
-        .where(played)
-        .groupBy(matches.mode),
-      db.execute<{ outcome: string; count: number }>(sql`
-        SELECT result ->> 'outcome' AS outcome, count(*)::int AS count
-        FROM ${matches}
-        CROSS JOIN LATERAL jsonb_array_elements(${matches.state} -> 'summary' -> 'results') AS result
-        WHERE ${played}
-        GROUP BY 1
-      `),
-    ]);
+    const [[player], streak, modes, goalRows, [rankedPlayer], [rankedCountRow]] =
+      await Promise.all([
+        db
+          .select({ createdAt: players.createdAt })
+          .from(players)
+          .where(eq(players.id, playerId))
+          .limit(1),
+        readDailyStreak(db, playerId),
+        db
+          .select({
+            mode: matches.mode,
+            count: sql<number>`count(*)::int`,
+            best: sql<number>`max(${matches.totalScore})::int`,
+          })
+          .from(matches)
+          .where(played)
+          .groupBy(matches.mode),
+        db.execute<{ outcome: string; count: number }>(sql`
+          SELECT result ->> 'outcome' AS outcome, count(*)::int AS count
+          FROM ${matches}
+          CROSS JOIN LATERAL jsonb_array_elements(${matches.state} -> 'summary' -> 'results') AS result
+          WHERE ${played}
+          GROUP BY 1
+        `),
+        db
+          .select({
+            rating: rankedPlayers.rating,
+            division: rankedPlayers.division,
+            bestDivision: rankedPlayers.bestDivision,
+          })
+          .from(rankedPlayers)
+          .where(eq(rankedPlayers.playerId, playerId))
+          .limit(1),
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(matches)
+          .where(
+            and(
+              eq(matches.playerId, playerId),
+              eq(matches.mode, "ranked"),
+              isNotNull(matches.rankedWeek),
+              isNotNull(matches.completedAt)
+            )
+          ),
+      ]);
     if (!player) {
       throw new TriviaServiceError(
         401,
@@ -114,6 +135,8 @@ export async function loadAccountProfile(
       streak.lastCompletedDateUtc !== null &&
       diffUtcDays(streak.lastCompletedDateUtc, getUtcDateKey(nowMs)) <= 1;
 
+    const rankedMatchesPlayed = rankedCountRow?.count ?? 0;
+
     return {
       playingSinceIso: player.createdAt.toISOString(),
       streak: { current: alive ? streak.currentStreak : 0, best: streak.bestStreak },
@@ -121,6 +144,15 @@ export async function loadAccountProfile(
       bestDailyScore: best("daily"),
       bestCasualScore: best("casual"),
       goals,
+      ranked:
+        rankedPlayer && rankedMatchesPlayed > 0
+          ? {
+              rating: rankedPlayer.rating,
+              division: rankedPlayer.division,
+              bestDivision: rankedPlayer.bestDivision,
+              matchesPlayed: rankedMatchesPlayed,
+            }
+          : null,
     };
   } catch (error) {
     toDbUnavailable("account profile", error);

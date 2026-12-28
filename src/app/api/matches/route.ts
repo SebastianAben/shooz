@@ -145,6 +145,14 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
         : clientId;
     const resolved = await resolvePlayer(request, { fallbackGuestDeviceId });
 
+    if (mode === "ranked" && resolved.kind !== "account") {
+      throw new TriviaServiceError(
+        403,
+        "RANKED_ACCOUNT_NEEDED",
+        "Sign in with an account to play Ranked."
+      );
+    }
+
     const created = await runWithResolvedPlayer(resolved, () =>
       getServerTriviaService().createMatch({
         mode,
@@ -153,11 +161,12 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
         dailyDateUtc,
         clientDailyDateUtc,
         clientId: resolved.playerId,
+        callerKind: resolved.kind,
         recentPromptIds:
           mode === "casual" && Array.isArray(recentPromptIds)
             ? recentPromptIds
             : undefined,
-        packId,
+        packId: mode === "ranked" ? undefined : packId,
       })
     );
 

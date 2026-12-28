@@ -61,7 +61,7 @@ export async function acquireTestPgDatabase(
     db: handle.db,
     truncateAll: async () => {
       await handle.db.execute(
-        sql`TRUNCATE TABLE matches, wallets, players, "session", "account", "verification", "user", answer_pick_counts, missing_answer_reports RESTART IDENTITY CASCADE`
+        sql`TRUNCATE TABLE ranked_players, matches, wallets, players, "session", "account", "verification", "user", answer_pick_counts, missing_answer_reports RESTART IDENTITY CASCADE`
       );
     },
     close: async () => {

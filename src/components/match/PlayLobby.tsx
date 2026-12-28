@@ -3,6 +3,7 @@
 import { Share2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { GAME_MODES, type GameMode } from "@/contracts/game";
+import type { RankedStatus } from "@/contracts/ranked";
 import type { DailyEntry } from "@/contracts/repositories";
 import {
   resolveEffectiveSkinBonuses,
@@ -26,6 +27,9 @@ export interface PlayLobbyProps {
   readonly dailyInProgress?: boolean;
   readonly dailyStreak?: DailyStreakDisplay;
   readonly dailyNotice?: string | null;
+  readonly rankedStatus?: RankedStatus | null;
+  /** Opens the login, or the account questions that are still open. */
+  readonly onRankedSignIn?: () => void;
   readonly isStarting: boolean;
   readonly onKickOff: () => void;
   readonly onPlayCasualFromDaily?: () => void;
@@ -49,6 +53,8 @@ export function PlayLobby({
   dailyInProgress = false,
   dailyStreak,
   dailyNotice,
+  rankedStatus,
+  onRankedSignIn,
   isStarting,
   onKickOff,
   onPlayCasualFromDaily,
@@ -97,6 +103,16 @@ export function PlayLobby({
   const isSelectedDailyComplete =
     selectedMode === "daily" && dailyCompletedEntry != null;
 
+  const rankedClosed = selectedMode === "ranked" && rankedStatus?.open === false;
+  const rankedNeedsSignIn = rankedClosed && rankedStatus.reason !== "accounts_off";
+  const rankedUsedUp =
+    selectedMode === "ranked" &&
+    rankedStatus?.open === true &&
+    rankedStatus.openMatchId === null &&
+    rankedStatus.matchesLeft === 0;
+  // Nothing to play here this week, or on this server: Casual is one tap away.
+  const playsCasualInstead = isSelectedDailyComplete || rankedUsedUp || (rankedClosed && !rankedNeedsSignIn);
+
   const primaryCtaLabel =
     selectedMode === "daily"
       ? isSelectedDailyComplete
@@ -104,12 +120,20 @@ export function PlayLobby({
         : dailyInProgress
           ? "Resume Daily"
           : "Play Daily"
-      : selectedMode === "casual"
+      : selectedMode === "casual" || playsCasualInstead
         ? "Play Casual"
-        : "Kick off";
+        : rankedNeedsSignIn
+          ? "Sign in to play Ranked"
+          : rankedStatus?.open && rankedStatus.openMatchId !== null
+            ? "Resume Ranked"
+            : "Play Ranked";
 
   const handlePrimaryClick = () => {
-    if (isSelectedDailyComplete) {
+    if (rankedNeedsSignIn) {
+      onRankedSignIn?.();
+      return;
+    }
+    if (playsCasualInstead) {
       if (onPlayCasualFromDaily) {
         onPlayCasualFromDaily();
       } else {
@@ -164,6 +188,7 @@ export function PlayLobby({
             dailyCompletedEntry={m === "daily" ? dailyCompletedEntry : undefined}
             dailyInProgress={m === "daily" && dailyInProgress}
             dailyStreak={m === "daily" ? dailyStreak : undefined}
+            rankedStatus={m === "ranked" ? rankedStatus : undefined}
             titleId={`shooz-mode-title-${m}`}
             buttonRef={(el) => {
               cardRefs.current[m] = el;

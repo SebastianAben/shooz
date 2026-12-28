@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react"
 import { MATCH_CONFIG, type GameMode } from "@/contracts/game";
 import type { DailyEntry } from "@/contracts/repositories";
 import type { SkinDefinition } from "@/contracts/skins";
+import type { RankedStatus } from "@/contracts/ranked";
 import { AnswerCombobox } from "./AnswerCombobox";
 import { CountdownBar } from "./CountdownBar";
 import { CountdownNumeral } from "./CountdownNumeral";
@@ -39,6 +40,8 @@ export interface MatchScreenProps {
   readonly dailyStreak?: DailyStreakDisplay;
   readonly dailySummaryStreak?: FullTimeDailyStreak | null;
   readonly dailyNotice?: string | null;
+  readonly rankedStatus?: RankedStatus | null;
+  readonly onRankedSignIn?: () => void;
   readonly onPlayCasualFromDaily?: () => void;
   readonly onShareDailyResult?: () => void;
   readonly reducedMotion: boolean;
@@ -82,6 +85,8 @@ export function MatchScreen({
   dailyStreak,
   dailySummaryStreak,
   dailyNotice,
+  rankedStatus,
+  onRankedSignIn,
   onPlayCasualFromDaily,
   onShareDailyResult,
   reducedMotion,
@@ -244,6 +249,8 @@ export function MatchScreen({
             dailyInProgress={dailyInProgress}
             dailyStreak={dailyStreak}
             dailyNotice={dailyNotice}
+            rankedStatus={rankedStatus}
+            onRankedSignIn={onRankedSignIn}
             isStarting={ui.beat === "starting"}
             onKickOff={() => void flow.startMatch()}
             onPlayCasualFromDaily={onPlayCasualFromDaily}
@@ -372,6 +379,7 @@ export function MatchScreen({
             dailyStreak={dailySummaryStreak}
             onShare={() => void flow.shareResult()}
             onPlayAgain={flow.playAgainFromSummary}
+            onPlayCasual={onPlayCasualFromDaily}
             onSwitchMode={flow.switchModeFromSummary}
             onReport={flow.openReportSheet}
             headingRef={fullTimeHeadingRef}

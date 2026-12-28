@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { GACHA_ECONOMY } from "@/contracts/gacha";
 import type { GameMode, GoalTier } from "@/contracts/game";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
-import { createLocalServerStore, createServerTriviaService, loadCuratedDataset } from "@/server/trivia";
+import { createServerTriviaService, loadCuratedDataset } from "@/server/trivia";
+import { createMemoryRankedTriviaStore } from "../helpers/memoryRankedStore";
 
 const DEVICE = "0b0f4a52-6a4e-4d6c-9d0c-6d8f0c1b2a33";
 const dataset = loadCuratedDataset();
@@ -13,22 +14,32 @@ const BASE = 270, BASE_COINS = 47;
 async function playMatch(mode: GameMode, skinId: string) {
   let nowMs = Date.parse("2026-12-26T09:00:00Z");
   const service = createServerTriviaService({
-    dataset, store: createLocalServerStore({ persistFilePath: null }), now: () => nowMs,
+    dataset, store: createMemoryRankedTriviaStore({ persistFilePath: null }), now: () => nowMs,
   });
-  const match = await service.createMatch({ mode, clientId: DEVICE, equippedSkinId: skinId });
+  const match = await service.createMatch({
+    mode,
+    clientId: DEVICE,
+    equippedSkinId: skinId,
+    ...(mode === "ranked" ? { callerKind: "account" as const } : {}),
+  });
   nowMs = Date.parse(match.previewEndsAtIso);
   const hints = [
     await service.requestHint(match.matchId, match.prompts[0]!.id, DEVICE),
     await service.requestHint(match.matchId, match.prompts[0]!.id, DEVICE),
   ];
   const results = [];
+  let currentPromptId = match.prompts[0]!.id;
   for (let i = 0; i < SHOTS.length; i += 1) {
     const tier = SHOTS[i]!;
-    const prompt = dataset.prompts.find((p) => p.id === match.prompts[i]!.id)!;
+    const prompt = dataset.prompts.find((p) => p.id === currentPromptId)!;
     const result = await service.evaluateAnswer(match.matchId, {
       promptId: prompt.id, rawInput: prompt.answers.find((a) => a.rarityTier === tier)?.canonicalName ?? "no such answer",
     }, DEVICE);
-    if (i < SHOTS.length - 1) nowMs = Date.parse((await service.advancePrompt(match.matchId, DEVICE)).previewEndsAtIso);
+    if (i < SHOTS.length - 1) {
+      const advanced = await service.advancePrompt(match.matchId, DEVICE);
+      nowMs = Date.parse(advanced.previewEndsAtIso);
+      currentPromptId = advanced.prompt.id;
+    }
     results.push(result);
   }
   return { match, hints, results, summary: (await service.completeMatch(match.matchId, {}, DEVICE)).summary };

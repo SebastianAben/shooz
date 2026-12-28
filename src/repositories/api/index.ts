@@ -1,3 +1,4 @@
+import type { RankedRepository } from "@/contracts/ranked";
 import {
   createApiMatchSessionBridge,
   type ApiClientOptions,
@@ -7,6 +8,7 @@ import {
   createApiMatchRepository,
   type ApiMatchRepository,
 } from "./apiMatchRepository";
+import { createApiRankedRepository } from "./apiRankedRepository";
 import { createApiTriviaRepository, type ApiTriviaRepository } from "./apiTriviaRepository";
 
 export * from "./apiClient";
@@ -16,10 +18,12 @@ export * from "./apiTriviaRepository";
 export * from "./apiMatchRepository";
 export * from "./apiWalletRepository";
 export * from "./apiAccountRepository";
+export * from "./apiRankedRepository";
 
 export interface ApiRepositoriesBundle {
   readonly triviaRepo: ApiTriviaRepository;
   readonly matchRepo: ApiMatchRepository;
+  readonly rankedRepo: RankedRepository;
   readonly bridge: ApiMatchSessionBridge;
 }
 
@@ -34,6 +38,7 @@ export function createApiRepositories(
   return {
     triviaRepo: createApiTriviaRepository({ ...options, bridge }),
     matchRepo: createApiMatchRepository({ ...options, bridge }),
+    rankedRepo: createApiRankedRepository(options),
     bridge,
   };
 }

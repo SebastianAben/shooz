@@ -26,6 +26,7 @@ import {
   setServerTriviaServiceForTesting,
   type StoredServerMatch,
 } from "@/server/trivia/serverTriviaService";
+import { createMemoryRankedTriviaStore } from "../helpers/memoryRankedStore";
 
 const DEVICE_A = "14f8422c-53e9-4734-9b39-033bd511f232";
 const DEVICE_B = "fd08f555-0c6d-42cc-9e2c-06a771647cbb";
@@ -101,7 +102,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     let nowMs = BASE_TIME;
     const service = createServerTriviaService({
       dataset,
-      store: createLocalServerStore({ persistFilePath: null }),
+      store: createMemoryRankedTriviaStore({ persistFilePath: null }),
       now: () => nowMs,
     });
 
@@ -111,10 +112,17 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     // 1. Casual and Ranked matches must NEVER include today's Daily prompt IDs
     for (const mode of ["casual", "ranked"] as const) {
       for (let i = 0; i < 10; i += 1) {
-        const match = await service.createMatch({ mode, clientId: DEVICE_A });
-        expect(match.prompts).toHaveLength(7);
+        const match = await service.createMatch({
+          mode,
+          clientId: DEVICE_A,
+          ...(mode === "ranked" ? { callerKind: "account" as const } : {}),
+        });
+        expect(match.totalPrompts).toBe(7);
         for (const prompt of match.prompts) {
           expect(todayDailyIds.has(prompt.id)).toBe(false);
+        }
+        if (mode === "ranked") {
+          await service.completeMatch(match.matchId, { forfeit: true }, DEVICE_A);
         }
       }
     }
@@ -209,7 +217,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const stateAfterP1 = (await service.getMatchPublicState(match.matchId, DEVICE_A))!;
     expect(stateAfterP1.results).toHaveLength(2);
     expect(stateAfterP1.results[1]).toMatchObject({
-      promptId: match.prompts[1]!.id,
+      promptId: firstAdvance.prompt.id,
       outcome: "miss",
       timedOut: true,
       totalPoints: 0,
@@ -228,7 +236,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const completed = await service.completeMatch(match.matchId, { forfeit: false }, DEVICE_A);
     expect(completed.summary.results).toHaveLength(7);
     expect(completed.summary.results[6]).toMatchObject({
-      promptId: match.prompts[6]!.id,
+      promptId: lastTiming.prompt.id,
       outcome: "miss",
       timedOut: true,
       totalPoints: 0,

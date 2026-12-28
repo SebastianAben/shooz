@@ -61,15 +61,15 @@ After each match: **new rating = rating + (score × 5 − rating) ÷ 8**, rounde
 
 A player goes up on reaching the limit, and down only at more than 100 below it. This stops jumping back and forth at the border.
 
-**Checked with a simulation**, seed `20261229`, 1,500 careers of 100 matches per player type. The player types are assumptions, built on the editorial pick counts in the bank; there are no real Ranked scores yet.
+**Checked with a simulation** (`scripts/ranked-ladder/simulate.mjs`), seed `20261229`, 1,500 careers of 100 matches per player type. The player types are assumptions, built on the editorial pick counts in the bank; there are no real Ranked scores yet.
 
 | Average score | Division | Matches to get there (half of players / 90%) | Time spent in that division | Division changes per 10 matches |
 | ---: | --- | ---: | ---: | ---: |
 | 90 | Sunday League | 1 / 1 | 100% | 0.0 |
 | 190 | Amateur | 14 / 20 | 85% | 0.4 |
-| 250 | Semi-Pro | 15 / 22 | 81% | 0.5 |
+| 250 | Semi-Pro | 15 / 22 | 80% | 0.5 |
 | 315 | Pro | 16 / 22 | 86% | 0.4 |
-| 385 | World Class | 18 / 23 | 88% | 0.4 |
+| 385 | World Class | 18 / 24 | 87% | 0.4 |
 | 470 | Shooz Legend | 17 / 21 | 100% | 0.0 |
 
 So a player who uses all 15 matches needs one to two weeks to reach the right division. Dividing by 6 is faster (10 to 13 matches) but gives nearly twice as many division changes; 12 needs 21 to 27 matches.
@@ -79,10 +79,10 @@ So a player who uses all 15 matches needs one to two weeks to reach the right di
 | Matches played by the 300 player / the 250 player | The better player wins |
 | --- | ---: |
 | 15 / 15 | 89% |
-| 10 / 15 | 72% |
+| 10 / 15 | 71% |
 | 5 / 15 | 21% |
-| 15 / 30 (no limit) | 64% |
-| 15 / 100 (no limit) | 16% |
+| 15 / 30 (no limit) | 65% |
+| 15 / 100 (no limit) | 17% |
 
 A player who uses only 5 of the 15 has no bad match to drop, and is at a clear disadvantage. That is the price of counting the best 5.
 
@@ -95,7 +95,7 @@ A player who uses only 5 of the 15 has no bad match to drop, and is at a clear d
 - **Questions:** chosen by the server only. `packId` is ignored, and the theme changes the stadium but not the questions. Today's Daily and the player's Ranked questions of this week are excluded. Of the rest, questions this player has not had in any mode come first, then the ones from longest ago.
 - **Finish:** score, rating and division are saved in the same transaction as the match, once. Sending the request again changes nothing.
 - **Old Ranked matches** stay in the history but do not count for rating or week. They were played with G1 to G6 open.
-- **Tables:** `ranked_players` (rating, division, best division; deleted with the player), and on `matches` the week and the rating before and after. One partial unique index allows only one open Ranked match per player. Migration `0004`; `SERVICE_VERSION` 16.
+- **Tables:** `ranked_players` (rating, division, best division; deleted with the player), and on `matches` the week and the rating before and after. One partial unique index allows only one open Ranked match per player. Migration `0004`; `SERVICE_VERSION` 17.
 
 **Known limits.** Nobody can stop a player from searching on a second device within 25 seconds, or from learning answers: Casual is unlimited and shows a rare answer for each question after the match, and Ranked shows it too (PRD §11). More questions make this harder, not impossible. A player can also delete the account, or use a second Google account, and start again with 15 matches.
 

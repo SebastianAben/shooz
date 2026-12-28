@@ -87,6 +87,7 @@ export type MatchAction =
       readonly mode: GameMode;
       readonly theme: ThemeId;
       readonly prompts: readonly TriviaPromptPublic[];
+      readonly totalPrompts?: number;
       readonly equippedSkin: SkinDefinition | null;
       readonly nowMs: number;
       readonly dailyDateUtc?: string | null;
@@ -122,6 +123,7 @@ export type MatchAction =
   | {
       readonly type: "ADVANCE_PROMPT";
       readonly nowMs: number;
+      readonly nextPrompt?: TriviaPromptPublic;
     }
   | {
       readonly type: "SYNC_SUMMARY";
@@ -286,6 +288,12 @@ export function matchReducer(
       const results = action.results ?? [];
       const baseScore = results.reduce((sum, r) => sum + r.basePoints, 0);
       const skinBonusScore = results.reduce((sum, r) => sum + r.skinBonusPoints, 0);
+      const totalPrompts =
+        typeof action.totalPrompts === "number" &&
+        Number.isInteger(action.totalPrompts) &&
+        action.totalPrompts >= action.prompts.length
+          ? action.totalPrompts
+          : action.prompts.length;
 
       return {
         matchId: action.matchId,
@@ -294,7 +302,7 @@ export function matchReducer(
         phase: "preview",
         prompts: action.prompts,
         currentPromptIndex: action.currentPromptIndex ?? 0,
-        totalPrompts: action.prompts.length,
+        totalPrompts,
         equippedSkin: action.equippedSkin,
         skinBonusActive: isSkinBonusActive(action.mode),
         phaseStartedAtMs: action.nowMs,
@@ -605,9 +613,20 @@ export function matchReducer(
 
       const nextIndex = state.currentPromptIndex + 1;
       if (nextIndex < state.totalPrompts) {
+        let nextPrompts = state.prompts;
+        if (action.nextPrompt) {
+          const copy = [...state.prompts];
+          copy[nextIndex] = action.nextPrompt;
+          nextPrompts = copy;
+        }
+        // Never advance to an index without a prompt loaded (prevents a blank match screen).
+        if (!nextPrompts[nextIndex]) {
+          return state;
+        }
         return {
           ...state,
           phase: "preview",
+          prompts: nextPrompts,
           currentPromptIndex: nextIndex,
           phaseStartedAtMs: action.nowMs,
           phaseDeadlineAtMs: action.nowMs + MATCH_CONFIG.previewDurationMs,

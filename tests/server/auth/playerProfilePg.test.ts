@@ -79,6 +79,7 @@ describePg("PB10 step 7: numbers of the profile", () => {
       bestDailyScore: 500,
       bestCasualScore: 412,
       goals: { tap_in: 2, inside_box: 1, outside_box: 0, screamer: 1, half_field: 1 },
+      ranked: null,
     });
     // Two days later the streak is over, the best one stays.
     expect((await loadAccountProfile(pg.db, me, NOW + 86_400_000)).streak).toEqual({ current: 0, best: 3 });

@@ -80,12 +80,13 @@ export function formatCountdownSpoken(ms: number): string {
  */
 export function buildForfeitedDailySummary(engine: MatchEngineState): MatchSummary {
   const completedAtIso = new Date().toISOString();
-  const totalPrompts = engine.prompts.length || MATCH_CONFIG.promptsPerMatch;
+  const totalPrompts =
+    engine.totalPrompts || engine.prompts.length || MATCH_CONFIG.promptsPerMatch;
   const results: AnswerEvaluationResult[] = [...engine.results];
   for (let idx = results.length; idx < totalPrompts; idx += 1) {
     const prompt = engine.prompts[idx];
     results.push({
-      promptId: prompt?.id ?? `forfeit-${idx}`,
+      promptId: prompt?.id ?? `unseen-${idx}`,
       promptIndex: idx,
       isCorrect: false,
       normalizedInput: "",

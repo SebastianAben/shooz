@@ -6,8 +6,11 @@ import type { AccountProfile } from "@/contracts/account";
 import { GOAL_TIERS, type ThemeId } from "@/contracts/game";
 import type { SkinDefinition } from "@/contracts/skins";
 import { amount } from "@/components/tabs/gachaText";
+import { DivisionBadge } from "@/components/ranked/DivisionBadge";
+import { getDivisionMeta } from "@/components/ranked/rankedText";
 import { useDevicePixelRatio } from "@/components/tabs/LockerRoomCanvas";
 import { PANEL_QUERY } from "@/components/tabs/lockerRoomView";
+import { isHigherDivision } from "@/engine/ranked/ladder";
 import { GOAL_TIER_TOKENS, SKIN_RARITY_TOKENS } from "@/ui/tokens";
 import { SkinPortrait } from "./SkinPortrait";
 import { SkinShirt } from "./SkinShirt";
@@ -141,6 +144,30 @@ export function ProfilePage({
           <Stat label="Best Daily" value={profile?.bestDailyScore} color="var(--shooz-gold)" />
           <Stat label="Best Casual" value={profile?.bestCasualScore} color="var(--shooz-emerald)" />
         </dl>
+
+        {profile?.ranked ? (
+          <div className="profile__box" data-testid="profile-ranked">
+            <h3>
+              Ranked
+              <span className="tabular text-fg">
+                {amount(profile.ranked.matchesPlayed)} {profile.ranked.matchesPlayed === 1 ? "match" : "matches"}
+              </span>
+            </h3>
+            <div className="flex items-center gap-3">
+              <DivisionBadge division={profile.ranked.division} size={48} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-semibold text-fg">{getDivisionMeta(profile.ranked.division).label}</p>
+                {isHigherDivision(profile.ranked.bestDivision, profile.ranked.division) ? (
+                  <p className="text-sm text-fg-secondary">Best: {getDivisionMeta(profile.ranked.bestDivision).label}</p>
+                ) : null}
+              </div>
+              <p className="shrink-0 text-right text-xs font-semibold text-fg-secondary">
+                Rating
+                <span className="tabular block font-display text-display-2 font-normal text-gold">{amount(profile.ranked.rating)}</span>
+              </p>
+            </div>
+          </div>
+        ) : null}
 
         <div className="profile__box">
           <h3>Goals scored</h3>

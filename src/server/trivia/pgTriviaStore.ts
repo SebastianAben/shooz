@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { DailyStatus } from "@/contracts/repositories";
+import { RANKED_RULES } from "@/contracts/ranked";
 import type { MatchSummary } from "@/contracts/trivia";
 import {
   DB_POOL_DEFAULTS,
@@ -10,16 +11,34 @@ import {
   matches,
   missingAnswerReports,
   players,
+  rankedPlayers,
   type ShoozDb,
   type MatchRow,
   type NewMatchRow,
 } from "@/db";
+import {
+  computeWeeklyScore,
+  getNextDivision,
+  getNextRating,
+  isHigherDivision,
+} from "@/engine/ranked/ladder";
 import {
   getActiveAccountGuard,
   getActiveGuestGuardPlayerId,
 } from "@/server/identity";
 import { TriviaServiceError, isTriviaServiceError } from "../wallet/serviceError";
 import type { PendingCoinMatch } from "../wallet/walletService";
+import type {
+  CloseOverdueRankedBatchParams,
+  CloseOverdueRankedBatchResult,
+  ClosedRankedCoinItem,
+  CreateRankedMatchTxContext,
+  OpenRankedMatchSnapshot,
+  RankedFinishTxParams,
+  RankedFinishTxResult,
+  RankedPromptHistoryEntry,
+  RankedStore,
+} from "./rankedStore";
 import {
   ABANDONED_MATCH_INACTIVITY_MS,
   MAX_STORED_RECENT_MATCHES,
@@ -86,6 +105,9 @@ export function storedMatchToRow(match: StoredServerMatch): NewMatchRow {
     leftEarly,
     coinsPending,
     allPromptsAnswered,
+    rankedWeek: match.rankedWeek ?? null,
+    rankedRatingBefore: match.rankedRatingBefore ?? null,
+    rankedRatingAfter: match.rankedRatingAfter ?? null,
     state: stateWithoutPlayer,
   };
 }
@@ -101,6 +123,9 @@ export function rowToStoredMatch(row: MatchRow): StoredServerMatch {
     totalScore: row.totalScore,
     coinsPending: row.coinsPending,
     leftEarly: row.leftEarly,
+    rankedWeek: row.rankedWeek,
+    rankedRatingBefore: row.rankedRatingBefore,
+    rankedRatingAfter: row.rankedRatingAfter,
   };
 }
 
@@ -252,6 +277,9 @@ async function upsertMatchRow(
         leftEarly: row.leftEarly,
         coinsPending: row.coinsPending,
         allPromptsAnswered: row.allPromptsAnswered,
+        rankedWeek: row.rankedWeek,
+        rankedRatingBefore: row.rankedRatingBefore,
+        rankedRatingAfter: row.rankedRatingAfter,
         state: row.state,
       },
     });
@@ -429,6 +457,10 @@ export function createPgTriviaStore(
                       AND player_id IS NOT NULL
                       AND daily_date_utc >= ${referenceDateUtc}
                     )
+                    AND NOT (
+                      mode = 'ranked'
+                      AND ranked_week IS NOT NULL
+                    )
                     AND id <> ${match.matchId}
                   FOR UPDATE SKIP LOCKED
                 )
@@ -469,15 +501,26 @@ export function createPgTriviaStore(
               );
             } else if (guestGuardId) {
               await assertGuestUnclaimedInTx(tx, guestGuardId);
+            } else {
+              // Preserve canonical lock order (players before matches) for background jobs & direct calls.
+              const [owner] = await tx
+                .select({ playerId: matches.playerId })
+                .from(matches)
+                .where(eq(matches.id, matchId))
+                .limit(1);
+              if (owner?.playerId) {
+                await tx
+                  .select({ id: players.id })
+                  .from(players)
+                  .where(eq(players.id, owner.playerId))
+                  .for("update");
+              }
             }
             const [lockedRow] = await tx
               .select()
               .from(matches)
               .where(eq(matches.id, matchId))
               .for("update");
-            if (lockedRow?.playerId && !accountGuard && !guestGuardId) {
-              await assertGuestUnclaimedInTx(tx, lockedRow.playerId);
-            }
             const txStore = buildStoreOnExecutor(() => tx, {
               matchId,
               cachedMatch: lockedRow ? rowToStoredMatch(lockedRow) : null,
@@ -817,9 +860,396 @@ export function createPgTriviaStore(
           mapPgTriviaError(error);
         }
       },
+
+      ranked: buildRankedStore(getExecutor),
     };
 
     return store;
+  }
+
+  function buildRankedStore(getExecutor: () => PgExecutor): RankedStore {
+    async function selectOpenRankedMatch(
+      executor: PgExecutor,
+      playerId: string
+    ): Promise<OpenRankedMatchSnapshot | null> {
+      const [row] = await executor
+        .select({ id: matches.id, startedAt: matches.startedAt })
+        .from(matches)
+        .where(
+          and(
+            eq(matches.playerId, playerId),
+            eq(matches.mode, "ranked"),
+            isNull(matches.completedAt),
+            isNotNull(matches.rankedWeek)
+          )
+        )
+        .limit(1);
+      return row ? { matchId: row.id, startedAtMs: row.startedAt.getTime() } : null;
+    }
+
+    return {
+      async getOpenRankedMatch(
+        rawPlayerId: string
+      ): Promise<OpenRankedMatchSnapshot | null> {
+        const playerId = rawPlayerId.toLowerCase();
+        try {
+          return await selectOpenRankedMatch(getExecutor(), playerId);
+        } catch (error) {
+          mapPgTriviaError(error);
+        }
+      },
+
+      async getRankedStatusData(rawPlayerId: string, weekId: string) {
+        const playerId = rawPlayerId.toLowerCase();
+        try {
+          const executor = getExecutor();
+          const [[playerRow], weekRows, openMatch] = await Promise.all([
+            executor
+              .select({
+                rating: rankedPlayers.rating,
+                division: rankedPlayers.division,
+                bestDivision: rankedPlayers.bestDivision,
+              })
+              .from(rankedPlayers)
+              .where(eq(rankedPlayers.playerId, playerId))
+              .limit(1),
+            executor
+              .select({
+                id: matches.id,
+                baseScore: matches.baseScore,
+                completedAt: matches.completedAt,
+                startedAt: matches.startedAt,
+              })
+              .from(matches)
+              .where(
+                and(
+                  eq(matches.mode, "ranked"),
+                  eq(matches.rankedWeek, weekId),
+                  eq(matches.playerId, playerId)
+                )
+              ),
+            selectOpenRankedMatch(executor, playerId),
+          ]);
+
+          return {
+            player: playerRow ?? {
+              rating: 0,
+              division: "sunday_league",
+              bestDivision: "sunday_league",
+            },
+            weekMatches: weekRows.map((row) => ({
+              matchId: row.id,
+              baseScore: row.baseScore,
+              completedAtMs: row.completedAt ? row.completedAt.getTime() : null,
+              startedAtMs: row.startedAt.getTime(),
+            })),
+            openMatch,
+          };
+        } catch (error) {
+          mapPgTriviaError(error);
+        }
+      },
+
+      async runCreateRankedMatchTx<T>(
+        rawPlayerId: string,
+        weekId: string,
+        fn: (tx: CreateRankedMatchTxContext) => Promise<T>
+      ): Promise<T> {
+        const playerId = rawPlayerId.toLowerCase();
+        try {
+          const db = requireDb();
+          return await db.transaction(async (tx) => {
+            await tx.execute(
+              sql`SELECT set_config('lock_timeout', ${`${lockTimeoutMs}ms`}, true)`
+            );
+            // Lock players row FOR UPDATE so concurrent starts serialize strictly.
+            await upsertPlayer(tx, playerId);
+            await tx
+              .select({ id: players.id })
+              .from(players)
+              .where(eq(players.id, playerId))
+              .for("update");
+
+            const txCtx: CreateRankedMatchTxContext = {
+              async countWeekMatches(): Promise<number> {
+                const [row] = await tx
+                  .select({ count: sql<number>`count(*)::int` })
+                  .from(matches)
+                  .where(
+                    and(
+                      eq(matches.mode, "ranked"),
+                      eq(matches.rankedWeek, weekId),
+                      eq(matches.playerId, playerId)
+                    )
+                  );
+                return row?.count ?? 0;
+              },
+
+              async getOpenRankedMatch(): Promise<OpenRankedMatchSnapshot | null> {
+                return await selectOpenRankedMatch(tx, playerId);
+              },
+
+              async getPromptHistory(): Promise<readonly RankedPromptHistoryEntry[]> {
+                // Single bounded, indexed query extracting prompt IDs in SQL (never loads whole match states).
+                const res = await tx.execute<{
+                  prompt_id: string;
+                  last_seen_ms: number;
+                  last_seen_seq: string;
+                  week_ranked_ms: number | null;
+                  week_ranked_seq: string | null;
+                }>(sql`
+                  WITH player_matches AS (
+                    (
+                      SELECT
+                        mode,
+                        ranked_week,
+                        started_at,
+                        seq,
+                        state -> 'promptIds' AS prompt_ids
+                      FROM matches
+                      WHERE player_id = ${playerId}
+                        AND mode = 'ranked'
+                        AND ranked_week = ${weekId}
+                      ORDER BY started_at DESC, seq DESC
+                      LIMIT 30
+                    )
+                    UNION ALL
+                    (
+                      SELECT
+                        mode,
+                        ranked_week,
+                        started_at,
+                        seq,
+                        state -> 'promptIds' AS prompt_ids
+                      FROM matches
+                      WHERE player_id = ${playerId}
+                      ORDER BY started_at DESC, seq DESC
+                      LIMIT 200
+                    )
+                  )
+                  SELECT
+                    p.prompt_id,
+                    MAX(EXTRACT(EPOCH FROM pm.started_at) * 1000)::double precision AS last_seen_ms,
+                    MAX(pm.seq)::bigint AS last_seen_seq,
+                    MAX(
+                      CASE
+                        WHEN pm.mode = 'ranked' AND pm.ranked_week = ${weekId}
+                        THEN EXTRACT(EPOCH FROM pm.started_at) * 1000
+                      END
+                    )::double precision AS week_ranked_ms,
+                    MAX(
+                      CASE
+                        WHEN pm.mode = 'ranked' AND pm.ranked_week = ${weekId}
+                        THEN pm.seq
+                      END
+                    )::bigint AS week_ranked_seq
+                  FROM player_matches pm
+                  CROSS JOIN LATERAL jsonb_array_elements_text(pm.prompt_ids) AS p(prompt_id)
+                  WHERE jsonb_typeof(pm.prompt_ids) = 'array'
+                  GROUP BY p.prompt_id
+                `);
+
+                return res.rows.map((row) => ({
+                  promptId: row.prompt_id,
+                  lastSeenMs: Number(row.last_seen_ms),
+                  lastSeenSeq: Number(row.last_seen_seq),
+                  weekRankedMs:
+                    row.week_ranked_ms === null ? null : Number(row.week_ranked_ms),
+                  weekRankedSeq:
+                    row.week_ranked_seq === null ? null : Number(row.week_ranked_seq),
+                }));
+              },
+
+              async insertMatch(match: StoredServerMatch): Promise<void> {
+                const row = storedMatchToRow(match);
+                await tx.insert(matches).values(row);
+              },
+            };
+
+            return await fn(txCtx);
+          });
+        } catch (error) {
+          mapPgTriviaError(error);
+        }
+      },
+
+      async applyRankedFinish(
+        params: RankedFinishTxParams
+      ): Promise<RankedFinishTxResult> {
+        const playerId = params.playerId.toLowerCase();
+        try {
+          const executor = getExecutor();
+          const [currentRow] = await executor
+            .select({
+              rating: rankedPlayers.rating,
+              division: rankedPlayers.division,
+              bestDivision: rankedPlayers.bestDivision,
+            })
+            .from(rankedPlayers)
+            .where(eq(rankedPlayers.playerId, playerId))
+            .for("update");
+
+          const ratingBefore = currentRow?.rating ?? 0;
+          const divisionBefore = currentRow?.division ?? "sunday_league";
+          const bestBefore = currentRow?.bestDivision ?? "sunday_league";
+
+          const ratingAfter = Math.max(
+            0,
+            getNextRating(ratingBefore, params.baseScore)
+          );
+          const divisionAfter = getNextDivision(divisionBefore, ratingAfter);
+          const bestDivision = isHigherDivision(divisionAfter, bestBefore)
+            ? divisionAfter
+            : bestBefore;
+
+          const weekRows = await executor
+            .select({
+              id: matches.id,
+              baseScore: matches.baseScore,
+              completedAt: matches.completedAt,
+            })
+            .from(matches)
+            .where(
+              and(
+                eq(matches.mode, "ranked"),
+                eq(matches.rankedWeek, params.weekId),
+                eq(matches.playerId, playerId)
+              )
+            );
+
+          const otherCompletedScores = weekRows
+            .filter((row) => row.id !== params.matchId && row.completedAt !== null)
+            .map((row) => row.baseScore);
+          const { weeklyScore: weeklyScoreBefore } =
+            computeWeeklyScore(otherCompletedScores);
+          const { weeklyScore: weeklyScoreAfter } = computeWeeklyScore([
+            ...otherCompletedScores,
+            params.baseScore,
+          ]);
+          const totalStartedInWeek = weekRows.some((row) => row.id === params.matchId)
+            ? weekRows.length
+            : weekRows.length + 1;
+          const matchesLeft = Math.max(
+            0,
+            RANKED_RULES.matchesPerWeek - totalStartedInWeek
+          );
+
+          await executor
+            .insert(rankedPlayers)
+            .values({
+              playerId,
+              rating: ratingAfter,
+              division: divisionAfter,
+              bestDivision,
+              updatedAt: new Date(params.completedAtMs),
+            })
+            .onConflictDoUpdate({
+              target: rankedPlayers.playerId,
+              set: {
+                rating: ratingAfter,
+                division: divisionAfter,
+                bestDivision,
+                updatedAt: new Date(params.completedAtMs),
+              },
+            });
+
+          return {
+            ratingBefore,
+            ratingAfter,
+            rankedResult: {
+              weekId: params.weekId,
+              ratingBefore,
+              ratingAfter,
+              divisionBefore,
+              divisionAfter,
+              weeklyScoreBefore,
+              weeklyScoreAfter,
+              matchesLeft,
+            },
+          };
+        } catch (error) {
+          mapPgTriviaError(error);
+        }
+      },
+
+      async closeOverdueRankedBatch(
+        params: CloseOverdueRankedBatchParams
+      ): Promise<CloseOverdueRankedBatchResult> {
+        const safeBatchSize = Math.max(
+          1,
+          Math.min(500, Math.floor(params.batchSize))
+        );
+        const cutoff = new Date(params.cutoffMs);
+        try {
+          const db = requireDb();
+          return await db.transaction(async (tx) => {
+            await tx.execute(
+              sql`SELECT set_config('lock_timeout', ${`${lockTimeoutMs}ms`}, true)`
+            );
+
+            // Lock order: players (sorted by id ASC, SKIP LOCKED) BEFORE matches (SKIP LOCKED).
+            const lockedPlayersRes = await tx.execute<{ id: string }>(sql`
+              SELECT p.id
+              FROM players p
+              WHERE p.id IN (
+                SELECT DISTINCT m.player_id
+                FROM matches m
+                WHERE m.mode = 'ranked'
+                  AND m.completed_at IS NULL
+                  AND m.ranked_week IS NOT NULL
+                  AND m.started_at <= ${cutoff}
+                  AND m.player_id IS NOT NULL
+                LIMIT ${safeBatchSize}
+              )
+              ORDER BY p.id ASC
+              FOR UPDATE OF p SKIP LOCKED
+            `);
+            const lockedPlayerIds = lockedPlayersRes.rows
+              .map((r) => r.id)
+              .filter((id): id is string => typeof id === "string" && id.length > 0);
+            if (lockedPlayerIds.length === 0) {
+              return { closedCount: 0, pendingCoins: [] };
+            }
+
+            const overdueRows = await tx
+              .select()
+              .from(matches)
+              .where(
+                and(
+                  inArray(matches.playerId, lockedPlayerIds),
+                  eq(matches.mode, "ranked"),
+                  isNull(matches.completedAt),
+                  isNotNull(matches.rankedWeek),
+                  lte(matches.startedAt, cutoff)
+                )
+              )
+              .orderBy(asc(matches.id))
+              .for("update", { skipLocked: true });
+
+            let closedCount = 0;
+            const pendingCoins: ClosedRankedCoinItem[] = [];
+
+            for (const row of overdueRows) {
+              const stored = rowToStoredMatch(row);
+              const txStore = buildStoreOnExecutor(() => tx, {
+                matchId: stored.matchId,
+                cachedMatch: stored,
+                hasCachedMatch: true,
+              });
+              const coinItem = await params.closeMatch(txStore, stored);
+              closedCount += 1;
+              if (coinItem) {
+                pendingCoins.push(coinItem);
+              }
+            }
+
+            return { closedCount, pendingCoins };
+          });
+        } catch (error) {
+          mapPgTriviaError(error);
+        }
+      },
+    };
   }
 
   return buildStoreOnExecutor(requireDb);

@@ -77,6 +77,8 @@ import { AccountButton } from "@/components/account/AccountButton";
 import { AccountSheets } from "@/components/account/AccountSheets";
 import { ProfilePage } from "@/components/account/ProfilePage";
 import { useAccount, type AccountReturn } from "@/components/account/useAccount";
+import { useRankedStatus } from "@/components/ranked/useRankedStatus";
+import type { RankedRepository } from "@/contracts/ranked";
 import { GachaPage } from "@/components/tabs/GachaPage";
 import { celebrationName } from "@/components/tabs/gachaText";
 import { LeaderboardPreview } from "@/components/tabs/LeaderboardPreview";
@@ -105,6 +107,7 @@ import {
   createApiAccountRepository,
   fetchEntityCatalog,
   WALLET_CACHE_STORAGE_KEY,
+  createApiRankedRepository,
   createApiWalletRepository,
   type ApiDailyStatus,
 } from "@/repositories/api";
@@ -168,6 +171,7 @@ export interface ShoozShellProps {
   /** False on a server without Google sign-in: no button and no questions. */
   readonly accountsEnabled?: boolean;
   readonly accountRepo?: AccountRepository;
+  readonly rankedRepo?: RankedRepository;
   readonly navigate?: (url: string) => void;
 }
 
@@ -236,6 +240,7 @@ export function ShoozShell({
   nowFn = Date.now,
   accountsEnabled = false,
   accountRepo: providedAccountRepo,
+  rankedRepo: providedRankedRepo,
   navigate = goToUrl,
 }: ShoozShellProps) {
   const shellRootRef = useRef<HTMLDivElement | null>(null);
@@ -262,6 +267,8 @@ export function ShoozShell({
     [defaultApiRepos]
   );
   const accountRepo = providedAccountRepo ?? defaultAccountRepo;
+  const defaultRankedRepo = useMemo(() => createApiRankedRepository(), []);
+  const rankedRepo = providedRankedRepo ?? defaultRankedRepo;
   const soundEngine = useMemo(
     () => providedSoundEngine ?? getGameSoundEngine(),
     [providedSoundEngine]
@@ -433,6 +440,11 @@ export function ShoozShell({
     onStarted: () => showToast("Your collection is saved.", true),
   });
   const accountReady = account.ready;
+  const { status: rankedStatus, refresh: refreshRanked } = useRankedStatus({
+    repo: rankedRepo,
+    accountsEnabled,
+    signedIn: account.status ? account.isSignedIn : null,
+  });
 
   const stageDispatch = useCallback((command: StageCommand) => {
     stageRef.current?.dispatch(command);
@@ -556,6 +568,7 @@ export function ShoozShell({
   const handleMatchCompleted = useCallback(
     (summary: MatchSummary, promptIds: readonly string[]) => {
       setLeaderboardRefreshKey((k) => k + 1);
+      if (summary.mode === "ranked") void refreshRanked();
 
       // The server pays a match when it completes it; the browser only asks for the new balance.
       if (!summary.provisional) void refreshWallet().catch(() => {});
@@ -574,6 +587,7 @@ export function ShoozShell({
       }
     },
     [
+      refreshRanked,
       refreshWallet,
       recordDailySummary,
       activeDailyDateUtc,
@@ -635,6 +649,7 @@ export function ShoozShell({
     recentCasualPromptIds: dailyProgress.recentCasualPromptIds,
     onDailyAlreadyPlayed: handleDailyAlreadyPlayed,
     onDailyDateRolled: handleDailyDateRolled,
+    onRankedRefused: () => void refreshRanked(),
     triviaRepo,
     matchRepo,
     entityCatalog,
@@ -1329,6 +1344,8 @@ export function ShoozShell({
                 : null
             }
             dailyNotice={dailyNotice}
+            rankedStatus={rankedStatus}
+            onRankedSignIn={() => account.openSheet("sign-in")}
             onPlayCasualFromDaily={handlePlayCasualFromDaily}
             onShareDailyResult={handleShareDailyResult}
             reducedMotion={effectiveReducedMotion}

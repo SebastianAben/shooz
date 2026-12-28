@@ -33,6 +33,11 @@ import {
   type MissingAnswerReportInput,
   type PostMatchRareExample,
 } from "@/contracts/repositories";
+import {
+  RANKED_RULES,
+  type RankedMatchResult,
+  type RankedStatus,
+} from "@/contracts/ranked";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
 import type {
   AnswerEvaluationResult,
@@ -60,8 +65,16 @@ import {
   normalizeFootballText,
   type AutocompleteEntity,
 } from "@/engine/match/normalize";
+import {
+  computeWeeklyScore,
+  getRankedWeek,
+} from "@/engine/ranked/ladder";
 import { getDb } from "@/db";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
+import {
+  getActivePlayerContext,
+  type ResolvedPlayer,
+} from "@/server/identity";
 import { enqueueByKey } from "../wallet/asyncQueue";
 import { acquireFileLock, releaseFileLock } from "../wallet/fileLock";
 import {
@@ -84,6 +97,11 @@ import {
   type LoadedTriviaDataset,
 } from "./datasetLoader";
 import { createPgTriviaStore } from "./pgTriviaStore";
+import type {
+  ClosedRankedCoinItem,
+  RankedPromptHistoryEntry,
+  RankedStore,
+} from "./rankedStore";
 
 export {
   TRIVIA_SERVICE_ERROR_BRAND,
@@ -99,8 +117,8 @@ export const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 16;
-const TRIVIA_STORE_VERSION = 3;
+const SERVICE_VERSION = 17;
+const TRIVIA_STORE_VERSION = 4;
 
 export interface StoredServerMatch {
   readonly matchId: string;
@@ -131,6 +149,12 @@ export interface StoredServerMatch {
   readonly spentHint?: { readonly promptId: string; readonly text: string };
   /** Quit before the last prompt: paid for its points, but not shown among the played matches. */
   readonly leftEarly?: boolean;
+  /** ISO week in which a Ranked match started (null for non-Ranked and legacy pre-PB11 rows). */
+  readonly rankedWeek?: string | null;
+  readonly rankedRatingBefore?: number | null;
+  readonly rankedRatingAfter?: number | null;
+  /** How many prompts were actually shown to the player (Daily/Ranked one-at-a-time). */
+  readonly shownPromptCount?: number;
 }
 
 export interface StoredServerMissingAnswerReport {
@@ -193,6 +217,8 @@ export interface ServerTriviaStore {
   clearMatchCoinsPending(matchId: string): Promise<void>;
   /** Matches with every prompt answered whose completion request never arrived. */
   listPlayedUnfinishedMatchIds(clientId: string): Promise<readonly string[]>;
+  /** Present on PostgreSQL stores; absent on local/memory stores where Ranked is unavailable. */
+  readonly ranked?: RankedStore;
 }
 
 export interface LocalPersistedState {
@@ -440,10 +466,13 @@ export function createLocalServerStore(
   // Hydrate initial snapshot on startup.
   syncFromDisk(true);
 
-  function isProtectedTodayDaily(
+  function isProtectedMatch(
     match: StoredServerMatch,
     referenceDateUtc: string
   ): boolean {
+    if (match.mode === "ranked" && match.rankedWeek) {
+      return true;
+    }
     return Boolean(
       match.clientId &&
         match.mode === "daily" &&
@@ -462,7 +491,7 @@ export function createLocalServerStore(
       if (
         match.matchId === preserveMatchId ||
         match.completedAtIso !== null ||
-        isProtectedTodayDaily(match, referenceDateUtc)
+        isProtectedMatch(match, referenceDateUtc)
       ) {
         continue;
       }
@@ -482,7 +511,7 @@ export function createLocalServerStore(
           match.matchId !== preserveMatchId &&
           match.completedAtIso !== null &&
           match.coinsPending !== true &&
-          !isProtectedTodayDaily(match, referenceDateUtc)
+          !isProtectedMatch(match, referenceDateUtc)
       )
       .sort((a, b) =>
         (a.completedAtIso ?? a.startedAtIso).localeCompare(
@@ -507,7 +536,7 @@ export function createLocalServerStore(
         (match) =>
           match.matchId !== preserveMatchId &&
           match.completedAtIso === null &&
-          !isProtectedTodayDaily(match, referenceDateUtc)
+          !isProtectedMatch(match, referenceDateUtc)
       )
       .sort((a, b) => getMatchLastActivityMs(a) - getMatchLastActivityMs(b));
 
@@ -824,6 +853,8 @@ export interface CreateServerMatchInput {
   readonly clientId?: string;
   readonly recentPromptIds?: readonly string[];
   readonly packId?: string;
+  /** Caller identity kind when invoked outside `runWithResolvedPlayer` (tests/scripts). */
+  readonly callerKind?: ResolvedPlayer["kind"];
 }
 
 export interface CreateServerMatchResponse {
@@ -854,6 +885,8 @@ export interface ResumeServerMatchResponse extends CreateServerMatchResponse {
 export interface AdvancePromptResponse {
   readonly matchId: string;
   readonly currentPromptIndex: number;
+  /** The newly active prompt so one-at-a-time modes never send future prompts upfront. */
+  readonly prompt: TriviaPromptPublic;
   /** The server clock when this response was built, so clients can tell how much time is left. */
   readonly serverNowIso: string;
   readonly previewEndsAtIso: string;
@@ -882,10 +915,24 @@ export interface ServerEntitiesResponse {
   readonly isSyntheticFallback: boolean;
 }
 
+export interface CloseOverdueRankedMatchesOptions {
+  readonly batchSize?: number;
+  readonly nowMs?: number;
+}
+
+export interface CloseOverdueRankedMatchesResult {
+  readonly closedCount: number;
+  readonly batches: number;
+}
+
 export interface ServerTriviaService {
   getEntities(category?: PromptCategory): ServerEntitiesResponse;
   getDailyPack(dailyDateUtc: string): readonly TriviaPromptPublic[];
   getDailyStatus(clientId?: string): Promise<DailyStatus>;
+  getRankedStatus(playerId: string): Promise<RankedStatus>;
+  closeOverdueRankedMatches(
+    options?: CloseOverdueRankedMatchesOptions
+  ): Promise<CloseOverdueRankedMatchesResult>;
   getPromptById(promptId: string): TriviaPromptPublic | null;
   createMatch(input: CreateServerMatchInput): Promise<CreateServerMatchResponse>;
   getMatchPublicState(matchId: string, clientId?: string): Promise<MatchState | null>;
@@ -1137,10 +1184,385 @@ export function createServerTriviaService(
     );
   }
 
+  function isOnePromptAtATime(mode: GameMode): boolean {
+    return mode === "daily" || mode === "ranked";
+  }
+
+  function getShownPromptCount(match: StoredServerMatch): number {
+    if (!isOnePromptAtATime(match.mode)) {
+      return match.promptIds.length;
+    }
+    if (match.completedAtIso !== null && typeof match.shownPromptCount === "number") {
+      return Math.min(match.promptIds.length, Math.max(0, match.shownPromptCount));
+    }
+    return Math.min(
+      match.promptIds.length,
+      Math.max(match.currentPromptIndex + 1, match.results.length)
+    );
+  }
+
+  function isRankedOverdueMs(startedAtMs: number, referenceNowMs: number): boolean {
+    return (
+      Number.isFinite(startedAtMs) &&
+      referenceNowMs >= startedAtMs + RANKED_RULES.matchLifetimeMs
+    );
+  }
+
+  function isRankedMatchOverdue(
+    match: StoredServerMatch,
+    referenceNowMs: number
+  ): boolean {
+    if (
+      match.mode !== "ranked" ||
+      !match.rankedWeek ||
+      match.completedAtIso !== null ||
+      match.summary !== null
+    ) {
+      return false;
+    }
+    return isRankedOverdueMs(Date.parse(match.startedAtIso), referenceNowMs);
+  }
+
+  function sortOldestFirstWithRandomTies<T>(
+    items: readonly T[],
+    getPrimaryMs: (item: T) => number,
+    getSecondarySeq: (item: T) => number
+  ): T[] {
+    // Pre-shuffle so ties in timestamp/seq are broken uniformly at random, not by dataset order.
+    return shuffleWithRng(items, rng).sort((a, b) => {
+      const msDiff = getPrimaryMs(a) - getPrimaryMs(b);
+      if (msDiff !== 0) return msDiff;
+      return getSecondarySeq(a) - getSecondarySeq(b);
+    });
+  }
+
+  function selectRankedPrompts(
+    history: readonly RankedPromptHistoryEntry[],
+    nowMs: number
+  ): readonly CuratedPromptRecord[] {
+    const targetCount = Math.min(
+      MATCH_CONFIG.promptsPerMatch,
+      dataset.prompts.length
+    );
+    const rankedPool = dataset.prompts.filter((p) => p.modePools.includes("ranked"));
+    const pool = rankedPool.length >= targetCount ? rankedPool : dataset.prompts;
+    const todayDailyIds = getTodayDailyPromptIds(nowMs);
+    const historyById = new Map(history.map((entry) => [entry.promptId, entry]));
+
+    const nonDailyNonWeek: CuratedPromptRecord[] = [];
+    const nonDailyThisWeek: CuratedPromptRecord[] = [];
+    const dailyNonWeek: CuratedPromptRecord[] = [];
+    const dailyThisWeek: CuratedPromptRecord[] = [];
+
+    for (const prompt of pool) {
+      const hist = historyById.get(prompt.id);
+      const isDaily = todayDailyIds.has(prompt.id);
+      const isThisWeek = hist !== undefined && hist.weekRankedMs !== null;
+      if (!isDaily && !isThisWeek) {
+        nonDailyNonWeek.push(prompt);
+      } else if (!isDaily && isThisWeek) {
+        nonDailyThisWeek.push(prompt);
+      } else if (isDaily && !isThisWeek) {
+        dailyNonWeek.push(prompt);
+      } else {
+        dailyThisWeek.push(prompt);
+      }
+    }
+
+    // 1. Primary: never had in any mode (random), then longest time since last had.
+    const unseenPrimary = shuffleWithRng(
+      nonDailyNonWeek.filter((p) => !historyById.has(p.id)),
+      rng
+    );
+    const seenPrimary = sortOldestFirstWithRandomTies(
+      nonDailyNonWeek.filter((p) => historyById.has(p.id)),
+      (p) => historyById.get(p.id)!.lastSeenMs,
+      (p) => historyById.get(p.id)!.lastSeenSeq
+    );
+
+    // 2. Fallback 1 (small bank): drop oldest exclusions of this week first.
+    const weekFallback = sortOldestFirstWithRandomTies(
+      nonDailyThisWeek,
+      (p) => historyById.get(p.id)!.weekRankedMs!,
+      (p) => historyById.get(p.id)!.weekRankedSeq ?? 0
+    );
+
+    // 3. Fallback 2 (very small bank): today's Daily last (unseen -> oldest -> oldest this week).
+    const dailyUnseen = shuffleWithRng(
+      dailyNonWeek.filter((p) => !historyById.has(p.id)),
+      rng
+    );
+    const dailySeen = sortOldestFirstWithRandomTies(
+      dailyNonWeek.filter((p) => historyById.has(p.id)),
+      (p) => historyById.get(p.id)!.lastSeenMs,
+      (p) => historyById.get(p.id)!.lastSeenSeq
+    );
+    const dailyWeekFallback = sortOldestFirstWithRandomTies(
+      dailyThisWeek,
+      (p) => historyById.get(p.id)!.weekRankedMs!,
+      (p) => historyById.get(p.id)!.weekRankedSeq ?? 0
+    );
+
+    const ordered = [
+      ...unseenPrimary,
+      ...seenPrimary,
+      ...weekFallback,
+      ...dailyUnseen,
+      ...dailySeen,
+      ...dailyWeekFallback,
+    ];
+    return shuffleWithRng(ordered.slice(0, targetCount), rng);
+  }
+
+  async function settleCoinPayment(item: ClosedRankedCoinItem | null): Promise<void> {
+    if (!item || !wallet || item.coins <= 0) {
+      return;
+    }
+    try {
+      await wallet.creditMatchCoins(item.clientId, item.payKey, item.coins);
+      await store.clearMatchCoinsPending(item.matchId);
+    } catch {
+      // Leave coinsPending set so a later retry or wallet read settles it.
+    }
+  }
+
+  async function finishMatchInTx(
+    tx: ServerTriviaStore,
+    initialMatch: StoredServerMatch,
+    nowMs: number,
+    forceForfeit: boolean
+  ): Promise<{
+    readonly summary: MatchSummary;
+    readonly mode: GameMode;
+    readonly promptIds: readonly string[];
+    readonly shownPromptCount: number;
+    readonly coinItem: ClosedRankedCoinItem | null;
+  }> {
+    let match = initialMatch;
+    // Nothing is left to give up once every prompt is answered: that is a finished match.
+    const forfeit =
+      forceForfeit && match.results.length < match.promptIds.length;
+
+    // Auto-record the final prompt's timeout miss if its authoritative deadline + tolerance elapsed.
+    if (
+      !match.summary &&
+      !forfeit &&
+      match.results.length === match.promptIds.length - 1 &&
+      match.currentPromptIndex === match.promptIds.length - 1 &&
+      nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs
+    ) {
+      const finalPromptId = match.promptIds[match.currentPromptIndex];
+      if (finalPromptId) {
+        const { result, nextState } = buildMiss(
+          finalPromptId,
+          match.currentPromptIndex,
+          match.animationSelector,
+          new Date(nowMs).toISOString(),
+          "",
+          true
+        );
+        match = {
+          ...match,
+          animationSelector: nextState,
+          results: [...match.results, result],
+        };
+      }
+    }
+
+    if (
+      !match.summary &&
+      !forfeit &&
+      match.results.length !== match.promptIds.length
+    ) {
+      throw new TriviaServiceError(
+        409,
+        "MATCH_INCOMPLETE",
+        "Complete all 7 prompts before finishing the match."
+      );
+    }
+
+    if (match.summary) {
+      return {
+        summary: match.summary,
+        mode: match.mode,
+        promptIds: match.promptIds,
+        shownPromptCount: getShownPromptCount(match),
+        coinItem:
+          match.coinsPending === true &&
+          wallet &&
+          match.clientId &&
+          match.summary.shoozCoinsEarned > 0
+            ? {
+                clientId: match.clientId,
+                matchId: match.matchId,
+                payKey: getMatchPayKey(match),
+                coins: match.summary.shoozCoinsEarned,
+              }
+            : null,
+      };
+    }
+
+    const shownPromptCount = getShownPromptCount(match);
+    // Rule: a match where the player never submitted an answer then quits = forfeit without answers (0 coins, no streak).
+    const hasSubmittedAnswer =
+      match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
+    const forfeitedWithoutAnswers = forfeit && !hasSubmittedAnswer;
+    const completedAllPrompts =
+      !forfeit && match.results.length === match.promptIds.length;
+    const coinReward = forfeitedWithoutAnswers
+      ? {
+          baseCoins: 0,
+          dailyBonusCoins: 0,
+          skinBonusCoins: 0,
+          totalCoins: 0,
+          bonusPercent: 0,
+        }
+      : calculateShoozCoinsReward(
+          match.mode,
+          match.baseScore,
+          resolveSkin(match.equippedSkinId),
+          { completedAllPrompts, hasSubmittedAnswer }
+        );
+    const shoozCoinsEarned = coinReward.totalCoins;
+    const shoozCoinsDailyBonus =
+      coinReward.dailyBonusCoins > 0 ? coinReward.dailyBonusCoins : undefined;
+    const shoozCoinsSkinBonus = coinReward.skinBonusCoins || undefined;
+    const completedAtIso = new Date(nowMs).toISOString();
+    const results = [...match.results];
+    let animationSelector = match.animationSelector;
+    if (forfeit) {
+      const hideUnseen = isOnePromptAtATime(match.mode);
+      for (let idx = results.length; idx < match.promptIds.length; idx += 1) {
+        const resultPromptId =
+          hideUnseen && idx >= shownPromptCount
+            ? `unseen-${idx}`
+            : match.promptIds[idx]!;
+        const { result, nextState } = buildMiss(
+          resultPromptId,
+          idx,
+          animationSelector,
+          completedAtIso
+        );
+        results.push(result);
+        animationSelector = nextState;
+      }
+    }
+
+    let rankedResult: RankedMatchResult | undefined;
+    let rankedRatingBefore: number | null | undefined = match.rankedRatingBefore;
+    let rankedRatingAfter: number | null | undefined = match.rankedRatingAfter;
+
+    if (
+      match.mode === "ranked" &&
+      match.rankedWeek &&
+      match.clientId &&
+      tx.ranked
+    ) {
+      const applied = await tx.ranked.applyRankedFinish({
+        playerId: match.clientId,
+        matchId: match.matchId,
+        weekId: match.rankedWeek,
+        baseScore: match.baseScore,
+        completedAtMs: nowMs,
+      });
+      rankedResult = applied.rankedResult;
+      rankedRatingBefore = applied.ratingBefore;
+      rankedRatingAfter = applied.ratingAfter;
+    }
+
+    const summary: MatchSummary = {
+      matchId: match.matchId,
+      mode: match.mode,
+      totalPrompts: match.promptIds.length,
+      correctCount: results.filter((r) => r.isCorrect).length,
+      baseScore: match.baseScore,
+      skinBonusScore: match.skinBonusScore,
+      totalScore: match.totalScore,
+      maxBaseScore:
+        match.promptIds.length * MATCH_CONFIG.maxBasePointsPerPrompt,
+      skinBonusActive: match.skinBonusActive,
+      equippedSkinId: match.equippedSkinId,
+      shoozCoinsEarned,
+      ...(shoozCoinsDailyBonus !== undefined ? { shoozCoinsDailyBonus } : {}),
+      ...(shoozCoinsSkinBonus !== undefined ? { shoozCoinsSkinBonus } : {}),
+      ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
+      ...(rankedResult ? { ranked: rankedResult } : {}),
+      gachaTicketsEarned: 0,
+      results,
+      dailyDateUtc: match.dailyDateUtc,
+      completedAtIso,
+    };
+
+    // Save first with the coins still owed: if anything stops here, the next wallet read pays them.
+    const owesCoins = Boolean(wallet && match.clientId && shoozCoinsEarned > 0);
+    await tx.saveMatch({
+      ...match,
+      results,
+      animationSelector,
+      completedAtIso,
+      summary,
+      shownPromptCount,
+      ...(rankedRatingBefore !== undefined ? { rankedRatingBefore } : {}),
+      ...(rankedRatingAfter !== undefined ? { rankedRatingAfter } : {}),
+      ...(forfeit && match.mode !== "daily" ? { leftEarly: true } : {}),
+      ...(owesCoins ? { coinsPending: true } : {}),
+    });
+
+    return {
+      summary,
+      mode: match.mode,
+      promptIds: match.promptIds,
+      shownPromptCount,
+      coinItem:
+        owesCoins && match.clientId
+          ? {
+              clientId: match.clientId,
+              matchId: match.matchId,
+              payKey: getMatchPayKey(match),
+              coins: shoozCoinsEarned,
+            }
+          : null,
+    };
+  }
+
+  async function lazilyCloseOverdueRankedMatch(
+    playerId: string,
+    referenceNowMs: number
+  ): Promise<boolean> {
+    if (!store.ranked) {
+      return false;
+    }
+    const open = await store.ranked.getOpenRankedMatch(playerId);
+    if (!open || !isRankedOverdueMs(open.startedAtMs, referenceNowMs)) {
+      return false;
+    }
+    const payment = await store.withMatch<ClosedRankedCoinItem | null>(
+      open.matchId,
+      async (tx) => {
+        const stored = await tx.getMatch(open.matchId);
+        if (!stored || !isRankedMatchOverdue(stored, referenceNowMs)) {
+          return null;
+        }
+        const finished = await finishMatchInTx(tx, stored, referenceNowMs, true);
+        return finished.coinItem;
+      }
+    );
+    await settleCoinPayment(payment);
+    return true;
+  }
+
   function assertMatchAccess(match: StoredServerMatch, clientId?: string): void {
+    const activeCtx = getActivePlayerContext();
+    if (match.mode === "ranked" && activeCtx && activeCtx.kind !== "account") {
+      throw new TriviaServiceError(
+        403,
+        "FORBIDDEN",
+        "This account cannot access the match."
+      );
+    }
     const allowed = match.clientId
       ? match.clientId === clientId?.toLowerCase()
-      : match.mode !== "daily";
+      : match.mode === "casual";
     if (!allowed) {
       throw new TriviaServiceError(403, "FORBIDDEN", "This device cannot access the match.");
     }
@@ -1312,7 +1734,8 @@ export function createServerTriviaService(
   }
 
   function toPublicMatchState(match: StoredServerMatch): MatchState {
-    const prompts = match.promptIds
+    const visiblePromptIds = match.promptIds.slice(0, getShownPromptCount(match));
+    const prompts = visiblePromptIds
       .map((id) => promptById.get(id))
       .filter((p): p is CuratedPromptRecord => p !== undefined)
       .map(toPublicTriviaPrompt);
@@ -1384,6 +1807,91 @@ export function createServerTriviaService(
       };
     },
 
+    async getRankedStatus(playerId: string): Promise<RankedStatus> {
+      const normalizedId = parseOptionalClientId(playerId);
+      if (!normalizedId || !store.ranked) {
+        return { open: false, reason: "accounts_off" };
+      }
+      const nowMs = now();
+      await lazilyCloseOverdueRankedMatch(normalizedId, nowMs);
+
+      const week = getRankedWeek(nowMs);
+      const { player, weekMatches, openMatch } =
+        await store.ranked.getRankedStatusData(normalizedId, week.weekId);
+
+      const matchesUsed = weekMatches.length;
+      const matchesLeft = Math.max(0, RANKED_RULES.matchesPerWeek - matchesUsed);
+      const completedScores = weekMatches
+        .filter((m) => m.completedAtMs !== null)
+        .map((m) => m.baseScore);
+      const { weeklyScore, countedScores } = computeWeeklyScore(completedScores);
+
+      return {
+        open: true,
+        weekId: week.weekId,
+        weekEndsAtIso: new Date(week.endsAtMs).toISOString(),
+        rating: player.rating,
+        division: player.division,
+        bestDivision: player.bestDivision,
+        matchesUsed,
+        matchesLeft,
+        weeklyScore,
+        countedScores,
+        openMatchId: openMatch?.matchId ?? null,
+      };
+    },
+
+    async closeOverdueRankedMatches(
+      options: CloseOverdueRankedMatchesOptions = {}
+    ): Promise<CloseOverdueRankedMatchesResult> {
+      if (!store.ranked) {
+        return { closedCount: 0, batches: 0 };
+      }
+      const batchSize = Math.max(
+        1,
+        Math.min(500, Math.floor(options.batchSize ?? 50))
+      );
+      const referenceNowMs = options.nowMs ?? now();
+      const cutoffMs = referenceNowMs - RANKED_RULES.matchLifetimeMs;
+
+      let totalClosed = 0;
+      let batches = 0;
+
+      while (true) {
+        const batch = await store.ranked.closeOverdueRankedBatch({
+          cutoffMs,
+          batchSize,
+          closeMatch: async (txStore, stored) => {
+            if (!isRankedMatchOverdue(stored, referenceNowMs)) {
+              return null;
+            }
+            const finished = await finishMatchInTx(
+              txStore,
+              stored,
+              referenceNowMs,
+              true
+            );
+            return finished.coinItem;
+          },
+        });
+
+        for (const coinItem of batch.pendingCoins) {
+          await settleCoinPayment(coinItem);
+        }
+
+        if (batch.closedCount === 0) {
+          break;
+        }
+        totalClosed += batch.closedCount;
+        batches += 1;
+        if (batch.closedCount < batchSize) {
+          break;
+        }
+      }
+
+      return { closedCount: totalClosed, batches };
+    },
+
     getPromptById(promptId: string): TriviaPromptPublic | null {
       const prompt = promptById.get(promptId);
       return prompt ? toPublicTriviaPrompt(prompt) : null;
@@ -1413,6 +1921,147 @@ export function createServerTriviaService(
       const clientId = parseOptionalClientId(
         input.mode === "daily" && input.clientId?.trim() === "" ? undefined : input.clientId
       );
+
+      if (input.mode === "ranked") {
+        const activeCtx = getActivePlayerContext();
+        let rankedPlayerId: string | null = null;
+        if (activeCtx) {
+          if (activeCtx.kind !== "account") {
+            throw new TriviaServiceError(
+              403,
+              "RANKED_ACCOUNT_NEEDED",
+              "Sign in with an account to play Ranked."
+            );
+          }
+          rankedPlayerId = activeCtx.playerId.toLowerCase();
+        } else {
+          if (input.callerKind !== "account" || !clientId) {
+            throw new TriviaServiceError(
+              403,
+              "RANKED_ACCOUNT_NEEDED",
+              "Sign in with an account to play Ranked."
+            );
+          }
+          rankedPlayerId = clientId;
+        }
+
+        if (!store.ranked) {
+          throw new TriviaServiceError(
+            503,
+            "RANKED_UNAVAILABLE",
+            "Ranked Mode is not available on this server."
+          );
+        }
+
+        // Resolve equipped skin before opening the Ranked DB transaction (cosmetic only; 0 bonus).
+        let equippedSkinId = input.equippedSkinId ?? null;
+        if (wallet) {
+          try {
+            const playerWallet = await wallet.getWallet(rankedPlayerId);
+            equippedSkinId =
+              equippedSkinId &&
+              playerWallet.ownedSkinIds.includes(equippedSkinId)
+                ? equippedSkinId
+                : playerWallet.equippedSkinId;
+          } catch (error) {
+            if (isTriviaServiceError(error) && error.code === "GUEST_MOVED") {
+              throw error;
+            }
+            equippedSkinId = GACHA_ECONOMY.starterSkinId;
+          }
+        }
+
+        const week = getRankedWeek(nowMs);
+        await lazilyCloseOverdueRankedMatch(rankedPlayerId, nowMs);
+
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const outcome = await store.ranked.runCreateRankedMatchTx<
+            | { readonly kind: "created"; readonly stored: StoredServerMatch }
+            | { readonly kind: "close_overdue"; readonly matchId: string }
+          >(rankedPlayerId, week.weekId, async (tx) => {
+            const open = await tx.getOpenRankedMatch();
+            if (open) {
+              if (isRankedOverdueMs(open.startedAtMs, nowMs)) {
+                return { kind: "close_overdue", matchId: open.matchId };
+              }
+              throw new TriviaServiceError(
+                409,
+                "RANKED_IN_PROGRESS",
+                "You already have an open Ranked match.",
+                { matchId: open.matchId }
+              );
+            }
+
+            const weekCount = await tx.countWeekMatches();
+            if (weekCount >= RANKED_RULES.matchesPerWeek) {
+              throw new TriviaServiceError(
+                409,
+                "RANKED_LIMIT_REACHED",
+                `You've played all ${RANKED_RULES.matchesPerWeek} Ranked matches this week.`
+              );
+            }
+
+            const history = await tx.getPromptHistory();
+            const selectedPrompts = selectRankedPrompts(history, nowMs);
+            if (selectedPrompts.length === 0) {
+              throw new TriviaServiceError(
+                409,
+                "NO_PROMPTS_AVAILABLE",
+                "No trivia prompts are available to start a match."
+              );
+            }
+
+            const answerDurationMs = MATCH_CONFIG.answerDurationMs;
+            const previewEndsAtMs = nowMs + MATCH_CONFIG.previewDurationMs;
+            const answerDeadlineMs = previewEndsAtMs + answerDurationMs;
+            const startedAtIso = new Date(nowMs).toISOString();
+            const matchId = `fk-ranked-${randomUUID()}`;
+
+            const stored: StoredServerMatch = {
+              matchId,
+              clientId: rankedPlayerId,
+              mode: "ranked",
+              theme,
+              equippedSkinId,
+              skinBonusActive: false,
+              promptIds: selectedPrompts.map((p) => p.id),
+              currentPromptIndex: 0,
+              promptStartedAtMs: nowMs,
+              previewEndsAtMs,
+              answerDeadlineMs,
+              answerDurationMs,
+              hintUsed: false,
+              rarityUpgradeUsed: false,
+              playerSubmittedAnswer: false,
+              animationSelector: createAnimationSelectorState(),
+              results: [],
+              baseScore: 0,
+              skinBonusScore: 0,
+              totalScore: 0,
+              dailyDateUtc: null,
+              startedAtIso,
+              completedAtIso: null,
+              summary: null,
+              rankedWeek: week.weekId,
+            };
+
+            await tx.insertMatch(stored);
+            return { kind: "created", stored };
+          });
+
+          if (outcome.kind === "created") {
+            return toStartPayload(outcome.stored, nowMs);
+          }
+          await lazilyCloseOverdueRankedMatch(rankedPlayerId, nowMs);
+        }
+
+        throw new TriviaServiceError(
+          503,
+          "MATCH_BUSY",
+          "Could not start Ranked match. Please try again."
+        );
+      }
+
       const dailyClock = input.mode === "daily" ? getDailyClockInfo(nowMs) : null;
       const dailyDateUtc = dailyClock?.serverDailyDateUtc ?? null;
       if (dailyClock) {
@@ -1550,6 +2199,10 @@ export function createServerTriviaService(
       const outcome = await store.withMatch<
         | { readonly kind: "ok"; readonly response: AdvancePromptResponse }
         | { readonly kind: "no_more_prompts" }
+        | {
+            readonly kind: "closed_overdue";
+            readonly coinItem: ClosedRankedCoinItem | null;
+          }
       >(matchId, async (tx) => {
         let match = await requireMatch(tx, matchId);
         assertMatchAccess(match, clientId);
@@ -1563,14 +2216,33 @@ export function createServerTriviaService(
         }
 
         const nowMs = now();
-        const toTimingResponse = (m: StoredServerMatch): AdvancePromptResponse => ({
-          matchId: m.matchId,
-          currentPromptIndex: m.currentPromptIndex,
-          serverNowIso: new Date(nowMs).toISOString(),
-          previewEndsAtIso: new Date(m.previewEndsAtMs).toISOString(),
-          answerDeadlineIso: new Date(m.answerDeadlineMs).toISOString(),
-          answerDurationMs: m.answerDurationMs,
-        });
+        if (isRankedMatchOverdue(match, nowMs)) {
+          const finished = await finishMatchInTx(tx, match, nowMs, true);
+          return { kind: "closed_overdue", coinItem: finished.coinItem };
+        }
+
+        const toTimingResponse = (m: StoredServerMatch): AdvancePromptResponse => {
+          const activePromptId = m.promptIds[m.currentPromptIndex];
+          const activePromptRecord = activePromptId
+            ? promptById.get(activePromptId)
+            : undefined;
+          if (!activePromptRecord) {
+            throw new TriviaServiceError(
+              404,
+              "PROMPT_NOT_FOUND",
+              "Active prompt could not be loaded."
+            );
+          }
+          return {
+            matchId: m.matchId,
+            currentPromptIndex: m.currentPromptIndex,
+            prompt: toPublicTriviaPrompt(activePromptRecord),
+            serverNowIso: new Date(nowMs).toISOString(),
+            previewEndsAtIso: new Date(m.previewEndsAtMs).toISOString(),
+            answerDeadlineIso: new Date(m.answerDeadlineMs).toISOString(),
+            answerDurationMs: m.answerDurationMs,
+          };
+        };
 
         // Idempotent advance retry: client sends the prompt index it is advancing from.
         if (options.fromPromptIndex !== undefined) {
@@ -1621,6 +2293,15 @@ export function createServerTriviaService(
         return { kind: "ok", response: toTimingResponse(updated) };
       });
 
+      if (outcome.kind === "closed_overdue") {
+        await settleCoinPayment(outcome.coinItem);
+        throw new TriviaServiceError(
+          409,
+          "MATCH_COMPLETED",
+          "This Ranked match has expired and been closed."
+        );
+      }
+
       if (outcome.kind === "no_more_prompts") {
         throw new TriviaServiceError(
           409,
@@ -1633,7 +2314,13 @@ export function createServerTriviaService(
     },
 
     async resumeMatch(matchId, clientId): Promise<ResumeServerMatchResponse> {
-      return await store.withMatch(matchId, async (tx) => {
+      const outcome = await store.withMatch<
+        | { readonly kind: "ok"; readonly response: ResumeServerMatchResponse }
+        | {
+            readonly kind: "closed_overdue";
+            readonly coinItem: ClosedRankedCoinItem | null;
+          }
+      >(matchId, async (tx) => {
         const stored = await requireMatch(tx, matchId);
         assertMatchAccess(stored, clientId);
 
@@ -1644,16 +2331,21 @@ export function createServerTriviaService(
             "Cannot resume a match that is already completed."
           );
         }
-        if (stored.mode !== "daily") {
+        if (stored.mode !== "daily" && stored.mode !== "ranked") {
           throw new TriviaServiceError(
             409,
             "RESUME_NOT_SUPPORTED",
-            "Only the Daily Challenge can be resumed."
+            "Only Daily and Ranked matches can be resumed."
           );
         }
 
         // The clock kept running while the player was away.
         const nowMs = now();
+        if (isRankedMatchOverdue(stored, nowMs)) {
+          const finished = await finishMatchInTx(tx, stored, nowMs, true);
+          return { kind: "closed_overdue", coinItem: finished.coinItem };
+        }
+
         let match = recordExpiredPrompt(stored, nowMs);
         if (
           match.results.length > match.currentPromptIndex &&
@@ -1665,8 +2357,22 @@ export function createServerTriviaService(
           await tx.saveMatch(match);
         }
 
-        return { ...toStartPayload(match, nowMs), results: match.results };
+        return {
+          kind: "ok",
+          response: { ...toStartPayload(match, nowMs), results: match.results },
+        };
       });
+
+      if (outcome.kind === "closed_overdue") {
+        await settleCoinPayment(outcome.coinItem);
+        throw new TriviaServiceError(
+          409,
+          "MATCH_COMPLETED",
+          "This Ranked match has expired and been closed."
+        );
+      }
+
+      return outcome.response;
     },
 
     async evaluateAnswer(
@@ -1674,7 +2380,13 @@ export function createServerTriviaService(
       input: EvaluateServerAnswerInput,
       clientId?: string
     ): Promise<AnswerEvaluationResult> {
-      return await store.withMatch(matchId, async (tx) => {
+      const outcome = await store.withMatch<
+        | { readonly kind: "ok"; readonly result: AnswerEvaluationResult }
+        | {
+            readonly kind: "closed_overdue";
+            readonly coinItem: ClosedRankedCoinItem | null;
+          }
+      >(matchId, async (tx) => {
         const match = await requireMatch(tx, matchId);
         assertMatchAccess(match, clientId);
 
@@ -1684,6 +2396,12 @@ export function createServerTriviaService(
             "MATCH_COMPLETED",
             "Cannot evaluate an answer for a completed match."
           );
+        }
+
+        const nowMs = now();
+        if (isRankedMatchOverdue(match, nowMs)) {
+          const finished = await finishMatchInTx(tx, match, nowMs, true);
+          return { kind: "closed_overdue", coinItem: finished.coinItem };
         }
 
         const normalizedInput = normalizeFootballText(input.rawInput);
@@ -1696,7 +2414,7 @@ export function createServerTriviaService(
             existingResult.normalizedInput === normalizedInput ||
             (existingResult.timedOut && clientTimedOut)
           ) {
-            return existingResult;
+            return { kind: "ok", result: existingResult };
           }
           throw new TriviaServiceError(
             409,
@@ -1731,7 +2449,6 @@ export function createServerTriviaService(
           );
         }
 
-        const nowMs = now();
         if (nowMs < match.previewEndsAtMs - PREVIEW_CLOCK_TOLERANCE_MS) {
           throw new TriviaServiceError(409, "PREVIEW_ACTIVE", "Prompt preview is still active.");
         }
@@ -1762,7 +2479,7 @@ export function createServerTriviaService(
             results: [...match.results, result],
           });
 
-          return result;
+          return { kind: "ok", result };
         }
 
         const matched = findAnswer(prompt.answers, normalizedInput);
@@ -1784,7 +2501,7 @@ export function createServerTriviaService(
             results: [...match.results, result],
           });
 
-          return result;
+          return { kind: "ok", result };
         }
 
         // Increment server-side community pick count and batch-read counts for this prompt.
@@ -1865,8 +2582,19 @@ export function createServerTriviaService(
           totalScore: nextBaseScore + nextSkinBonusScore,
         });
 
-        return result;
+        return { kind: "ok", result };
       });
+
+      if (outcome.kind === "closed_overdue") {
+        await settleCoinPayment(outcome.coinItem);
+        throw new TriviaServiceError(
+          409,
+          "MATCH_COMPLETED",
+          "This Ranked match has expired and been closed."
+        );
+      }
+
+      return outcome.result;
     },
 
     async requestHint(matchId, promptId, clientId): Promise<MatchHintPayload | null> {
@@ -1975,176 +2703,23 @@ export function createServerTriviaService(
       // Commit the match (with coinsPending when owed) before calling the wallet so we
       // never hold two pool connections at once.
       const completed = await store.withMatch(matchId, async (tx) => {
-        let match = await requireMatch(tx, matchId);
+        const match = await requireMatch(tx, matchId);
         assertMatchAccess(match, clientId);
-        // Nothing is left to give up once every prompt is answered: that is a finished match.
-        const forfeit =
-          options.forfeit === true && match.results.length < match.promptIds.length;
         const nowMs = now();
-
-        // Auto-record the final prompt's timeout miss if its authoritative deadline + tolerance elapsed.
-        if (
-          !match.summary &&
-          !forfeit &&
-          match.results.length === match.promptIds.length - 1 &&
-          match.currentPromptIndex === match.promptIds.length - 1 &&
-          nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs
-        ) {
-          const finalPromptId = match.promptIds[match.currentPromptIndex];
-          if (finalPromptId) {
-            const { result, nextState } = buildMiss(
-              finalPromptId,
-              match.currentPromptIndex,
-              match.animationSelector,
-              new Date(nowMs).toISOString(),
-              "",
-              true
-            );
-            match = {
-              ...match,
-              animationSelector: nextState,
-              results: [...match.results, result],
-            };
-          }
-        }
-
-        if (
-          !match.summary &&
-          !forfeit &&
-          match.results.length !== match.promptIds.length
-        ) {
-          throw new TriviaServiceError(
-            409,
-            "MATCH_INCOMPLETE",
-            "Complete all 7 prompts before finishing the match."
-          );
-        }
-
-        if (match.summary) {
-          return {
-            summary: match.summary,
-            mode: match.mode,
-            promptIds: match.promptIds,
-            clientId: match.clientId,
-            payKey: getMatchPayKey(match),
-            coins: match.summary.shoozCoinsEarned,
-            shouldPay: Boolean(
-              match.coinsPending === true &&
-                wallet &&
-                match.clientId &&
-                match.summary.shoozCoinsEarned > 0
-            ),
-          };
-        }
-
-        // Rule: a Daily where the player never submitted an answer (0 results or only timeouts) then quits = forfeit (0 coins, no streak).
-        const hasSubmittedAnswer =
-          match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
-        const forfeitedWithoutAnswers = forfeit && !hasSubmittedAnswer;
-        const completedAllPrompts =
-          !forfeit && match.results.length === match.promptIds.length;
-        const coinReward = forfeitedWithoutAnswers
-          ? {
-              baseCoins: 0,
-              dailyBonusCoins: 0,
-              skinBonusCoins: 0,
-              totalCoins: 0,
-              bonusPercent: 0,
-            }
-          : calculateShoozCoinsReward(
-              match.mode,
-              match.baseScore,
-              resolveSkin(match.equippedSkinId),
-              { completedAllPrompts, hasSubmittedAnswer }
-            );
-        const shoozCoinsEarned = coinReward.totalCoins;
-        const shoozCoinsDailyBonus =
-          coinReward.dailyBonusCoins > 0
-            ? coinReward.dailyBonusCoins
-            : undefined;
-        const shoozCoinsSkinBonus = coinReward.skinBonusCoins || undefined;
-        const completedAtIso = new Date(nowMs).toISOString();
-        const results = [...match.results];
-        let animationSelector = match.animationSelector;
-        if (forfeit) {
-          for (const promptId of match.promptIds.slice(results.length)) {
-            const { result, nextState } = buildMiss(
-              promptId,
-              results.length,
-              animationSelector,
-              completedAtIso
-            );
-            results.push(result);
-            animationSelector = nextState;
-          }
-        }
-
-        const summary: MatchSummary = {
-          matchId: match.matchId,
-          mode: match.mode,
-          totalPrompts: match.promptIds.length,
-          correctCount: results.filter((r) => r.isCorrect).length,
-          baseScore: match.baseScore,
-          skinBonusScore: match.skinBonusScore,
-          totalScore: match.totalScore,
-          maxBaseScore:
-            match.promptIds.length * MATCH_CONFIG.maxBasePointsPerPrompt,
-          skinBonusActive: match.skinBonusActive,
-          equippedSkinId: match.equippedSkinId,
-          shoozCoinsEarned,
-          ...(shoozCoinsDailyBonus !== undefined
-            ? { shoozCoinsDailyBonus }
-            : {}),
-          ...(shoozCoinsSkinBonus !== undefined ? { shoozCoinsSkinBonus } : {}),
-          ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
-          gachaTicketsEarned: 0,
-          results,
-          dailyDateUtc: match.dailyDateUtc,
-          completedAtIso,
-        };
-
-        // Save first with the coins still owed: if anything stops here, the next wallet read pays them.
-        const owesCoins = Boolean(
-          wallet && match.clientId && shoozCoinsEarned > 0
-        );
-        await tx.saveMatch({
-          ...match,
-          results,
-          animationSelector,
-          completedAtIso,
-          summary,
-          ...(forfeit && match.mode !== "daily" ? { leftEarly: true } : {}),
-          ...(owesCoins ? { coinsPending: true } : {}),
-        });
-
-        return {
-          summary,
-          mode: match.mode,
-          promptIds: match.promptIds,
-          clientId: match.clientId,
-          payKey: getMatchPayKey(match),
-          coins: shoozCoinsEarned,
-          shouldPay: owesCoins,
-        };
+        const forceForfeit =
+          options.forfeit === true || isRankedMatchOverdue(match, nowMs);
+        return await finishMatchInTx(tx, match, nowMs, forceForfeit);
       });
 
+      const examplePromptIds = isOnePromptAtATime(completed.mode)
+        ? completed.promptIds.slice(0, completed.shownPromptCount)
+        : completed.promptIds;
       const rareExamples = await getPostMatchRareExamples(
         completed.mode,
-        completed.promptIds
+        examplePromptIds
       );
 
-      if (completed.shouldPay && wallet && completed.clientId) {
-        try {
-          await wallet.creditMatchCoins(
-            completed.clientId,
-            completed.payKey,
-            completed.coins
-          );
-          await store.clearMatchCoinsPending(matchId);
-        } catch {
-          // Leave coinsPending set so a later retry or wallet read settles it.
-        }
-      }
+      await settleCoinPayment(completed.coinItem);
 
       return {
         summary: completed.summary,
@@ -2202,7 +2777,8 @@ export function createServerTriviaService(
 
       const match = await requireMatch(store, matchId);
       assertMatchAccess(match, clientId);
-      if (!match.promptIds.includes(promptId)) {
+      const shownPromptIds = match.promptIds.slice(0, getShownPromptCount(match));
+      if (!shownPromptIds.includes(promptId)) {
         throw new TriviaServiceError(400, "PROMPT_MISMATCH", "The prompt does not belong to this match.");
       }
 
@@ -2305,5 +2881,24 @@ export function setServerTriviaServiceForTesting(
   globalForService.__shoozServerTriviaService = Object.assign(service, {
     __serviceVersion: SERVICE_VERSION,
     __isDefaultSingleton: false,
+  });
+}
+
+export interface StandaloneCloseOverdueOptions
+  extends CloseOverdueRankedMatchesOptions {
+  readonly service?: ServerTriviaService;
+}
+
+/**
+ * Closes all overdue Ranked matches (2 h after start) in batches using FOR UPDATE SKIP LOCKED.
+ * Intended for the PB13 scheduled closing job and maintenance scripts.
+ */
+export async function closeOverdueRankedMatches(
+  options: StandaloneCloseOverdueOptions = {}
+): Promise<CloseOverdueRankedMatchesResult> {
+  const service = options.service ?? getServerTriviaService();
+  return await service.closeOverdueRankedMatches({
+    batchSize: options.batchSize,
+    nowMs: options.nowMs,
   });
 }

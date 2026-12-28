@@ -101,13 +101,15 @@ async function playAllPrompts(
   dataset: LoadedTriviaDataset,
   matchId: string,
   prompts: readonly { id: string }[],
+  totalPrompts: number,
   clock: { ms: number },
   clientId: string,
   mode: "all_correct" | "one_wrong_rest_timeout" | "all_timeout"
 ): Promise<void> {
-  for (let i = 0; i < prompts.length; i += 1) {
+  let currentPromptId = prompts[0]!.id;
+  for (let i = 0; i < totalPrompts; i += 1) {
     clock.ms += MATCH_CONFIG.previewDurationMs;
-    const prompt = dataset.prompts.find((p) => p.id === prompts[i]!.id)!;
+    const prompt = dataset.prompts.find((p) => p.id === currentPromptId)!;
     if (mode === "all_correct") {
       // tap_in = 10 pts each -> 70 baseScore total
       const tapIn = prompt.answers.find((a) => a.rarityTier === "tap_in")!;
@@ -121,8 +123,9 @@ async function playAllPrompts(
     } else {
       await service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: "", timedOut: true }, clientId);
     }
-    if (i < prompts.length - 1) {
-      await service.advancePrompt(matchId, clientId, { fromPromptIndex: i });
+    if (i < totalPrompts - 1) {
+      const advanced = await service.advancePrompt(matchId, clientId, { fromPromptIndex: i });
+      currentPromptId = advanced.prompt.id;
     }
   }
 }
@@ -202,7 +205,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
 
     // 1. Normal finished Daily: 7x tap_in (70 pts) -> 20 base + 7 pts + 80 daily bonus = 107 coins
     const daily = await service.createMatch({ mode: "daily", clientId: DEVICE_A });
-    await playAllPrompts(service, dataset, daily.matchId, daily.prompts, clock, DEVICE_A, "all_correct");
+    await playAllPrompts(service, dataset, daily.matchId, daily.prompts, daily.totalPrompts, clock, DEVICE_A, "all_correct");
     const dailyDone = await service.completeMatch(daily.matchId, {}, DEVICE_A);
     expect(dailyDone.summary.shoozCoinsDailyBonus).toBe(GACHA_ECONOMY.dailyFinishedBonusCoins);
     expect(dailyDone.summary.shoozCoinsEarned).toBe(20 + 7 + 80);
@@ -214,7 +217,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
 
     // 2. Pending payment when wallet is busy during completeMatch -> paid on next wallet read
     const casual1 = await service.createMatch({ mode: "casual", clientId: DEVICE_A });
-    await playAllPrompts(service, dataset, casual1.matchId, casual1.prompts, clock, DEVICE_A, "all_correct");
+    await playAllPrompts(service, dataset, casual1.matchId, casual1.prompts, casual1.totalPrompts, clock, DEVICE_A, "all_correct");
     // Lock wallet so payment fails with WALLET_BUSY
     writeFileSync(lockFile, JSON.stringify({ pid: 999999, createdAtMs: Date.now() }));
     const pendingRes = await service.completeMatch(casual1.matchId, {}, DEVICE_A);
@@ -234,7 +237,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
 
     // 3. Pending payment drained by repeating completeMatch
     const casual2 = await service.createMatch({ mode: "casual", clientId: DEVICE_B });
-    await playAllPrompts(service, dataset, casual2.matchId, casual2.prompts, clock, DEVICE_B, "all_correct");
+    await playAllPrompts(service, dataset, casual2.matchId, casual2.prompts, casual2.totalPrompts, clock, DEVICE_B, "all_correct");
     writeFileSync(lockFile, JSON.stringify({ pid: 999999, createdAtMs: Date.now() }));
     await service.completeMatch(casual2.matchId, {}, DEVICE_B);
     expect((await triviaStore.getMatch(casual2.matchId))?.coinsPending).toBe(true);
@@ -311,14 +314,14 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
 
     // All 7 prompts timed out (0 submitted answers) -> 0 coins even when not forfeited
     const afkDaily = await service.createMatch({ mode: "daily", clientId: DEVICE_A });
-    await playAllPrompts(service, dataset, afkDaily.matchId, afkDaily.prompts, clock, DEVICE_A, "all_timeout");
+    await playAllPrompts(service, dataset, afkDaily.matchId, afkDaily.prompts, afkDaily.totalPrompts, clock, DEVICE_A, "all_timeout");
     const afkDone = await service.completeMatch(afkDaily.matchId, {}, DEVICE_A);
     expect(afkDone.summary.shoozCoinsEarned).toBe(0);
     expect(afkDone.summary.shoozCoinsDailyBonus).toBeUndefined();
 
     // All 7 played with 1 wrong answer + 6 timeouts -> gets 20 base (+ 80 daily bonus for Daily)
     const triedDaily = await service.createMatch({ mode: "daily", clientId: DEVICE_B });
-    await playAllPrompts(service, dataset, triedDaily.matchId, triedDaily.prompts, clock, DEVICE_B, "one_wrong_rest_timeout");
+    await playAllPrompts(service, dataset, triedDaily.matchId, triedDaily.prompts, triedDaily.totalPrompts, clock, DEVICE_B, "one_wrong_rest_timeout");
     const triedDone = await service.completeMatch(triedDaily.matchId, {}, DEVICE_B);
     expect(triedDone.summary.shoozCoinsEarned).toBe(100);
     expect(triedDone.summary.shoozCoinsDailyBonus).toBe(80);

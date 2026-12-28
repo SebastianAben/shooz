@@ -25,6 +25,7 @@ const PROFILE: AccountProfile = {
   bestDailyScore: 3150,
   bestCasualScore: null,
   goals: { tap_in: 64, inside_box: 51, outside_box: 38, screamer: 17, half_field: 5 },
+  ranked: { rating: 1180, division: "semi_pro", bestDivision: "pro", matchesPlayed: 21 },
 };
 const refuse = (status: number, code: string) => new ApiRequestError(status, code, code);
 
@@ -161,6 +162,10 @@ it("shows the profile and changes the name", async () => {
   await screen.findByText("Playing since 1 Dec 2026");
   const page = within(screen.getByRole("region", { name: "Nutmeg_77" }));
   expect(page.getByText("Best Daily").parentElement!.textContent).toContain("3,150");
+  const ranked = page.getByTestId("profile-ranked").textContent;
+  expect(ranked).toContain("Semi-Pro");
+  expect(ranked).toContain("Best: Pro");
+  expect(ranked).toContain("1,180");
   expect(page.getByText("Best Casual").parentElement!.textContent).toContain("–");
   expect(page.getByText("Half Field Shot").parentElement!.textContent).toContain("5");
   press("Change name");

@@ -1825,3 +1825,63 @@ body {
   --shooz-banner-shift: none;
   --dur-banner-in: 160ms;
 }
+
+/* ---------- Ranked ---------- */
+.ranked-lobby { display: grid; gap: 6px; width: 100%; }
+
+.ranked-bar {
+  display: block;
+  height: 10px;
+  padding: 2px;
+  border: 1px solid var(--shooz-border-strong);
+  background: var(--shooz-bg-base);
+}
+
+.ranked-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--shooz-tier-outside-box);
+  transition: width 300ms steps(12);
+}
+
+/* The new division starts its own bar: no long run backwards. */
+.ranked-bar[data-jump] > i { transition: none; }
+
+.ranked-result { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--shooz-tier-outside-box); background: var(--shooz-bg-raised); }
+.ranked-result__lines { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--shooz-border-subtle); font-size: 0.875rem; }
+.ranked-result__lines > div { display: flex; justify-content: space-between; gap: 8px; }
+.ranked-result__lines dt { color: var(--shooz-text-secondary); font-weight: 500; }
+.ranked-result__lines dd { font-weight: 600; }
+
+.ranked-stamp { position: relative; flex-shrink: 0; line-height: 0; }
+.ranked-stamp[data-stamping] > svg { animation: ranked-stamp 280ms steps(5) both; }
+
+/* Four square sparks fly off the new badge. */
+.ranked-stamp[data-stamping]::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 4px;
+  height: 4px;
+  opacity: 0;
+  animation: ranked-sparks 320ms 200ms steps(6);
+}
+
+@keyframes ranked-stamp {
+  from { transform: scale(2.2); opacity: 0; }
+  70% { transform: scale(0.9); opacity: 1; }
+  to { transform: none; }
+}
+
+@keyframes ranked-sparks {
+  from { opacity: 1; box-shadow: -10px -10px var(--shooz-gold), 10px -10px var(--shooz-gold), -10px 10px var(--shooz-gold), 10px 10px var(--shooz-gold); }
+  to { opacity: 0; box-shadow: -36px -30px var(--shooz-gold), 36px -30px var(--shooz-gold), -36px 30px var(--shooz-gold), 36px 30px var(--shooz-gold); }
+}
+
+:root[data-motion="reduce"] :is(.ranked-stamp > svg, .ranked-stamp::after) { animation: none !important; }
+:root[data-motion="reduce"] .ranked-bar > i { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.ranked-stamp > svg, .ranked-stamp::after) { animation: none !important; }
+  :root:not([data-motion="full"]) .ranked-bar > i { transition: none; }
+}

@@ -15,7 +15,7 @@ export default defineConfig({
     env: { DATABASE_URL: "" },
     globals: false,
     // The pixel scans take seconds each when all files run at once.
-    testTimeout: 30_000,
+    testTimeout: 90_000,
     // The PostgreSQL test files wait for each other in beforeAll.
     hookTimeout: 120_000,
     include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],

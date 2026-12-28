@@ -55,6 +55,7 @@ interface ResumeMatchApiResponse extends CreateMatchApiResponse {
 
 export interface AdvanceMatchPromptResponse extends ServerMatchTiming {
   readonly matchId: string;
+  readonly prompt?: TriviaPromptPublic;
 }
 
 export interface ApiMatchRepository extends MatchRepository {
@@ -70,15 +71,31 @@ export function createApiMatchRepository(
 ): ApiMatchRepository {
   const bridge = options.bridge ?? getDefaultApiSessionBridge();
 
+  function updatePromptIndex(
+    matchId: string,
+    prompts: readonly TriviaPromptPublic[]
+  ): void {
+    for (const prompt of prompts) {
+      bridge.promptsById.set(prompt.id, prompt);
+    }
+    for (const [key, mappedId] of bridge.matchIdByPromptKey.entries()) {
+      if (mappedId === matchId) {
+        bridge.matchIdByPromptKey.delete(key);
+      }
+    }
+    if (prompts.length > 0) {
+      bridge.matchIdByPromptKey.set(
+        makePromptListKey(prompts.map((p) => p.id)),
+        matchId
+      );
+    }
+  }
+
   function rememberMatch(
     started: CreateMatchApiResponse,
     results: readonly AnswerEvaluationResult[]
   ): MatchState {
-    for (const prompt of started.prompts) {
-      bridge.promptsById.set(prompt.id, prompt);
-    }
-    const promptKey = makePromptListKey(started.prompts.map((p) => p.id));
-    bridge.matchIdByPromptKey.set(promptKey, started.matchId);
+    updatePromptIndex(started.matchId, started.prompts);
     bridge.timingsByMatchId.set(started.matchId, {
       currentPromptIndex: started.currentPromptIndex,
       serverNowIso: started.serverNowIso,
@@ -196,6 +213,7 @@ export function createApiMatchRepository(
           matchTagBehavior(matchId)
         );
         bridge.matchesById.set(matchId, state);
+        updatePromptIndex(matchId, state.prompts);
         return state;
       } catch (error) {
         if (error instanceof ApiRequestError && error.status === 404) {
@@ -229,12 +247,24 @@ export function createApiMatchRepository(
         answerDurationMs: advanced.answerDurationMs,
       });
 
+      if (advanced.prompt) {
+        bridge.promptsById.set(advanced.prompt.id, advanced.prompt);
+      }
+
       const cached = bridge.matchesById.get(matchId);
       if (cached) {
+        let nextPrompts = cached.prompts;
+        if (advanced.prompt) {
+          const copy = [...cached.prompts];
+          copy[advanced.currentPromptIndex] = advanced.prompt;
+          nextPrompts = copy;
+          updatePromptIndex(matchId, nextPrompts);
+        }
         bridge.matchesById.set(matchId, {
           ...cached,
           phase: "preview",
           currentPromptIndex: advanced.currentPromptIndex,
+          prompts: nextPrompts,
         });
       }
 

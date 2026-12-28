@@ -3,11 +3,13 @@ import { findAnswer } from "@/engine/match/findAnswer";
 import { isLabelInContext } from "@/engine/match/aliasContext";
 import { normalizeFootballText, rankAutocompleteSuggestions } from "@/engine/match/normalize";
 import {
-  createLocalServerStore,
   createServerTriviaService,
   loadCuratedDataset,
   toPublicTriviaPrompt,
 } from "@/server/trivia";
+import { createMemoryRankedTriviaStore } from "../helpers/memoryRankedStore";
+
+const ACCOUNT_PLAYER_ID = "14f8422c-53e9-4734-9b39-033bd511f232";
 
 const dataset = loadCuratedDataset();
 
@@ -52,12 +54,20 @@ describe("contextual aliases", () => {
     let now = Date.parse("2026-12-19T12:00:00Z");
     const service = createServerTriviaService({
       dataset: { ...dataset, prompts: [prompt] },
-      store: createLocalServerStore({ persistFilePath: null }),
+      store: createMemoryRankedTriviaStore({ persistFilePath: null }),
       now: () => now,
     });
-    const match = await service.createMatch({ mode: "ranked" });
+    const match = await service.createMatch({
+      mode: "ranked",
+      clientId: ACCOUNT_PLAYER_ID,
+      callerKind: "account",
+    });
     now = Date.parse(match.previewEndsAtIso);
-    const result = await service.evaluateAnswer(match.matchId, { promptId: prompt.id, rawInput });
+    const result = await service.evaluateAnswer(
+      match.matchId,
+      { promptId: prompt.id, rawInput },
+      ACCOUNT_PLAYER_ID
+    );
     expect(result.timedOut).toBe(false);
     expect(result.isCorrect).toBe(isCorrect);
     if (!isCorrect) expect(result.totalPoints).toBe(0);

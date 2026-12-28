@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations, sql, type InferInsertModel, type InferSelectModel } from "drizzle-orm";
 import type { GameMode, GoalTier } from "@/contracts/game";
+import type { RankedDivision } from "@/contracts/leaderboard";
 import type { PityState } from "@/contracts/skins";
 import type { PromptCategory, TriviaPromptContext } from "@/contracts/trivia";
 import type { StoredServerMatch } from "@/server/trivia/serverTriviaService";
@@ -290,12 +291,23 @@ export const matches = pgTable(
     leftEarly: boolean("left_early").default(false).notNull(),
     coinsPending: boolean("coins_pending").default(false).notNull(),
     allPromptsAnswered: boolean("all_prompts_answered").default(false).notNull(),
+    rankedWeek: text("ranked_week"),
+    rankedRatingBefore: integer("ranked_rating_before"),
+    rankedRatingAfter: integer("ranked_rating_after"),
     state: jsonb("state").$type<StoredServerMatch>().notNull(),
   },
   (table) => [
     uniqueIndex("matches_daily_player_date_uq")
       .on(table.playerId, table.dailyDateUtc)
       .where(sql`${table.mode} = 'daily' AND ${table.playerId} IS NOT NULL`),
+    uniqueIndex("matches_ranked_open_player_uq")
+      .on(table.playerId)
+      .where(
+        sql`${table.mode} = 'ranked' AND ${table.completedAt} IS NULL AND ${table.rankedWeek} IS NOT NULL`
+      ),
+    index("matches_ranked_week_player_idx")
+      .on(table.rankedWeek, table.playerId, table.baseScore)
+      .where(sql`${table.mode} = 'ranked' AND ${table.rankedWeek} IS NOT NULL`),
     // Leading player_id column covers FK cascades and recent-prompt lookups.
     index("matches_player_mode_started_idx").on(
       table.playerId,
@@ -327,6 +339,31 @@ export const matches = pgTable(
     index("matches_daily_date_score_idx")
       .on(table.dailyDateUtc, table.baseScore)
       .where(sql`${table.mode} = 'daily' AND ${table.completedAt} IS NOT NULL`),
+  ]
+);
+
+/**
+ * Server-authoritative Ranked ladder rating and division per account player.
+ * Deleted automatically when the player/account is deleted.
+ */
+export const rankedPlayers = pgTable(
+  "ranked_players",
+  {
+    playerId: text("player_id")
+      .primaryKey()
+      .references(() => players.id, { onDelete: "cascade" }),
+    rating: integer("rating").default(0).notNull(),
+    division: text("division").$type<RankedDivision>().default("sunday_league").notNull(),
+    bestDivision: text("best_division")
+      .$type<RankedDivision>()
+      .default("sunday_league")
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check("ranked_players_rating_non_negative", sql`${table.rating} >= 0`),
   ]
 );
 
@@ -417,7 +454,18 @@ export const playersRelations = relations(players, ({ one, many }) => ({
     fields: [players.id],
     references: [wallets.playerId],
   }),
+  rankedPlayer: one(rankedPlayers, {
+    fields: [players.id],
+    references: [rankedPlayers.playerId],
+  }),
   matches: many(matches),
+}));
+
+export const rankedPlayersRelations = relations(rankedPlayers, ({ one }) => ({
+  player: one(players, {
+    fields: [rankedPlayers.playerId],
+    references: [players.id],
+  }),
 }));
 
 export const walletsRelations = relations(wallets, ({ one }) => ({
@@ -454,6 +502,8 @@ export type WalletRow = InferSelectModel<typeof wallets>;
 export type NewWalletRow = InferInsertModel<typeof wallets>;
 export type MatchRow = InferSelectModel<typeof matches>;
 export type NewMatchRow = InferInsertModel<typeof matches>;
+export type RankedPlayerRow = InferSelectModel<typeof rankedPlayers>;
+export type NewRankedPlayerRow = InferInsertModel<typeof rankedPlayers>;
 export type AnswerPickCountRow = InferSelectModel<typeof answerPickCounts>;
 export type NewAnswerPickCountRow = InferInsertModel<typeof answerPickCounts>;
 export type MissingAnswerReportRow = InferSelectModel<typeof missingAnswerReports>;

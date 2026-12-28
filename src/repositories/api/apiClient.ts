@@ -156,18 +156,20 @@ export function forgetOldMatches(bridge: ApiMatchSessionBridge): void {
   const matches = [...bridge.matchesById.values()];
   for (const match of matches.slice(0, Math.max(0, matches.length - MAX_REMEMBERED_MATCHES))) {
     const { matchId } = match;
-    const promptKey = makePromptListKey(match.prompts.map((prompt) => prompt.id));
     bridge.matchesById.delete(matchId);
     bridge.clientIdsByMatchId.delete(matchId);
     bridge.explicitClientMatchIds.delete(matchId);
     bridge.timingsByMatchId.delete(matchId);
     bridge.completionPromisesByMatchId.delete(matchId);
-    match.prompts.forEach((_, index) =>
-      bridge.evaluatedPromptKeys.delete(makeEvaluatedPromptKey(matchId, index))
-    );
-    if (bridge.matchIdByPromptKey.get(promptKey) === matchId) {
-      bridge.matchIdByPromptKey.delete(promptKey);
-      bridge.rareExamplesByPromptKey.delete(promptKey);
+    const total = Math.max(match.totalPrompts, match.prompts.length);
+    for (let index = 0; index < total; index += 1) {
+      bridge.evaluatedPromptKeys.delete(makeEvaluatedPromptKey(matchId, index));
+    }
+    for (const [key, mappedId] of bridge.matchIdByPromptKey.entries()) {
+      if (mappedId === matchId) {
+        bridge.matchIdByPromptKey.delete(key);
+        bridge.rareExamplesByPromptKey.delete(key);
+      }
     }
   }
 }

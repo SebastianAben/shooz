@@ -1,4 +1,5 @@
 import type { GoalTier } from "./game";
+import type { RankedDivision } from "./leaderboard";
 
 export const PLAYER_TAG_HEADER = "x-shooz-player-tag" as const;
 
@@ -49,6 +50,14 @@ export type AccountStatus =
 export const DISPLAY_NAME_PATTERN = /^[A-Za-z0-9_]{3,16}$/;
 export const DISPLAY_NAME_MAX_LENGTH = 16;
 
+/** The player's Ranked ladder summary on their profile. */
+export interface AccountProfileRanked {
+  readonly rating: number;
+  readonly division: RankedDivision;
+  readonly bestDivision: RankedDivision;
+  readonly matchesPlayed: number;
+}
+
 /** The numbers on the player's own profile. All of them are counted by the server. */
 export interface AccountProfile {
   readonly playingSinceIso: string;
@@ -58,6 +67,8 @@ export interface AccountProfile {
   readonly bestDailyScore: number | null;
   readonly bestCasualScore: number | null;
   readonly goals: Readonly<Record<GoalTier, number>>;
+  /** Null before the first finished Ranked match. */
+  readonly ranked: AccountProfileRanked | null;
 }
 
 export type AccountStartChoice = "bring" | "fresh";

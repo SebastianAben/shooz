@@ -6,6 +6,7 @@ import { getDailyNumber } from "@/contracts/daily";
 import type { PostMatchRareExample } from "@/contracts/repositories";
 import type { MatchSummary, TriviaPromptPublic } from "@/contracts/trivia";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
+import { RankedResult } from "@/components/ranked/RankedResult";
 import { tintedChipBackground } from "@/ui/tokens";
 import { formatUtcDateLabel } from "./dailyHelpers";
 import { MODE_DISPLAY_META } from "./ModeCard";
@@ -29,6 +30,8 @@ export interface FullTimeCardProps {
   readonly dailyStreak?: FullTimeDailyStreak | null;
   readonly onShare: () => void;
   readonly onPlayAgain: () => void;
+  /** For Ranked when the matches of the week are used up. */
+  readonly onPlayCasual?: () => void;
   readonly onSwitchMode: () => void;
   readonly onReport: (promptIndex: number | null) => void;
   readonly headingRef: Ref<HTMLHeadingElement>;
@@ -56,6 +59,7 @@ export function FullTimeCard({
   dailyStreak,
   onShare,
   onPlayAgain,
+  onPlayCasual,
   onSwitchMode,
   onReport,
   headingRef,
@@ -135,6 +139,7 @@ export function FullTimeCard({
     return idx >= 0 ? idx : null;
   }, [summary.results]);
 
+  const rankedUsedUp = summary.ranked?.matchesLeft === 0;
   const isSampleBuild = prompts.some((p) => p.isSyntheticFixture);
   const dailyHeaderLine =
     summary.mode === "daily" && summary.dailyDateUtc
@@ -273,6 +278,10 @@ export function FullTimeCard({
         </div>
       </div>
 
+      {summary.ranked ? (
+        <RankedResult key={summary.matchId} result={summary.ranked} reducedMotion={reducedMotion} />
+      ) : null}
+
       {/* 7-Cell Shot Strip */}
       <ShotStrip
         results={summary.results}
@@ -336,12 +345,12 @@ export function FullTimeCard({
             <button
               ref={playAgainBtnRef}
               type="button"
-              onClick={onPlayAgain}
+              onClick={rankedUsedUp && onPlayCasual ? onPlayCasual : onPlayAgain}
               data-sfx="none"
               data-testid="play-again-button"
               className="btn btn-primary h-[52px] w-full lg:h-12"
             >
-              <span className="btn-face px-4 text-base">Play again</span>
+              <span className="btn-face px-4 text-base">{rankedUsedUp ? "Play Casual" : "Play again"}</span>
             </button>
 
             <div className="grid grid-cols-2 gap-2">

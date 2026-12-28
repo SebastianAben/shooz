@@ -7,11 +7,13 @@ import {
   getUtcDateKey,
 } from "@/contracts/daily";
 import type { GameMode, GoalOutcome } from "@/contracts/game";
+import type { RankedStatus } from "@/contracts/ranked";
 import type { DailyEntry } from "@/contracts/repositories";
 import type {
   CasualSkinBonusEffect,
   SkinDefinition,
 } from "@/contracts/skins";
+import { RankedLobbyInfo } from "@/components/ranked/RankedLobbyInfo";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import {
   GOAL_TIER_TOKENS,
@@ -166,6 +168,8 @@ export interface ModeCardProps {
   /** Today's Daily was started and not finished. */
   readonly dailyInProgress?: boolean;
   readonly dailyStreak?: DailyStreakDisplay;
+  /** Null until the server has answered. */
+  readonly rankedStatus?: RankedStatus | null;
   readonly titleId: string;
   readonly buttonRef?: React.Ref<HTMLButtonElement>;
 }
@@ -187,6 +191,7 @@ export function ModeCard({
   dailyCompletedEntry,
   dailyInProgress = false,
   dailyStreak,
+  rankedStatus,
   titleId,
   buttonRef,
 }: ModeCardProps) {
@@ -347,11 +352,14 @@ export function ModeCard({
             <DailyPipStrip outcomes={dailyCompletedEntry.outcomes} />
           </div>
         ) : (
-          <p className="text-sm font-medium text-fg-secondary">
-            {mode === "daily" && dailyInProgress
-              ? "Match in progress. The clock is still running."
-              : meta.subtitle}
-          </p>
+          // Signed in, the division takes the place of the general description.
+          mode === "ranked" && rankedStatus?.open ? null : (
+            <p className="text-sm font-medium text-fg-secondary">
+              {mode === "daily" && dailyInProgress
+                ? "Match in progress. The clock is still running."
+                : meta.subtitle}
+            </p>
+          )
         )}
 
         {/* Line 3: Mode integrity / streak / wallet / countdown */}
@@ -469,7 +477,9 @@ export function ModeCard({
             </div>
           ) : null}
 
-          {mode === "ranked" ? (
+          {mode === "ranked" && rankedStatus ? (
+            <RankedLobbyInfo status={rankedStatus} selected={selected} />
+          ) : mode === "ranked" ? (
             <span
               className="notch-chip border px-2 py-0.5 text-xs font-semibold"
               style={{

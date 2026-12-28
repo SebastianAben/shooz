@@ -5,6 +5,7 @@ import type {
   GoalTier,
   ThemeId,
 } from "./game";
+import type { RankedMatchResult } from "./ranked";
 
 export type PromptCategory =
   | "player"
@@ -142,5 +143,7 @@ export interface MatchSummary {
   readonly dailyDateUtc: string | null;
   readonly forfeitedWithoutAnswers?: boolean;
   readonly provisional?: boolean;
+  /** Rating, division and weekly score after a Ranked match. */
+  readonly ranked?: RankedMatchResult;
   readonly completedAtIso: string;
 }

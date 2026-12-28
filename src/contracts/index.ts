@@ -8,3 +8,4 @@ export * from "./stage";
 export * from "./celebrations";
 export * from "./repositories";
 export * from "./account";
+export * from "./ranked";

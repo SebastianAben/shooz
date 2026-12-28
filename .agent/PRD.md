@@ -160,7 +160,7 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 | **Mythic / Seasonal (UR)** | 1% | Pelangi / Festive | `+20% Bonus Skor Casual` + `+10% Shooz Coins` + `1x Rarity Upgrade` (naik 1 tier gol sekali/match) + FX spesial | Kosmetik saja (0 bonus) |
 
 ### 5.3 Mekanisme Gacha (Non-Monetized / F2P)
-- **Currency (Earned Only):** *Shooz Coins* (dari Daily/Casual match, misi harian, streak) dan *Gacha Tickets* (hadiah akhir minggu Ranked & event Natal).
+- **Currency (Earned Only):** *Shooz Coins* (dari match Daily, Casual, dan Ranked, misi harian, streak) dan *Gacha Tickets* (hadiah akhir minggu Ranked & event Natal).
 - **Banner:** *All-Star Mix*, *Team Entity Gacha*, *Signature Crossover*, dan *Christmas Limited Banner*.
 - **Pity & Duplikat:** Dijamin minimal **Epic (SR)** tiap 10x pull, **Hard Pity Legendary (SSR)** tiap 50 pull; duplikat otomatis menjadi **Jersey Shards** untuk ditukar langsung di *Shard Shop*.
 
@@ -171,7 +171,7 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 ### 6.1 Game Modes
 1. **Daily Challenge:** 1 paket global berisi 7 prompt yang sama setiap hari (reset 00:00 UTC). Fair (tanpa bonus skin), mencatat **Daily Streak**, masuk ke **Daily Leaderboard**.
 2. **Casual Mode:** Replayable tanpa batas harian (acak / paket bertema). **Bonus Skin Rarity AKTIF** dan ditampilkan terpisah (`Base Score + Skin Bonus`).
-3. **Ranked Mode:** Kompetitif murni; pemain **tetap bisa memakai skin apa pun sebagai kosmetik**, tetapi **0 bonus gameplay/skor**. Validasi timer & skor dilakukan di server. Memiliki divisi (*Sunday League* → *Amateur* → *Semi-Pro* → *Pro* → *World Class* → *Shooz Legend*) dan **reset leaderboard setiap minggu** (Senin 00:00 UTC) beserta reward badge & *Gacha Tickets*.
+3. **Ranked Mode:** Kompetitif murni; pemain **tetap bisa memakai skin apa pun sebagai kosmetik**, tetapi **0 bonus gameplay/skor**. Validasi timer & skor dilakukan di server. Wajib login, 15 match per minggu, 5 skor terbaik dijumlahkan menjadi skor mingguan, dan rating divisi berubah setelah setiap match (keputusan pemilik 29 Desember 2026; rincian di `docs/pb11-ranked-spec.md`). Memiliki divisi (*Sunday League* → *Amateur* → *Semi-Pro* → *Pro* → *World Class* → *Shooz Legend*) dan **reset leaderboard setiap minggu** (Senin 00:00 UTC) beserta reward badge & *Gacha Tickets*.
 
 ### 6.2 Leaderboard
 - **Daily Leaderboard:** Peringkat global harian untuk paket Daily Challenge hari ini.
@@ -232,6 +232,7 @@ Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produ
 2. **Daftar awal 100+ prompt trivia terkurasi** beserta tier rarity-nya (harus dikurasi/diverifikasi, dilarang dikarang tanpa cek fakta).
 
 *Keputusan yang sudah dikunci (10–12 Desember 2026):*
+- **Ranked & leaderboard (29 Desember 2026):** aturan Ranked D1–D9 di `docs/pb11-ranked-spec.md`. Leaderboard hanya untuk pemain yang login: Daily urut skor, lalu jawaban benar, lalu yang selesai lebih dulu; Weekly urut jumlah 5 skor terbaik, lalu skor match tertinggi, lalu yang lebih dulu mencapainya; Global urut rating Ranked, minimal 10 match. Pemain lain hanya melihat nama pemain, skin, divisi, dan angka. Hadiah mingguan: tiket 1/2/3/5/7/10 dari Sunday League sampai Shooz Legend, minimal 5 match minggu itu, dan badge di profil.
 - **Ekonomi gacha (25 Desember 2026):** satu pull 100 *Shooz Coins* atau 1 tiket, ×10 tanpa diskon; match yang selesai 20 + poin ÷ 10, Daily yang selesai +80; pemain baru 300 koin, 1 tiket, dan Penguin. Shard dari duplikat C10/R20/SR50/SSR120/UR250, harga *Shard Shop* C80/R160/SR400/SSR1.000/UR2.000. Pull ke-50 yang dijamin memberi Legendary yang belum dimiliki. Hasil simulasi: `docs/pb08-gacha-spec.md` §6.
 - **Bonus skin Casual (26 Desember 2026):** hint berisi inisial satu jawaban *Inside the Box*, atau jumlah huruf dan benua kalau jawabannya negara (tanpa inisial), ditambah negara asal kalau mempersempit jawaban. Benua hanya disebut kalau jawabannya berasal dari beberapa benua, dan jawaban yang inisialnya sendiri sudah diterima (P.S.G.) tidak dipakai; memakai hint tidak mengurangi skor. Poin tambahan dari *Rarity Upgrade* dihitung sebagai Skin Bonus, sedangkan Base tetap nilai jawabannya sendiri. *Common* tetap +0 untuk *Tap In* karena pembulatan. Rumus koin 20 + poin ÷ 10 final. Rincian: `docs/pb09-casual-bonus-spec.md`.
 - **Koleksi pemain (25 Desember 2026):** koin, tiket, shard, skin, dan pity disimpan di server per id perangkat sampai akun ada di `PB10`. Skin yang belum dimiliki terkunci, tetapi bisa dicoba di Locker Room. Banner pertama hanya *All-Star Mix*.

@@ -1,6 +1,6 @@
 # PB10 Spec: Accounts, Guest Move and Player Profile
 
-> **Status:** D1 to D10 approved by the owner, 27 Dec 2026. The library trial (§3) passed with a simulated Google. Steps 1 to 5 of §8 are done. The owner sets up the Google client later (28 Dec 2026): steps 4 to 7 are built and tested with a simulated Google, and a login with the real Google is required before PB10 is done (§7).
+> **Status:** done, 29 Dec 2026. D1 to D10 approved by the owner on 27 Dec 2026 and built; a real Google login passed in Chrome. Not tested: Safari, real phones, login over Tailscale.
 > **Sources:** PRD §6.2, §8, §11; `docs/pb08-gacha-spec.md` §3; code at `fdca8c5`.
 > **Not here:** Ranked (PB11), leaderboards and public profiles (PB12), putting the game online (PB16).
 

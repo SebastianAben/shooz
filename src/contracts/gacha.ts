@@ -69,7 +69,8 @@ export type WalletDevAction = "unlock_all" | "add_coins" | "reset";
 export interface WalletRepository {
   getWallet(): Promise<WalletView>;
   equipSkin(skinId: string): Promise<WalletView>;
-  pull(request: GachaPullRequest): Promise<GachaPullResponse>;
+  /** `playerTag`: the player who made the request, when that may no longer be the one playing. */
+  pull(request: GachaPullRequest, playerTag?: string | null): Promise<GachaPullResponse>;
   buyWithShards(request: ShardPurchaseRequest): Promise<WalletView>;
   runDevAction?(action: WalletDevAction): Promise<WalletView>;
   /** The last answer of the server, kept in the browser. For showing only. */

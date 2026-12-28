@@ -10,10 +10,12 @@ import {
 import { createApiTriviaRepository, type ApiTriviaRepository } from "./apiTriviaRepository";
 
 export * from "./apiClient";
+export * from "./clientIdentity";
 export * from "./entityCatalogClient";
 export * from "./apiTriviaRepository";
 export * from "./apiMatchRepository";
 export * from "./apiWalletRepository";
+export * from "./apiAccountRepository";
 
 export interface ApiRepositoriesBundle {
   readonly triviaRepo: ApiTriviaRepository;

@@ -15,7 +15,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:import-local": "node scripts/db-import-local.mjs"
+    "db:import-local": "node scripts/db-import-local.mjs",
+    "db:clean-guests": "node scripts/db-clean-guests.mjs",
+    "account:rename": "node scripts/account-rename.mjs"
   },
   "dependencies": {
     "better-auth": "1.7.32",

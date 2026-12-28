@@ -12,13 +12,14 @@ import type {
   AnswerSubmission,
   TriviaPromptPublic,
 } from "@/contracts/trivia";
-import { getDeviceId } from "@/repositories/local/deviceId";
+import { getDeviceId, rotateDeviceId } from "@/repositories/local/deviceId";
 import {
   apiRequest,
   getDefaultApiSessionBridge,
   getMatchClientHeaders,
   makeEvaluatedPromptKey,
   makePromptListKey,
+  withGuestMovedRetry,
   type ApiClientOptions,
   type ApiMatchSessionBridge,
 } from "./apiClient";
@@ -47,22 +48,40 @@ export function createApiTriviaRepository(
   const bridge = options.bridge ?? getDefaultApiSessionBridge();
   const { createMatch } = createApiMatchRepository({ ...options, bridge });
 
+  function matchTagBehavior(matchId: string) {
+    return bridge.explicitClientMatchIds.has(matchId)
+      ? ({ sendPlayerTag: false, observePlayerTag: false } as const)
+      : undefined;
+  }
+
   return {
     createMatch,
 
     async getDailyStatus(clientId) {
-      const deviceId = clientId ?? getDeviceId();
+      const explicitForeignClient =
+        typeof clientId === "string" &&
+        clientId.length > 0 &&
+        clientId !== getDeviceId();
+      const behavior = explicitForeignClient
+        ? ({ sendPlayerTag: false, observePlayerTag: false } as const)
+        : undefined;
       let serverNowMs = NaN;
-      const status = await apiRequest<DailyStatus>(
-        "/api/matches/daily-status",
-        {
-          method: "GET",
-          headers: deviceId ? { "x-fk-client-id": deviceId } : undefined,
-        },
-        options,
-        (response) => {
-          serverNowMs = Date.parse(response.headers.get("date") ?? "");
-        }
+      const status = await withGuestMovedRetry(
+        async (deviceId) =>
+          await apiRequest<DailyStatus>(
+            "/api/matches/daily-status",
+            {
+              method: "GET",
+              headers: deviceId ? { "x-fk-client-id": deviceId } : undefined,
+            },
+            options,
+            (response) => {
+              serverNowMs = Date.parse(response.headers.get("date") ?? "");
+            },
+            behavior
+          ),
+        () => clientId ?? getDeviceId(),
+        clientId ? () => null : rotateDeviceId
       );
       return Number.isFinite(serverNowMs) ? { ...status, serverNowMs } : status;
     },
@@ -101,7 +120,9 @@ export function createApiTriviaRepository(
             timedOut: false,
           }),
         },
-        options
+        options,
+        undefined,
+        matchTagBehavior(submission.matchId)
       );
 
       bridge.evaluatedPromptKeys.add(
@@ -121,7 +142,9 @@ export function createApiTriviaRepository(
           headers: getMatchClientHeaders(bridge, matchId),
           body: JSON.stringify({ promptId }),
         },
-        options
+        options,
+        undefined,
+        matchTagBehavior(matchId)
       );
       return data.hint;
     },
@@ -143,7 +166,9 @@ export function createApiTriviaRepository(
             note: input.note.trim(),
           }),
         },
-        options
+        options,
+        undefined,
+        matchTagBehavior(input.matchId)
       );
     },
 

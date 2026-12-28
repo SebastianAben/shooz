@@ -7,3 +7,4 @@ export * from "./leaderboard";
 export * from "./stage";
 export * from "./celebrations";
 export * from "./repositories";
+export * from "./account";

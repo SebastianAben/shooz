@@ -1,4 +1,5 @@
 export * from "./storage";
+export * from "./storageKeys";
 export * from "./deviceId";
 export * from "./dailyProgressRepository";
 export * from "./userPreferencesRepository";

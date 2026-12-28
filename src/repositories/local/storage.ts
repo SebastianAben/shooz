@@ -68,3 +68,40 @@ export function createSafeLocalStorage(): KeyValueStore {
     },
   };
 }
+
+/**
+ * Removes every stored key starting with `prefix` from both `window.localStorage`
+ * and the in-memory fallback store.
+ */
+export function removeStorageKeysByPrefix(
+  prefix: string,
+  store?: KeyValueStore
+): void {
+  for (const key of [...memoryFallbackStore.keys()]) {
+    if (key.startsWith(prefix)) {
+      memoryFallbackStore.delete(key);
+      overrideKeys.delete(key);
+    }
+  }
+
+  const storage = getBrowserLocalStorage();
+  if (storage) {
+    try {
+      const matchingKeys: string[] = [];
+      for (let i = 0; i < storage.length; i += 1) {
+        const key = storage.key(i);
+        if (key && key.startsWith(prefix)) {
+          matchingKeys.push(key);
+        }
+      }
+      for (const key of matchingKeys) {
+        storage.removeItem(key);
+        if (store) {
+          store.removeItem(key);
+        }
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
+  }
+}

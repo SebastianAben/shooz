@@ -13,12 +13,12 @@ import type {
 import { calculateKrillCoinsReward } from "@/engine/match/casualBonus";
 import { createLocalTriviaRepository } from "./localTriviaRepository";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
+import { COMPLETED_MATCH_STORAGE_PREFIX } from "./storageKeys";
 import { SKIN_ROSTER } from "./skinRoster";
 
 export const LOCAL_RECENT_MATCHES_STORAGE_KEY =
   "football_krillion:recent_matches:v1";
 
-const COMPLETED_MATCH_STORAGE_PREFIX = "football_krillion:completed_local_match:v1:";
 const MAX_STORED_RECENT_MATCHES = 20;
 const MISS_ANIMATIONS = getAnimationsForOutcome("miss");
 

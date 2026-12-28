@@ -48,3 +48,37 @@ export function getDeviceId(store?: KeyValueStore): string | null {
   }
   return created;
 }
+
+export function clearDeviceIdCookie(): void {
+  if (typeof document === "undefined") {
+    return;
+  }
+  try {
+    document.cookie = `${DEVICE_ID_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  } catch {
+    // Ignore cookie write errors in restricted environments.
+  }
+}
+
+/**
+ * Replaces this browser's guest device id with a fresh random UUID (used after `bring`
+ * or when recovering from `GUEST_MOVED`).
+ */
+export function rotateDeviceId(store?: KeyValueStore): string | null {
+  if (!store && typeof window === "undefined") {
+    return null;
+  }
+  const storage = store ?? createSafeLocalStorage();
+  const previous = storage.getItem(DEVICE_ID_STORAGE_KEY);
+  clearDeviceIdCookie();
+  let next = generateDeviceId();
+  if (next && next === previous) {
+    next = generateDeviceId();
+  }
+  if (next) {
+    storage.setItem(DEVICE_ID_STORAGE_KEY, next);
+  } else {
+    storage.removeItem(DEVICE_ID_STORAGE_KEY);
+  }
+  return next;
+}

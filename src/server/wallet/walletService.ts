@@ -25,8 +25,8 @@ import {
   type WalletStore,
 } from "./walletStore";
 
-const WALLET_SERVICE_VERSION = 5;
-const WALLET_STORE_VERSION = 2;
+const WALLET_SERVICE_VERSION = 6;
+const WALLET_STORE_VERSION = 3;
 const DEV_ADD_COINS_AMOUNT = 1_000;
 const DEV_ADD_SHARDS_AMOUNT = 500;
 

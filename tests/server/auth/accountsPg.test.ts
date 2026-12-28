@@ -12,8 +12,11 @@ import {
   it,
   vi,
 } from "vitest";
+import { POST as deleteAccountRoute } from "@/app/api/account/delete/route";
+import { POST as changeNameRoute } from "@/app/api/account/name/route";
 import { GET as getAccountRoute } from "@/app/api/account/route";
 import { POST as signOutEverywhereRoute } from "@/app/api/account/sign-out-everywhere/route";
+import { POST as startAccountRoute } from "@/app/api/account/start/route";
 import {
   GET as authGetRoute,
   POST as authPostRoute,
@@ -246,6 +249,28 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     return { authorizeUrl, callbackResponse };
   }
 
+  async function completeFreshSetup(
+    jar: CookieJar,
+    displayName: string
+  ): Promise<Response> {
+    const res = jar.capture(
+      await startAccountRoute(
+        new NextRequest(`${ORIGIN}/api/account/start`, {
+          method: "POST",
+          headers: {
+            origin: ORIGIN,
+            host: "localhost:3000",
+            cookie: jar.header(),
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ choice: "fresh", displayName }),
+        })
+      )
+    );
+    expect(res.status).toBe(200);
+    return res;
+  }
+
   async function dumpAuthTables() {
     const [u, a, s, v] = await Promise.all([
       pgHandle.db.execute(sql`SELECT * FROM "user"`),
@@ -353,6 +378,8 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     expect(dump2.account).toHaveLength(1);
     expect(dump2.session).toHaveLength(2);
     expect(JSON.stringify(dump2)).not.toMatch(privateDataRegex);
+
+    await completeFreshSetup(jar1, "SlidingUser1");
 
     // Session sliding renewal while in use: age session > 1 day, then call /api/wallet -> renewed to ~30 days
     const agedExpires = new Date(Date.now() + 20 * 86_400_000);
@@ -497,7 +524,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     const scopeUrl = new URL(((await scopeRes.json()) as { url: string }).url);
     expect(scopeUrl.searchParams.get("scope")).toBe("openid email");
 
-    // GET /api/account returns ONLY { accountsEnabled, signedIn }
+    // GET /api/account returns setup status with suggested name and guest preview (zero IDs, tokens, or email)
     const acctRes = await getAccountRoute(
       new NextRequest(`${ORIGIN}/api/account`, {
         headers: { cookie: jar1.header() },
@@ -505,8 +532,20 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     );
     expect(acctRes.status).toBe(200);
     const acctBody = (await acctRes.json()) as Record<string, unknown>;
-    expect(Object.keys(acctBody).sort()).toEqual(["accountsEnabled", "signedIn"]);
-    expect(acctBody).toEqual({ accountsEnabled: true, signedIn: true });
+    expect(Object.keys(acctBody).sort()).toEqual([
+      "accountsEnabled",
+      "guest",
+      "setupNeeded",
+      "signedIn",
+      "suggestedDisplayName",
+    ]);
+    expect(acctBody).toMatchObject({
+      accountsEnabled: true,
+      signedIn: true,
+      setupNeeded: true,
+      guest: null,
+    });
+    expect(typeof acctBody.suggestedDisplayName).toBe("string");
 
     // POST /api/account/sign-out-everywhere revokes BOTH browser 1 and browser 2 immediately
     const revokeRes = jar1.capture(
@@ -552,7 +591,28 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     });
 
     const decoyDevice = randomUUID();
-    // 5 concurrent wallet requests for brand-new account -> exactly 1 player row created
+    // 5 concurrent start requests for brand-new account -> exactly 1 player row created
+    const startResults = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        startAccountRoute(
+          new NextRequest(`${ORIGIN}/api/account/start`, {
+            method: "POST",
+            headers: {
+              origin: ORIGIN,
+              host: "localhost:3000",
+              cookie: jar.header(),
+              "x-fk-client-id": decoyDevice,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ choice: "fresh", displayName: "Concurrent1" }),
+          })
+        )
+      )
+    );
+    for (const res of startResults) {
+      expect(res.status).toBe(200);
+    }
+
     const results = await Promise.all(
       Array.from({ length: 5 }, () =>
         getWalletRoute(
@@ -668,7 +728,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
 
     // Simulate race: start a transaction that holds FOR UPDATE on `players`, moves the guest, then commits
     // while a guest wallet write AND a guest match write are already past resolvePlayer()!
-    const { runWithResolvedPlayer } = await import("@/server/identity");
+    const { computePlayerTag, runWithResolvedPlayer } = await import("@/server/identity");
     const walletStore = createPgWalletStore({ db: pgHandle.db });
     const triviaStore = createPgTriviaStore({ db: pgHandle.db });
 
@@ -695,6 +755,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     const guestIdentity = {
       kind: "guest" as const,
       playerId: guestId,
+      playerTag: computePlayerTag(guestId),
       setCookies: [] as const,
     };
 
@@ -853,6 +914,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       iat: 1,
       exp: 9_999_999_999,
     });
+    await completeFreshSetup(jarFresh, "OnceLookup1");
     const auth = getAuthInstance();
     expect(auth).not.toBeNull();
     const getSessionSpy = vi.spyOn(auth!.api, "getSession");
@@ -930,6 +992,8 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       iat: 1,
       exp: 9_999_999_999,
     });
+    await completeFreshSetup(jarA, "AttackerA_1");
+    await completeFreshSetup(jarB, "AttackerB_2");
     const guest1 = randomUUID();
     const guest2 = randomUUID();
 
@@ -1254,6 +1318,105 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
               )
             ).status
           ).toBe(409);
+        }
+
+        // 4. New PB10 step 5 account routes cannot be abused cross-player
+        if (attacker.name.startsWith("Guest")) {
+          // Guests cannot start, rename, or delete any account (even spoofing an account's playerId)
+          expect(
+            (
+              await startAccountRoute(
+                new NextRequest(`${ORIGIN}/api/account/start`, {
+                  method: "POST",
+                  headers: {
+                    ...attacker.headers(victim.playerId),
+                    "content-type": "application/json",
+                  },
+                  body: JSON.stringify({ choice: "bring", displayName: "SpoofGuest9" }),
+                })
+              )
+            ).status
+          ).toBe(401);
+          expect(
+            (
+              await changeNameRoute(
+                new NextRequest(`${ORIGIN}/api/account/name`, {
+                  method: "POST",
+                  headers: {
+                    ...attacker.headers(victim.playerId),
+                    "content-type": "application/json",
+                  },
+                  body: JSON.stringify({ displayName: "SpoofGuest9" }),
+                })
+              )
+            ).status
+          ).toBe(401);
+          expect(
+            (
+              await deleteAccountRoute(
+                new NextRequest(`${ORIGIN}/api/account/delete`, {
+                  method: "POST",
+                  headers: {
+                    ...attacker.headers(victim.playerId),
+                    "content-type": "application/json",
+                  },
+                  body: JSON.stringify({ displayName: "AttackerA_1" }),
+                })
+              )
+            ).status
+          ).toBe(401);
+        } else if (attacker.name.startsWith("Account")) {
+          // Already-started account cannot hijack another player's guest via /api/account/start
+          const hijackStart = await startAccountRoute(
+            new NextRequest(`${ORIGIN}/api/account/start`, {
+              method: "POST",
+              headers: {
+                ...attacker.headers(victim.playerId),
+                "content-type": "application/json",
+              },
+              body: JSON.stringify({ choice: "bring", displayName: "Hijack_99" }),
+            })
+          );
+          expect(hijackStart.status).toBe(409);
+          expect(await hijackStart.json()).toMatchObject({
+            error: { code: "ACCOUNT_HAS_COLLECTION" },
+          });
+
+          // Account cannot claim the other account's displayName via /api/account/name
+          if (victim.name.startsWith("Account")) {
+            const victimName =
+              victim.name === "AccountA" ? "AttackerA_1" : "AttackerB_2";
+            const stealName = await changeNameRoute(
+              new NextRequest(`${ORIGIN}/api/account/name`, {
+                method: "POST",
+                headers: {
+                  ...attacker.headers(),
+                  "content-type": "application/json",
+                },
+                body: JSON.stringify({ displayName: victimName.toLowerCase() }),
+              })
+            );
+            expect(stealName.status).toBe(409);
+            expect(await stealName.json()).toMatchObject({
+              error: { code: "NAME_TAKEN" },
+            });
+
+            // Account cannot delete the other account by passing the victim's displayName
+            const delVictim = await deleteAccountRoute(
+              new NextRequest(`${ORIGIN}/api/account/delete`, {
+                method: "POST",
+                headers: {
+                  ...attacker.headers(victim.playerId),
+                  "content-type": "application/json",
+                },
+                body: JSON.stringify({ displayName: victimName }),
+              })
+            );
+            expect(delVictim.status).toBe(400);
+            expect(await delVictim.json()).toMatchObject({
+              error: { code: "DISPLAY_NAME_MISMATCH" },
+            });
+          }
         }
       }
     }

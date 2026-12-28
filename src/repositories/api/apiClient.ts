@@ -1,3 +1,4 @@
+import { PLAYER_TAG_HEADER } from "@/contracts/account";
 import type {
   DailyAlreadyPlayedDetails,
   DailyDateRolledDetails,
@@ -9,7 +10,16 @@ import type {
   MatchSummary,
   TriviaPromptPublic,
 } from "@/contracts/trivia";
-import { getDeviceId } from "@/repositories/local/deviceId";
+import { getDeviceId, rotateDeviceId } from "@/repositories/local/deviceId";
+import {
+  clearPlayerBrowserData,
+  emitIdentityEvent,
+  getCurrentPlayerTag,
+  isIdentityEventCode,
+  observePlayerTagFromResponse,
+  registerPlayerMemoryCleaner,
+  setCurrentPlayerTag,
+} from "./clientIdentity";
 
 export class ApiRequestError<Details extends object = Readonly<Record<string, unknown>>> extends Error {
   readonly status: number;
@@ -63,10 +73,19 @@ export interface ApiClientOptions {
   readonly fetchImpl?: typeof fetch;
 }
 
+export interface ApiRequestBehavior {
+  /** Whether to attach `x-fk-player-tag` on mutating requests (default true). */
+  readonly sendPlayerTag?: boolean;
+  /** Whether to inspect `x-fk-player-tag` from the response (default true). */
+  readonly observePlayerTag?: boolean;
+}
+
 /** A request that hangs must end in an error, or the match waits without ever offering Retry. */
 export const API_REQUEST_TIMEOUT_MS = 10_000;
 /** The current match and the few before it. Older ones are not read again in this session. */
 const MAX_REMEMBERED_MATCHES = 4;
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export interface ServerMatchTiming {
   readonly currentPromptIndex: number;
@@ -84,6 +103,8 @@ export interface CompletedMatchBundle {
 
 export interface ApiMatchSessionBridge {
   readonly clientIdsByMatchId: Map<string, string>;
+  /** Matches created with an explicit foreign `clientId` override (multi-device tests). */
+  readonly explicitClientMatchIds: Set<string>;
   readonly matchesById: Map<string, MatchState>;
   readonly timingsByMatchId: Map<string, ServerMatchTiming>;
   readonly promptsById: Map<string, TriviaPromptPublic>;
@@ -102,6 +123,7 @@ export interface ApiMatchSessionBridge {
 export function createApiMatchSessionBridge(): ApiMatchSessionBridge {
   return {
     clientIdsByMatchId: new Map(),
+    explicitClientMatchIds: new Set(),
     matchesById: new Map(),
     timingsByMatchId: new Map(),
     promptsById: new Map(),
@@ -110,6 +132,18 @@ export function createApiMatchSessionBridge(): ApiMatchSessionBridge {
     completionPromisesByMatchId: new Map(),
     rareExamplesByPromptKey: new Map(),
   };
+}
+
+export function clearApiMatchSessionBridge(bridge: ApiMatchSessionBridge): void {
+  bridge.clientIdsByMatchId.clear();
+  bridge.explicitClientMatchIds.clear();
+  bridge.matchesById.clear();
+  bridge.timingsByMatchId.clear();
+  bridge.promptsById.clear();
+  bridge.evaluatedPromptKeys.clear();
+  bridge.matchIdByPromptKey.clear();
+  bridge.completionPromisesByMatchId.clear();
+  bridge.rareExamplesByPromptKey.clear();
 }
 
 export function getMatchClientHeaders(bridge: ApiMatchSessionBridge, matchId: string): HeadersInit | undefined {
@@ -125,6 +159,7 @@ export function forgetOldMatches(bridge: ApiMatchSessionBridge): void {
     const promptKey = makePromptListKey(match.prompts.map((prompt) => prompt.id));
     bridge.matchesById.delete(matchId);
     bridge.clientIdsByMatchId.delete(matchId);
+    bridge.explicitClientMatchIds.delete(matchId);
     bridge.timingsByMatchId.delete(matchId);
     bridge.completionPromisesByMatchId.delete(matchId);
     match.prompts.forEach((_, index) =>
@@ -138,6 +173,12 @@ export function forgetOldMatches(bridge: ApiMatchSessionBridge): void {
 }
 
 let defaultBridge: ApiMatchSessionBridge | null = null;
+
+registerPlayerMemoryCleaner(() => {
+  if (defaultBridge) {
+    clearApiMatchSessionBridge(defaultBridge);
+  }
+});
 
 export function getDefaultApiSessionBridge(): ApiMatchSessionBridge {
   if (!defaultBridge) {
@@ -157,11 +198,43 @@ export function makeEvaluatedPromptKey(
   return `${matchId}::${promptIndex}`;
 }
 
+/**
+ * Retries a guest request once with a newly rotated device ID if the server answers
+ * 409 `GUEST_MOVED` (e.g. after a lost `bring` response). Never loops more than once.
+ */
+export async function withGuestMovedRetry<T>(
+  run: (deviceId: string | null) => Promise<T>,
+  getId: () => string | null = getDeviceId,
+  rotateId: () => string | null = rotateDeviceId
+): Promise<T> {
+  const initialId = getId();
+  try {
+    return await run(initialId);
+  } catch (error) {
+    if (
+      error instanceof ApiRequestError &&
+      error.status === 409 &&
+      error.code === "GUEST_MOVED"
+    ) {
+      // Another tab may have taken a new id already; both must use the same one.
+      const storedId = getId();
+      const nextId = storedId !== initialId ? storedId : rotateId();
+      if (nextId && nextId !== initialId) {
+        clearPlayerBrowserData();
+        setCurrentPlayerTag(null);
+        return await run(nextId);
+      }
+    }
+    throw error;
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
   options: ApiClientOptions = {},
-  onResponse?: (response: Response) => void
+  onResponse?: (response: Response) => void,
+  behavior: ApiRequestBehavior = {}
 ): Promise<T> {
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchFn !== "function") {
@@ -180,12 +253,25 @@ export async function apiRequest<T>(
     headers.set("Content-Type", "application/json");
   }
 
+  const method = (init.method ?? "GET").toUpperCase();
+  if (
+    behavior.sendPlayerTag !== false &&
+    !SAFE_METHODS.has(method) &&
+    !headers.has(PLAYER_TAG_HEADER)
+  ) {
+    const tag = getCurrentPlayerTag();
+    if (tag) {
+      headers.set(PLAYER_TAG_HEADER, tag);
+    }
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), API_REQUEST_TIMEOUT_MS);
   try {
     return await readResponse<T>(
       await fetchFn(url, { ...init, headers, cache: "no-store", signal: controller.signal }),
-      onResponse
+      onResponse,
+      behavior
     );
   } catch (error) {
     if (controller.signal.aborted) {
@@ -199,9 +285,9 @@ export async function apiRequest<T>(
 
 async function readResponse<T>(
   response: Response,
-  onResponse?: (response: Response) => void
+  onResponse?: (response: Response) => void,
+  behavior: ApiRequestBehavior = {}
 ): Promise<T> {
-
   if (!response.ok) {
     let code = "REQUEST_FAILED";
     let message = `Request failed with status ${response.status}.`;
@@ -220,6 +306,11 @@ async function readResponse<T>(
     } catch {
       // Fall back to generic status message when response body is not JSON.
     }
+
+    if (isIdentityEventCode(code)) {
+      emitIdentityEvent({ code, message });
+    }
+
     if (response.status === 409) {
       if (code === "DAILY_DATE_ROLLED" && typeof details?.serverDailyDateUtc === "string") {
         throw new DailyDateRolledError(message, { serverDailyDateUtc: details.serverDailyDateUtc });
@@ -257,6 +348,9 @@ async function readResponse<T>(
     throw new ApiRequestError(response.status, code, message, details);
   }
 
+  if (behavior.observePlayerTag !== false) {
+    observePlayerTagFromResponse(response);
+  }
   onResponse?.(response);
   return (await response.json()) as T;
 }

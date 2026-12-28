@@ -3,10 +3,10 @@ export const TRIVIA_SERVICE_ERROR_BRAND = Symbol.for(
 );
 
 const VALID_SERVICE_STATUS_CODES = new Set<number>([
-  400, 401, 403, 404, 409, 413, 503,
+  400, 401, 403, 404, 409, 413, 429, 503,
 ]);
 
-export type TriviaServiceStatusCode = 400 | 401 | 403 | 404 | 409 | 413 | 503;
+export type TriviaServiceStatusCode = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 503;
 
 export class TriviaServiceError extends Error {
   readonly [TRIVIA_SERVICE_ERROR_BRAND] = true;

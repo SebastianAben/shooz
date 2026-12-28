@@ -2,8 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as deleteAccountRoute } from "@/app/api/account/delete/route";
+import { POST as changeNameRoute } from "@/app/api/account/name/route";
 import { GET as getAccountRoute } from "@/app/api/account/route";
 import { POST as signOutEverywhereRoute } from "@/app/api/account/sign-out-everywhere/route";
+import { POST as startAccountRoute } from "@/app/api/account/start/route";
 import {
   DELETE as authDeleteRoute,
   GET as authGetRoute,
@@ -112,6 +115,42 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
     );
     expect(revokeRes.status).toBe(503);
     expect(await revokeRes.json()).toMatchObject({
+      error: { code: "ACCOUNTS_OFF" },
+    });
+
+    const startRes = await startAccountRoute(
+      new NextRequest("http://localhost:3000/api/account/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice: "fresh", displayName: "Striker99" }),
+      })
+    );
+    expect(startRes.status).toBe(503);
+    expect(await startRes.json()).toMatchObject({
+      error: { code: "ACCOUNTS_OFF" },
+    });
+
+    const nameRes = await changeNameRoute(
+      new NextRequest("http://localhost:3000/api/account/name", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: "Striker99" }),
+      })
+    );
+    expect(nameRes.status).toBe(503);
+    expect(await nameRes.json()).toMatchObject({
+      error: { code: "ACCOUNTS_OFF" },
+    });
+
+    const delRes = await deleteAccountRoute(
+      new NextRequest("http://localhost:3000/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: "Striker99" }),
+      })
+    );
+    expect(delRes.status).toBe(503);
+    expect(await delRes.json()).toMatchObject({
       error: { code: "ACCOUNTS_OFF" },
     });
   });

@@ -15,6 +15,13 @@
       "when": 1798437692438,
       "tag": "0001_previous_nico_minoru",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798441508485,
+      "tag": "0002_sturdy_patriot",
+      "breakpoints": true
     }
   ]
 }

@@ -214,6 +214,11 @@ export const players = pgTable(
     userId: text("user_id")
       .unique()
       .references(() => authUsers.id, { onDelete: "cascade" }),
+    displayName: text("display_name"),
+    displayNameChangedAt: timestamp("display_name_changed_at", {
+      withTimezone: true,
+    }),
+    movedAt: timestamp("moved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -221,7 +226,12 @@ export const players = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => [index("players_last_seen_at_idx").on(table.lastSeenAt)]
+  (table) => [
+    index("players_last_seen_at_idx").on(table.lastSeenAt),
+    uniqueIndex("players_display_name_lower_uq")
+      .on(sql`lower(${table.displayName})`)
+      .where(sql`${table.displayName} IS NOT NULL`),
+  ]
 );
 
 /**

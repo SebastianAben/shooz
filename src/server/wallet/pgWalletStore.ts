@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import {
   DB_POOL_DEFAULTS,
   getDb,
@@ -10,7 +9,11 @@ import {
   type FootballKrillionDb,
   type WalletRow,
 } from "@/db";
-import { getActiveGuestGuardPlayerId } from "@/server/identity";
+import {
+  getActiveAccountGuard,
+  getActiveGuestGuardPlayerId,
+  walletAdvisoryLockKeys,
+} from "@/server/identity";
 import { TriviaServiceError, isTriviaServiceError } from "./serviceError";
 import {
   cloneWallet,
@@ -27,11 +30,12 @@ export interface CreatePgWalletStoreOptions {
   readonly lockTimeoutMs?: number;
 }
 
-function walletAdvisoryLockKeys(playerId: string): readonly [number, number] {
-  const digest = createHash("sha256")
-    .update(`fk:wallet:${playerId}`)
-    .digest();
-  return [digest.readInt32BE(0), digest.readInt32BE(4)];
+function accountGoneError(): TriviaServiceError {
+  return new TriviaServiceError(
+    401,
+    "SIGN_IN_AGAIN",
+    "Your session is no longer active. Please sign in again."
+  );
 }
 
 function rowToStoredWallet(row: WalletRow): StoredWallet {
@@ -99,8 +103,26 @@ export function createPgWalletStore(
     async getWallet(deviceId: string): Promise<StoredWallet | null> {
       const playerId = deviceId.toLowerCase();
       const enforceGuestUnclaimed = getActiveGuestGuardPlayerId() === playerId;
+      const accountGuard = getActiveAccountGuard();
+      const enforceAccountOwned =
+        accountGuard !== null && accountGuard.playerId === playerId;
       try {
         const db = requireDb();
+        if (enforceAccountOwned) {
+          const [joined] = await db
+            .select({
+              userId: players.userId,
+              wallet: wallets,
+            })
+            .from(players)
+            .leftJoin(wallets, eq(wallets.playerId, players.id))
+            .where(eq(players.id, playerId))
+            .limit(1);
+          if (!joined || joined.userId !== accountGuard.userId) {
+            throw accountGoneError();
+          }
+          return joined.wallet ? rowToStoredWallet(joined.wallet) : null;
+        }
         if (enforceGuestUnclaimed) {
           const [joined] = await db
             .select({
@@ -137,6 +159,9 @@ export function createPgWalletStore(
     ): Promise<T> {
       const playerId = deviceId.toLowerCase();
       const enforceGuestUnclaimed = getActiveGuestGuardPlayerId() === playerId;
+      const accountGuard = getActiveAccountGuard();
+      const enforceAccountOwned =
+        accountGuard !== null && accountGuard.playerId === playerId;
       const [lockKeyHi, lockKeyLo] = walletAdvisoryLockKeys(playerId);
 
       try {
@@ -150,7 +175,16 @@ export function createPgWalletStore(
             sql`SELECT pg_advisory_xact_lock(${lockKeyHi}::int, ${lockKeyLo}::int)`
           );
 
-          if (enforceGuestUnclaimed) {
+          if (enforceAccountOwned) {
+            const [lockedPlayer] = await tx
+              .select({ userId: players.userId })
+              .from(players)
+              .where(eq(players.id, playerId))
+              .for("update");
+            if (!lockedPlayer || lockedPlayer.userId !== accountGuard.userId) {
+              throw accountGoneError();
+            }
+          } else if (enforceGuestUnclaimed) {
             const [lockedPlayer] = await tx
               .select({ userId: players.userId })
               .from(players)
@@ -185,7 +219,22 @@ export function createPgWalletStore(
             );
           }
 
-          if (enforceGuestUnclaimed) {
+          if (enforceAccountOwned) {
+            // Never upsert an account's player row: a concurrent deletion must not be undone.
+            const touched = await tx
+              .update(players)
+              .set({ lastSeenAt: sql`now()` })
+              .where(
+                and(
+                  eq(players.id, playerId),
+                  eq(players.userId, accountGuard.userId)
+                )
+              )
+              .returning({ id: players.id });
+            if (touched.length === 0) {
+              throw accountGoneError();
+            }
+          } else if (enforceGuestUnclaimed) {
             const upserted = await tx
               .insert(players)
               .values({ id: playerId })

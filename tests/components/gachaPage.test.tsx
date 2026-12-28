@@ -2,6 +2,7 @@ import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GachaPage } from "@/components/tabs/GachaPage";
+import { writeOpenPull } from "@/components/tabs/openPull";
 import type { GachaPullItem, SkinRarity } from "@/contracts/skins";
 import type { WalletView } from "@/contracts/gacha";
 import { ApiRequestError } from "@/repositories/api";
@@ -207,4 +208,11 @@ it("says so when the wallet cannot be reached, and tries again", async () => {
   setup({}, { wallet: null, onReloadWallet });
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
   expect(onReloadWallet).toHaveBeenCalledTimes(2);
+});
+
+it("asks again for a pull under the player who made it, before anything else is loaded", async () => {
+  const request = { bannerId: ALL_STAR_MIX.id, count: 1 as const, payWith: "krill_coins" as const, requestId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
+  writeOpenPull({ request, failed: false }, "pt_guest");
+  const { repo } = setup({ krillCoins: 300 });
+  await waitFor(() => expect(repo.pull).toHaveBeenCalledWith(request, "pt_guest"));
 });

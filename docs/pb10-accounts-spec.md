@@ -1,6 +1,6 @@
 # PB10 Spec: Accounts, Guest Move and Player Profile
 
-> **Status:** D1 to D10 approved by the owner, 27 Dec 2026. The library trial (§3) passed with a simulated Google. Steps 1 to 4 of §8 are done. The owner sets up the Google client later (28 Dec 2026): steps 4 to 7 are built and tested with a simulated Google, and a login with the real Google is required before PB10 is done (§7).
+> **Status:** D1 to D10 approved by the owner, 27 Dec 2026. The library trial (§3) passed with a simulated Google. Steps 1 to 5 of §8 are done. The owner sets up the Google client later (28 Dec 2026): steps 4 to 7 are built and tested with a simulated Google, and a login with the real Google is required before PB10 is done (§7).
 > **Sources:** PRD §6.2, §8, §11; `docs/pb08-gacha-spec.md` §3; code at `fdca8c5`.
 > **Not here:** Ranked (PB11), leaderboards and public profiles (PB12), putting the game online (PB16).
 
@@ -67,7 +67,7 @@ Settings to keep, with a test for each:
 ### Login, as built (28 Dec 2026)
 
 - **On or off:** accounts work only with `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` all set. Otherwise everybody is a guest and the login answers 503 `ACCOUNTS_OFF`.
-- **Who is playing:** `resolvePlayer` in `src/server/identity/`, used by every route that touches a player's data. An account gets its own `players` row with a random id at first use.
+- **Who is playing:** `resolvePlayer` in `src/server/identity/`, used by every route that touches a player's data. A signed-in user without a `players` row has not chosen yet and gets 409 `ACCOUNT_SETUP_NEEDED` (§4).
 - **A moved guest's device id** answers 409 `GUEST_MOVED`. Writes check it again inside the database transaction, with the `players` row locked, so a move in between cannot be passed.
 - **Expired or revoked session:** 401 `SIGN_IN_AGAIN`. A second cookie without any id remembers that this browser was signed in, because browsers delete expired cookies by themselves.
 - **Other sites:** `withSameOrigin` wraps every changing route; a test walks through all route files.
@@ -90,6 +90,17 @@ One database transaction, or nothing at all:
 - **An unfinished pull** (`open_pull`) goes along when the guest is moved. It is dropped at every other login and at sign-out; otherwise it would spend the account's coins.
 - **Known limit:** somebody can still play the Daily as a guest, then again with an account in another browser. Accounts cannot stop that. PB12 decides what counts for the Daily Leaderboard.
 - **Known limit:** a player can make new guests until the first pulls are lucky, then sign up. This gives no advantage in Daily or Ranked.
+
+### Accounts, as built (28 Dec 2026)
+
+- **Choosing:** `GET /api/account` says `setupNeeded`, suggests a free name and shows what the guest of this device has. `POST /api/account/start` with `bring` or `fresh` and the name does it in one transaction. "The account has a `players` row" is the only sign that the choice was made.
+- **Names (D7):** checked and unique in the database; `POST /api/account/name`; the owner renames with `pnpm account:rename <old> <new>`.
+- **The wrong player:** all tabs share the login. Every answer therefore carries a tag of the player (a shortened hash of the id), and a request that changes something with another player's tag gets 409 `PLAYER_CHANGED`. The unfinished pull keeps the tag of the player who made it and is only ever sent for that player.
+- **A moved guest:** the browser takes a new device id and only reads again. A pull or purchase is never sent again for the new guest.
+- **Signing out:** `storageKeys.ts` lists every key as "device" or "player"; a test fails when a new key is missing there.
+- **Deleting:** `POST /api/account/delete`; also removes the missing-answer reports of the player. Accounts are never created again by a request that was still running.
+- **Old guests:** `pnpm db:clean-guests` (dry run) and `--apply`. Running it regularly is part of PB16.
+- **For the screens (step 6):** call `getAccount()` before the wallet is loaded, and listen with `subscribeIdentityEvents`. The goal skin is only in the browser, so it does not come along to a second browser.
 
 ## 5. Profile (D9)
 
@@ -124,7 +135,7 @@ Google's 100 test users and 7-day limit do not apply to an app that only asks fo
 2. Database: tables, migrations, both services changed to wait for the database. The same tests run on memory, on files and on PostgreSQL. Players see no difference. *Done, 27 Dec 2026.*
 3. A script that copies `.data/` into the database once. The files stay as they are. *Done, 27 Dec 2026: `pnpm db:import-local`.*
 4. Sessions, the one identity function, D5, and the address checks. *Done with a simulated Google, 28 Dec 2026.*
-5. Moving a guest, signing out, deleting, tests first.
+5. Moving a guest, signing out, deleting, tests first. *Done, 28 Dec 2026, with the names of D7.*
 6. Pictures for the owner, then the screens.
 7. Server streak and profile numbers.
 8. Full tests, typecheck, lint, build in the copy, all screen sizes, documents.

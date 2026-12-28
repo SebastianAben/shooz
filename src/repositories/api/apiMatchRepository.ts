@@ -10,7 +10,7 @@ import type {
   MatchSummary,
   TriviaPromptPublic,
 } from "@/contracts/trivia";
-import { getDeviceId } from "@/repositories/local/deviceId";
+import { getDeviceId, rotateDeviceId } from "@/repositories/local/deviceId";
 import {
   ApiRequestError,
   apiRequest,
@@ -19,6 +19,7 @@ import {
   getMatchClientHeaders,
   makeEvaluatedPromptKey,
   makePromptListKey,
+  withGuestMovedRetry,
   type ApiClientOptions,
   type ApiMatchSessionBridge,
   type CompletedMatchBundle,
@@ -114,30 +115,55 @@ export function createApiMatchRepository(
     return matchState;
   }
 
+  function matchTagBehavior(matchId: string) {
+    return bridge.explicitClientMatchIds.has(matchId)
+      ? ({ sendPlayerTag: false, observePlayerTag: false } as const)
+      : undefined;
+  }
+
   return {
     async createMatch(input: CreateMatchInput): Promise<MatchState> {
-      const clientId = input.clientId ?? getDeviceId() ?? undefined;
-      const created = await apiRequest<CreateMatchApiResponse>(
-        "/api/matches",
-        {
-          method: "POST",
-          headers: clientId ? { "x-fk-client-id": clientId } : undefined,
-          body: JSON.stringify({
-            mode: input.mode,
-            theme: input.theme,
-            equippedSkinId: input.equippedSkinId,
-            clientDailyDateUtc: input.mode === "daily"
-              ? input.clientDailyDateUtc ?? input.dailyDateUtc
-              : undefined,
-            recentPromptIds: input.mode === "casual" ? input.recentPromptIds : undefined,
-            packId: input.packId,
-          }),
+      const explicitForeignClient =
+        typeof input.clientId === "string" &&
+        input.clientId.length > 0 &&
+        input.clientId !== getDeviceId();
+      const behavior = explicitForeignClient
+        ? ({ sendPlayerTag: false, observePlayerTag: false } as const)
+        : undefined;
+      let usedClientId: string | undefined;
+      const created = await withGuestMovedRetry(
+        async (resolvedId) => {
+          usedClientId = resolvedId ?? undefined;
+          return await apiRequest<CreateMatchApiResponse>(
+            "/api/matches",
+            {
+              method: "POST",
+              headers: usedClientId ? { "x-fk-client-id": usedClientId } : undefined,
+              body: JSON.stringify({
+                mode: input.mode,
+                theme: input.theme,
+                equippedSkinId: input.equippedSkinId,
+                clientDailyDateUtc: input.mode === "daily"
+                  ? input.clientDailyDateUtc ?? input.dailyDateUtc
+                  : undefined,
+                recentPromptIds: input.mode === "casual" ? input.recentPromptIds : undefined,
+                packId: input.packId,
+              }),
+            },
+            options,
+            undefined,
+            behavior
+          );
         },
-        options
+        () => input.clientId ?? getDeviceId(),
+        input.clientId ? () => null : rotateDeviceId
       );
 
-      if (clientId) {
-        bridge.clientIdsByMatchId.set(created.matchId, clientId);
+      if (usedClientId) {
+        bridge.clientIdsByMatchId.set(created.matchId, usedClientId);
+      }
+      if (explicitForeignClient) {
+        bridge.explicitClientMatchIds.add(created.matchId);
       }
       return rememberMatch(created, []);
     },
@@ -150,7 +176,9 @@ export function createApiMatchRepository(
           headers: getMatchClientHeaders(bridge, matchId),
           body: "{}",
         },
-        options
+        options,
+        undefined,
+        matchTagBehavior(matchId)
       );
       for (const result of resumed.results) {
         bridge.evaluatedPromptKeys.add(makeEvaluatedPromptKey(matchId, result.promptIndex));
@@ -163,7 +191,9 @@ export function createApiMatchRepository(
         const state = await apiRequest<MatchState>(
           `/api/matches/${encodeURIComponent(matchId)}`,
           { method: "GET", headers: getMatchClientHeaders(bridge, matchId) },
-          options
+          options,
+          undefined,
+          matchTagBehavior(matchId)
         );
         bridge.matchesById.set(matchId, state);
         return state;
@@ -186,7 +216,9 @@ export function createApiMatchRepository(
           headers: getMatchClientHeaders(bridge, matchId),
           body: JSON.stringify({ fromPromptIndex }),
         },
-        options
+        options,
+        undefined,
+        matchTagBehavior(matchId)
       );
 
       bridge.timingsByMatchId.set(matchId, {
@@ -234,7 +266,9 @@ export function createApiMatchRepository(
                 animationId: result.animationId,
               }),
             },
-            options
+            options,
+            undefined,
+            matchTagBehavior(matchId)
           );
           bridge.evaluatedPromptKeys.add(evalKey);
         } catch (error) {
@@ -293,7 +327,9 @@ export function createApiMatchRepository(
             headers: getMatchClientHeaders(bridge, matchId),
             body: JSON.stringify(completion ?? {}),
           },
-          options
+          options,
+          undefined,
+          matchTagBehavior(matchId)
         ).then((bundle) => {
           const cached = bridge.matchesById.get(matchId);
           if (cached) {
@@ -327,14 +363,16 @@ export function createApiMatchRepository(
     async listRecentMatches(limit = 5): Promise<readonly MatchSummary[]> {
       const safeLimit = Math.max(0, Math.min(50, Math.floor(limit)));
       const query = new URLSearchParams({ limit: String(safeLimit) });
-      const clientId = getDeviceId();
-      const data = await apiRequest<{ readonly matches: readonly MatchSummary[] }>(
-        `/api/matches?${query}`,
-        {
-          method: "GET",
-          headers: clientId ? { "x-fk-client-id": clientId } : undefined,
-        },
-        options
+      const data = await withGuestMovedRetry(
+        async (clientId) =>
+          await apiRequest<{ readonly matches: readonly MatchSummary[] }>(
+            `/api/matches?${query}`,
+            {
+              method: "GET",
+              headers: clientId ? { "x-fk-client-id": clientId } : undefined,
+            },
+            options
+          )
       );
       return data.matches;
     },

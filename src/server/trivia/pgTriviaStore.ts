@@ -14,7 +14,10 @@ import {
   type MatchRow,
   type NewMatchRow,
 } from "@/db";
-import { getActiveGuestGuardPlayerId } from "@/server/identity";
+import {
+  getActiveAccountGuard,
+  getActiveGuestGuardPlayerId,
+} from "@/server/identity";
 import { TriviaServiceError, isTriviaServiceError } from "../wallet/serviceError";
 import type { PendingCoinMatch } from "../wallet/walletService";
 import {
@@ -129,6 +132,29 @@ function guestMovedError(): TriviaServiceError {
   );
 }
 
+function accountGoneError(): TriviaServiceError {
+  return new TriviaServiceError(
+    401,
+    "SIGN_IN_AGAIN",
+    "Your session is no longer active. Please sign in again."
+  );
+}
+
+async function assertAccountOwnedInTx(
+  executor: PgExecutor,
+  playerId: string,
+  userId: string
+): Promise<void> {
+  const [lockedPlayer] = await executor
+    .select({ userId: players.userId })
+    .from(players)
+    .where(eq(players.id, playerId))
+    .for("update");
+  if (!lockedPlayer || lockedPlayer.userId !== userId) {
+    throw accountGoneError();
+  }
+}
+
 async function assertGuestUnclaimedInTx(
   executor: PgExecutor,
   playerId: string
@@ -160,6 +186,22 @@ async function assertGuestUnclaimedRead(
 }
 
 async function upsertPlayer(executor: PgExecutor, playerId: string): Promise<void> {
+  const accountGuard = getActiveAccountGuard();
+  if (accountGuard && accountGuard.playerId === playerId) {
+    // Accounts never insert a player row on write so concurrent deletion cannot be undone.
+    await assertAccountOwnedInTx(executor, playerId, accountGuard.userId);
+    const touched = await executor
+      .update(players)
+      .set({ lastSeenAt: sql`now()` })
+      .where(
+        and(eq(players.id, playerId), eq(players.userId, accountGuard.userId))
+      )
+      .returning({ id: players.id });
+    if (touched.length === 0) {
+      throw accountGoneError();
+    }
+    return;
+  }
   if (getActiveGuestGuardPlayerId() === playerId) {
     await assertGuestUnclaimedInTx(executor, playerId);
     const upserted = await executor
@@ -416,12 +458,24 @@ export function createPgTriviaStore(
             await tx.execute(
               sql`SELECT set_config('lock_timeout', ${`${lockTimeoutMs}ms`}, true)`
             );
+            // Lock players before matches to match deleteAccount's lock order and avoid deadlocks.
+            const accountGuard = getActiveAccountGuard();
+            const guestGuardId = getActiveGuestGuardPlayerId();
+            if (accountGuard) {
+              await assertAccountOwnedInTx(
+                tx,
+                accountGuard.playerId,
+                accountGuard.userId
+              );
+            } else if (guestGuardId) {
+              await assertGuestUnclaimedInTx(tx, guestGuardId);
+            }
             const [lockedRow] = await tx
               .select()
               .from(matches)
               .where(eq(matches.id, matchId))
               .for("update");
-            if (lockedRow?.playerId) {
+            if (lockedRow?.playerId && !accountGuard && !guestGuardId) {
               await assertGuestUnclaimedInTx(tx, lockedRow.playerId);
             }
             const txStore = buildStoreOnExecutor(() => tx, {
@@ -604,7 +658,48 @@ export function createPgTriviaStore(
       ): Promise<void> {
         const createdMs = Date.parse(report.createdAtIso);
         const guestGuardId = getActiveGuestGuardPlayerId();
+        const accountGuard = getActiveAccountGuard();
         try {
+          if (accountGuard) {
+            const db = requireDb();
+            await db.transaction(async (tx) => {
+              await tx.execute(
+                sql`SELECT set_config('lock_timeout', ${`${lockTimeoutMs}ms`}, true)`
+              );
+              await assertAccountOwnedInTx(
+                tx,
+                accountGuard.playerId,
+                accountGuard.userId
+              );
+              const [ownedMatch] = await tx
+                .select({ id: matches.id })
+                .from(matches)
+                .where(
+                  and(
+                    eq(matches.id, report.matchId),
+                    eq(matches.playerId, accountGuard.playerId)
+                  )
+                )
+                .limit(1);
+              if (!ownedMatch) {
+                throw accountGoneError();
+              }
+              await tx
+                .insert(missingAnswerReports)
+                .values({
+                  id: report.id,
+                  matchId: report.matchId,
+                  promptId: report.promptId,
+                  submittedAnswer: report.submittedAnswer,
+                  note: report.note,
+                  createdAt: new Date(
+                    Number.isFinite(createdMs) ? createdMs : Date.now()
+                  ),
+                })
+                .onConflictDoNothing({ target: missingAnswerReports.id });
+            });
+            return;
+          }
           if (guestGuardId) {
             const db = requireDb();
             await db.transaction(async (tx) => {

@@ -29,6 +29,7 @@ import { MeterBar, ShardGoal, ShardIcon } from "./GachaParts";
 import { GachaReveal, type RevealItem } from "./GachaReveal";
 import { NO_PULLS, amount, celebrationName, createRequestId, pullsLeft } from "./gachaText";
 import { ShirtThumbnail, useDevicePixelRatio } from "./LockerRoomCanvas";
+import { getCurrentPlayerTag } from "@/repositories/api/clientIdentity";
 import { readOpenPull, writeOpenPull, type OpenPull } from "./openPull";
 import { TunnelCanvas } from "./TunnelCanvas";
 
@@ -155,16 +156,16 @@ export function GachaPage({
     writeOpenPull(next);
     setOpenPull(next);
   };
-  const sendPull = async (request: GachaPullRequest) => {
+  const sendPull = async (request: GachaPullRequest, playerTag = getCurrentPlayerTag()) => {
     if (sendingRef.current) return;
     // The page may have opened again and had this answer already.
     const settle = (next: OpenPull | null) => {
       if (readOpenPull()?.request.requestId === request.requestId) keepOpen(next);
     };
-    keepOpen({ request, failed: false });
+    keepOpen({ request, failed: false, playerTag });
     const answer: GachaPullResponse | null = await send(
-      () => walletRepo.pull(request),
-      (keepRequest) => settle(keepRequest ? { request, failed: true } : null)
+      () => walletRepo.pull(request, playerTag),
+      (keepRequest) => settle(keepRequest ? { request, failed: true, playerTag } : null)
     );
     if (!answer) return;
     onWalletChange(answer.wallet);
@@ -178,8 +179,12 @@ export function GachaPage({
     show(items, request.count);
   };
   // A pull that may have been paid goes first, whichever button is pressed.
-  const pull = (count: 1 | 10) => sendPull(readOpenPull()?.request
-    ?? { bannerId: banner.id, count, payWith: payFor(count).payWith, requestId: createRequestId() });
+  const pull = (count: 1 | 10) => {
+    const open = readOpenPull();
+    return open
+      ? sendPull(open.request, open.playerTag)
+      : sendPull({ bannerId: banner.id, count, payWith: payFor(count).payWith, requestId: createRequestId() });
+  };
   const sendPullRef = useRef(sendPull);
   useEffect(() => {
     sendPullRef.current = sendPull;
@@ -187,7 +192,7 @@ export function GachaPage({
   useEffect(() => {
     mountedRef.current = true;
     const open = readOpenPull();
-    if (open && !open.failed) void sendPullRef.current(open.request);
+    if (open && !open.failed) void sendPullRef.current(open.request, open.playerTag);
     return () => {
       mountedRef.current = false;
     };

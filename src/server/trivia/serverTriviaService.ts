@@ -99,7 +99,7 @@ export const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 15;
+const SERVICE_VERSION = 16;
 const TRIVIA_STORE_VERSION = 3;
 
 export interface StoredServerMatch {

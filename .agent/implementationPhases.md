@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 18 Desember 2026 (baris Phase 2 diperbarui 26 Desember 2026, Phase 3 dan total 29 Desember 2026)
+### Rekap Progres — 18 Desember 2026 (Phase 2 diperbarui 26 Desember 2026; Phase 1, Phase 3, dan total 29 Desember 2026)
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 6 | 2 | 0 | 0 | 8 |
+| Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 7 | 1 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 1 | 1 | 2 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **11** | **3** | **5** | **0** | **19** |
+| **Total PBI** | **12** | **2** | **5** | **0** | **19** |
 
 ---
 
@@ -65,7 +65,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**18 test files / 100 tests**, termasuk `curatedDatasetIntegrity.test.ts`), `pnpm build` PASS (standalone mem-bundle `prompts.json` & `entities.json` byte-for-byte), live HTTP smoke test `.next/standalone/server.js` PASS, dan audit fakta independen 35/35 soal oleh `codex/gpt-6.2-sol` (`high`) PASS. *Catatan jujur:* `rarityTier` & `seedPickCount` tetap ditandai sebagai editorial placeholder (belum telemetri pemain nyata), dan `seed.ts` ke PostgreSQL live belum dijalankan karena dev masih local-first tanpa `DATABASE_URL`.
 
 ### `PB03a` — Perluasan Bank Soal Trivia (Curated Prompt Bank Expansion)
-- **Status:** `in_progress` — **Tahap 1 tercapai 20 Desember 2026**: bank v1.1.2 berisi 122 soal (transfer 9), 1468 jawaban, 945 entitas; gate `ENFORCE_PB03A_STAGE_ONE` aktif & lulus. Alur draft → audit independen → re-audit non-Claude → merge. **24 Desember 2026:** v1.1.3, pemain pinjaman dihitung di tujuh soal transfer (keputusan pemilik), 1478 jawaban, 954 entitas. **25 Desember 2026:** v1.1.4, tiga klub terakhir B09 masuk (Liverpool 2016–2017, Man City 2016–2018, West Ham 2018–2019): 125 soal (transfer 12), 1525 jawaban, 998 entitas. Tidak ada lagi soal HOLD di B09. Berikutnya Tahap 2 (target di PRD/batch plan).
+- **Status:** `done` (29 Desember 2026) — **Tahap 1 tercapai 20 Desember 2026**: bank v1.1.2 berisi 122 soal (transfer 9), 1468 jawaban, 945 entitas; gate `ENFORCE_PB03A_STAGE_ONE` aktif & lulus. Alur draft → audit independen → re-audit non-Claude → merge. **24 Desember 2026:** v1.1.3, pemain pinjaman dihitung di tujuh soal transfer (keputusan pemilik), 1478 jawaban, 954 entitas. **25 Desember 2026:** v1.1.4, tiga klub terakhir B09 masuk (Liverpool 2016–2017, Man City 2016–2018, West Ham 2018–2019): 125 soal (transfer 12), 1525 jawaban, 998 entitas. Tidak ada lagi soal HOLD di B09. **29 Desember 2026:** v1.2.0, Tahap 2 tercapai: 79 soal baru (B10–B13), masing-masing lulus dua pemeriksaan fakta oleh dua model lain; bank menjadi 204 soal, 2.478 jawaban, 1.367 entitas. Empat soal ditahan. Log: `data/trivia-drafts/audit-B10-B13.md`.
 - **Dependency:** `PB03` (`done`). PBI ini menjadi dependency `PB11` (Ranked) dan `PB12`/`PB13` (leaderboard & reset mingguan).
 - **Skill Prioritas:** `game-design-review`, `game-balance-analysis`, `test-driven-development`, `drizzle-orm-expert`.
 - **Latar belakang (kondisi 17 Desember 2026):** `src/data/trivia/prompts.json` baru berisi **35 soal** (434 jawaban, 449 entitas). Satu match memakai 7 soal, jadi bank soal hanya cukup untuk 5 match tanpa pengulangan. Daily (`selectDailyPrompts`) mengambil 7 soal per hari dari 35 soal yang sama, sehingga soal Daily cepat berulang. Casual (`selectPoolPrompts`) mengecualikan 7 soal Daily hari ini serta 14 soal dari 2 match Casual terakhir, sehingga butuh minimal 28 soal tersisa. Dengan 35 soal, pool berada sangat dekat dengan batas tersebut. Ranked mingguan akan memperparah masalah ini.
@@ -181,7 +181,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Login ringan (Google/Email/Username), migrasi progres & koleksi guest dari `localStorage` ke akun, dan profil pemain.
 
 ### `PB11` — Server-Authoritative Ranked Mode (0 Skin Bonus)
-- **Status:** `in_progress` — 29 Desember 2026: D1–D9 di `docs/pb11-ranked-spec.md` disetujui pemilik (15 match per minggu). Penambahan soal ke minimal 200 berjalan bersamaan, sebelum `PB12`.
+- **Status:** `in_progress` — 29 Desember 2026: D1–D9 di `docs/pb11-ranked-spec.md` disetujui pemilik (15 match per minggu). Bank soal sudah 204.
 - **Dependency:** `PB03a` (minimal Tahap 2), `PB09`, `PB10`
 - **Skill Prioritas:** `game-balance-analysis`, `test-driven-development`, `postgres-best-practices`.
 - **Deliverable:** Ranked Mode yang menampilkan skin pemain secara kosmetik dengan **0 bonus gameplay/skor**, validasi jawaban & batas waktu 25 detik di server (toleransi ±1.5s), dan sistem divisi (*Sunday League* → *Shooz Legend*).

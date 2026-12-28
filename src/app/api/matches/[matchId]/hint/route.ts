@@ -35,7 +35,7 @@ export async function POST(
     }
 
     const service = getServerTriviaService();
-    const hint = service.requestHint(trimmedId, body.promptId.trim(), getMatchClientId(request));
+    const hint = await service.requestHint(trimmedId, body.promptId.trim(), getMatchClientId(request));
     return jsonNoStore({ hint }, 200);
   } catch (error) {
     return handleRouteError(error);

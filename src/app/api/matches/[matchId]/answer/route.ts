@@ -64,7 +64,7 @@ export async function POST(
     }
 
     const service = getServerTriviaService();
-    const evaluation = service.evaluateAnswer(trimmedId, {
+    const evaluation = await service.evaluateAnswer(trimmedId, {
       promptId: body.promptId.trim(),
       rawInput: body.rawInput,
       timedOut: body.timedOut,

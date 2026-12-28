@@ -10,9 +10,11 @@ import {
 } from "@/contracts/gacha";
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import type { GachaBanner, PityState, SkinDefinition } from "@/contracts/skins";
+import { getDb } from "@/db";
 import { GACHA_BANNERS } from "@/repositories/local/gachaBanners";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { executeGachaPulls, type RandomIntFn } from "./gachaPull";
+import { createPgWalletStore } from "./pgWalletStore";
 import { TriviaServiceError, isTriviaServiceError } from "./serviceError";
 import {
   MAX_PAID_MATCH_IDS,
@@ -24,7 +26,8 @@ import {
   type WalletStore,
 } from "./walletStore";
 
-const WALLET_SERVICE_VERSION = 3;
+const WALLET_SERVICE_VERSION = 4;
+const WALLET_STORE_VERSION = 2;
 const DEV_ADD_COINS_AMOUNT = 1_000;
 const DEV_ADD_SHARDS_AMOUNT = 500;
 
@@ -42,40 +45,43 @@ export interface PendingCoinMatch {
 }
 
 export interface PendingCoinsSource {
-  listPendingCoinMatches(clientId: string): readonly PendingCoinMatch[];
-  clearMatchCoinsPending(matchId: string): void;
+  listPendingCoinMatches(clientId: string): Promise<readonly PendingCoinMatch[]>;
+  clearMatchCoinsPending(matchId: string): Promise<void>;
 }
 
 export interface WalletService {
   getActiveBanners(): readonly GachaBanner[];
-  getWallet(deviceId: string): WalletView;
-  getWalletResponse(deviceId: string): WalletResponse;
+  getWallet(deviceId: string): Promise<WalletView>;
+  getWalletResponse(deviceId: string): Promise<WalletResponse>;
   importLegacyWallet(
     deviceId: string,
     request: WalletImportRequest
-  ): WalletView;
+  ): Promise<WalletView>;
   importLegacyWalletResponse(
     deviceId: string,
     request: WalletImportRequest
-  ): WalletResponse;
-  equipSkin(deviceId: string, skinId: string): WalletView;
-  equipSkinResponse(deviceId: string, skinId: string): WalletResponse;
-  pull(deviceId: string, request: GachaPullRequest): GachaPullResponse;
-  buyWithShards(deviceId: string, request: ShardPurchaseRequest): WalletView;
+  ): Promise<WalletResponse>;
+  equipSkin(deviceId: string, skinId: string): Promise<WalletView>;
+  equipSkinResponse(deviceId: string, skinId: string): Promise<WalletResponse>;
+  pull(deviceId: string, request: GachaPullRequest): Promise<GachaPullResponse>;
+  buyWithShards(
+    deviceId: string,
+    request: ShardPurchaseRequest
+  ): Promise<WalletView>;
   buyWithShardsResponse(
     deviceId: string,
     request: ShardPurchaseRequest
-  ): WalletResponse;
+  ): Promise<WalletResponse>;
   creditMatchCoins(
     deviceId: string,
     payKey: string,
     amount: number
-  ): { readonly credited: boolean; readonly wallet: WalletView };
-  runDevAction(deviceId: string, action: WalletDevAction): WalletView;
+  ): Promise<{ readonly credited: boolean; readonly wallet: WalletView }>;
+  runDevAction(deviceId: string, action: WalletDevAction): Promise<WalletView>;
   runDevActionResponse(
     deviceId: string,
     action: WalletDevAction
-  ): WalletResponse;
+  ): Promise<WalletResponse>;
   attachPendingCoinsSource(source: PendingCoinsSource): void;
 }
 
@@ -144,18 +150,18 @@ export function createWalletService(
     return banners.filter((banner) => banner.isActive);
   }
 
-  function creditMatchCoins(
+  async function creditMatchCoins(
     rawDeviceId: string,
     payKey: string,
     amount: number
-  ): { readonly credited: boolean; readonly wallet: WalletView } {
+  ): Promise<{ readonly credited: boolean; readonly wallet: WalletView }> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     if (!Number.isSafeInteger(amount) || amount <= 0) {
-      const current = store.getWallet(deviceId) ?? createDefaultWallet();
+      const current = (await store.getWallet(deviceId)) ?? createDefaultWallet();
       return { credited: false, wallet: toWalletView(current) };
     }
 
-    return store.updateWallet<{
+    return await store.updateWallet<{
       readonly credited: boolean;
       readonly wallet: WalletView;
     }>(deviceId, (existing) => {
@@ -182,15 +188,18 @@ export function createWalletService(
     });
   }
 
-  function flushPendingCoins(deviceId: string): void {
+  async function flushPendingCoins(deviceId: string): Promise<void> {
     for (const source of pendingSources) {
-      const pending = source.listPendingCoinMatches(deviceId);
+      const pending = await source.listPendingCoinMatches(deviceId);
       for (const item of pending) {
         try {
-          creditMatchCoins(deviceId, item.payKey, item.coins);
-          source.clearMatchCoinsPending(item.matchId);
+          await creditMatchCoins(deviceId, item.payKey, item.coins);
+          await source.clearMatchCoinsPending(item.matchId);
         } catch (error) {
-          if (isTriviaServiceError(error) && error.code === "WALLET_BUSY") {
+          if (
+            isTriviaServiceError(error) &&
+            (error.code === "WALLET_BUSY" || error.code === "MATCH_BUSY")
+          ) {
             // Keep pending for the next read or completion retry; still allow the read below.
             return;
           }
@@ -200,17 +209,17 @@ export function createWalletService(
     }
   }
 
-  function getWallet(rawDeviceId: string): WalletView {
+  async function getWallet(rawDeviceId: string): Promise<WalletView> {
     const deviceId = normalizeDeviceId(rawDeviceId);
-    flushPendingCoins(deviceId);
-    const wallet = store.getWallet(deviceId) ?? createDefaultWallet();
+    await flushPendingCoins(deviceId);
+    const wallet = (await store.getWallet(deviceId)) ?? createDefaultWallet();
     return toWalletView(wallet);
   }
 
-  function importLegacyWallet(
+  async function importLegacyWallet(
     rawDeviceId: string,
     request: WalletImportRequest
-  ): WalletView {
+  ): Promise<WalletView> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     if (
       typeof request.krillCoins !== "number" ||
@@ -224,7 +233,7 @@ export function createWalletService(
       );
     }
 
-    return store.updateWallet<WalletView>(deviceId, (existing) => {
+    return await store.updateWallet<WalletView>(deviceId, (existing) => {
       const wallet = existing ?? createDefaultWallet();
       if (wallet.importedLegacy) {
         return {
@@ -267,7 +276,10 @@ export function createWalletService(
     });
   }
 
-  function equipSkin(rawDeviceId: string, skinId: string): WalletView {
+  async function equipSkin(
+    rawDeviceId: string,
+    skinId: string
+  ): Promise<WalletView> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     if (typeof skinId !== "string" || skinId.length === 0) {
       throw new TriviaServiceError(
@@ -277,7 +289,7 @@ export function createWalletService(
       );
     }
 
-    return store.updateWallet<WalletView>(deviceId, (existing) => {
+    return await store.updateWallet<WalletView>(deviceId, (existing) => {
       const wallet = existing ?? createDefaultWallet();
       if (!wallet.ownedSkinIds.includes(skinId)) {
         throw new TriviaServiceError(
@@ -305,10 +317,10 @@ export function createWalletService(
     });
   }
 
-  function pull(
+  async function pull(
     rawDeviceId: string,
     request: GachaPullRequest
-  ): GachaPullResponse {
+  ): Promise<GachaPullResponse> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     const requestId = normalizeRequestId(request.requestId);
     if (request.count !== 1 && request.count !== 10) {
@@ -336,7 +348,7 @@ export function createWalletService(
       payWith: request.payWith,
     });
 
-    return store.updateWallet<GachaPullResponse>(deviceId, (existing) => {
+    return await store.updateWallet<GachaPullResponse>(deviceId, (existing) => {
       const wallet = existing ?? createDefaultWallet();
 
       const prior = wallet.recentRequests.find(
@@ -448,10 +460,10 @@ export function createWalletService(
     });
   }
 
-  function buyWithShards(
+  async function buyWithShards(
     rawDeviceId: string,
     request: ShardPurchaseRequest
-  ): WalletView {
+  ): Promise<WalletView> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     const requestId = normalizeRequestId(request.requestId);
     const fingerprint = JSON.stringify({
@@ -459,7 +471,7 @@ export function createWalletService(
       skinId: request.skinId,
     });
 
-    return store.updateWallet<WalletView>(deviceId, (existing) => {
+    return await store.updateWallet<WalletView>(deviceId, (existing) => {
       const wallet = existing ?? createDefaultWallet();
 
       const prior = wallet.recentRequests.find(
@@ -525,12 +537,12 @@ export function createWalletService(
     });
   }
 
-  function runDevAction(
+  async function runDevAction(
     rawDeviceId: string,
     action: WalletDevAction
-  ): WalletView {
+  ): Promise<WalletView> {
     const deviceId = normalizeDeviceId(rawDeviceId);
-    return store.updateWallet<WalletView>(deviceId, (existing) => {
+    return await store.updateWallet<WalletView>(deviceId, (existing) => {
       const wallet = existing ?? createDefaultWallet();
       let nextWallet: StoredWallet;
       if (action === "add_coins") {
@@ -540,7 +552,9 @@ export function createWalletService(
           jerseyShards: wallet.jerseyShards + DEV_ADD_SHARDS_AMOUNT,
         };
       } else if (action === "unlock_all") {
-        const allIds = [...new Set([...wallet.ownedSkinIds, ...skins.map((s) => s.id)])];
+        const allIds = [
+          ...new Set([...wallet.ownedSkinIds, ...skins.map((s) => s.id)]),
+        ];
         nextWallet = {
           ...wallet,
           ownedSkinIds: allIds,
@@ -573,48 +587,77 @@ export function createWalletService(
   return {
     getActiveBanners,
     getWallet,
-    getWalletResponse: (deviceId) => wrapResponse(getWallet(deviceId)),
+    getWalletResponse: async (deviceId) => wrapResponse(await getWallet(deviceId)),
     importLegacyWallet,
-    importLegacyWalletResponse: (deviceId, request) =>
-      wrapResponse(importLegacyWallet(deviceId, request)),
+    importLegacyWalletResponse: async (deviceId, request) =>
+      wrapResponse(await importLegacyWallet(deviceId, request)),
     equipSkin,
-    equipSkinResponse: (deviceId, skinId) =>
-      wrapResponse(equipSkin(deviceId, skinId)),
+    equipSkinResponse: async (deviceId, skinId) =>
+      wrapResponse(await equipSkin(deviceId, skinId)),
     pull,
     buyWithShards,
-    buyWithShardsResponse: (deviceId, request) =>
-      wrapResponse(buyWithShards(deviceId, request)),
+    buyWithShardsResponse: async (deviceId, request) =>
+      wrapResponse(await buyWithShards(deviceId, request)),
     creditMatchCoins,
     runDevAction,
-    runDevActionResponse: (deviceId, action) =>
-      wrapResponse(runDevAction(deviceId, action)),
+    runDevActionResponse: async (deviceId, action) =>
+      wrapResponse(await runDevAction(deviceId, action)),
     attachPendingCoinsSource(source: PendingCoinsSource): void {
       pendingSources.add(source);
     },
   };
 }
 
+type VersionedWalletStore = WalletStore & {
+  readonly __storeVersion?: number;
+  readonly __dbUrl?: string;
+};
+
 interface GlobalWalletServiceContainer {
   __fkServerWalletService?: WalletService & {
     readonly __serviceVersion: number;
     readonly __isDefaultSingleton?: boolean;
+    readonly __dbUrl?: string;
   };
-  __fkServerWalletStore?: WalletStore;
+  __fkServerWalletStore?: VersionedWalletStore;
 }
 
 const globalForWallet = globalThis as unknown as GlobalWalletServiceContainer;
 
-export function getServerWalletService(): WalletService {
-  const existing = globalForWallet.__fkServerWalletService;
-  if (existing?.__serviceVersion === WALLET_SERVICE_VERSION) {
+function getSharedWalletStore(dbUrl: string): WalletStore {
+  const existing = globalForWallet.__fkServerWalletStore;
+  if (
+    existing?.__storeVersion === WALLET_STORE_VERSION &&
+    existing.__dbUrl === dbUrl
+  ) {
     return existing;
   }
-  const store =
-    globalForWallet.__fkServerWalletStore ?? createLocalWalletStore();
-  globalForWallet.__fkServerWalletStore = store;
+  // Never fall back to files when DATABASE_URL is configured.
+  const baseStore = dbUrl
+    ? createPgWalletStore({ db: getDb(dbUrl)! })
+    : createLocalWalletStore();
+  const tagged: VersionedWalletStore = Object.assign(baseStore, {
+    __storeVersion: WALLET_STORE_VERSION,
+    __dbUrl: dbUrl,
+  });
+  globalForWallet.__fkServerWalletStore = tagged;
+  return tagged;
+}
+
+export function getServerWalletService(): WalletService {
+  const dbUrl = process.env.DATABASE_URL?.trim() ?? "";
+  const existing = globalForWallet.__fkServerWalletService;
+  if (
+    existing?.__serviceVersion === WALLET_SERVICE_VERSION &&
+    (existing.__isDefaultSingleton === false || existing.__dbUrl === dbUrl)
+  ) {
+    return existing;
+  }
+  const store = getSharedWalletStore(dbUrl);
   const service = Object.assign(createWalletService({ store }), {
     __serviceVersion: WALLET_SERVICE_VERSION,
     __isDefaultSingleton: true,
+    __dbUrl: dbUrl,
   });
   globalForWallet.__fkServerWalletService = service;
   return service;

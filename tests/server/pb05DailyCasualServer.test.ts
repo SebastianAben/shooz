@@ -131,7 +131,7 @@ describe("PB05 Daily Challenge", () => {
 
     const answer = fixturePool(21).prompts.find((p) => p.id === prompts[0].id)!.answers[0]!;
     now += MATCH_CONFIG.previewDurationMs;
-    const result = service.evaluateAnswer(matchId, { promptId: prompts[0].id, rawInput: answer.canonicalName }, CLIENT);
+    const result = await service.evaluateAnswer(matchId, { promptId: prompts[0].id, rawInput: answer.canonicalName }, CLIENT);
     const done = await completeMatch(new NextRequest("http://localhost/api/matches/complete", {
       method: "POST", body: JSON.stringify({ forfeit: true }), headers: { "x-fk-client-id": CLIENT },
     }), { params: Promise.resolve({ matchId }) });
@@ -201,7 +201,7 @@ describe("PB05 Daily Challenge", () => {
     const refreshed = getServerTriviaService();
     expect(refreshed).not.toBe(stale);
     globals.__fkServerTriviaService = { ...current, getDailyStatus: undefined };
-    const response = getDailyStatus(new NextRequest("http://localhost/api/matches/daily-status"));
+    const response = await getDailyStatus(new NextRequest("http://localhost/api/matches/daily-status"));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ attempt: null });
     expect(getServerTriviaService()).not.toBe(refreshed);
@@ -227,18 +227,18 @@ describe("PB05 Daily Challenge", () => {
     expect(await (await finish(true)).json()).toMatchObject({ summary });
   });
 
-  it("retains the lock after reopening the JSON-backed store", () => {
+  it("retains the lock after reopening the JSON-backed store", async () => {
     const directory = mkdtempSync(join(tmpdir(), "fk-pb05-"));
     try {
       const options = { persistFilePath: join(directory, "state.json") };
       const makeService = () => createServerTriviaService({
         dataset: fixturePool(21), now: BEFORE_MIDNIGHT, store: createLocalServerStore(options),
       });
-      const matchId = makeService().createMatch({ mode: "daily", clientId: CLIENT }).matchId;
+      const matchId = (await makeService().createMatch({ mode: "daily", clientId: CLIENT })).matchId;
       const restored = makeService();
-      expect(restored.getDailyStatus(CLIENT).attempt).toMatchObject({ matchId, summary: null });
-      expect(() => restored.createMatch({ mode: "daily", clientId: CLIENT })).toThrow(
-        expect.objectContaining({ code: "DAILY_IN_PROGRESS" })
+      expect((await restored.getDailyStatus(CLIENT)).attempt).toMatchObject({ matchId, summary: null });
+      await expect(restored.createMatch({ mode: "daily", clientId: CLIENT })).rejects.toMatchObject(
+        { code: "DAILY_IN_PROGRESS" }
       );
     } finally {
       rmSync(directory, { recursive: true, force: true });
@@ -273,7 +273,7 @@ describe("PB05 Daily Challenge", () => {
     });
     // Complete the attempt -> subsequent create returns DAILY_ALREADY_PLAYED with summary
     const service = getServerTriviaService();
-    const { summary } = service.completeMatch(match.matchId, { forfeit: true }, CLIENT);
+    const { summary } = await service.completeMatch(match.matchId, { forfeit: true }, CLIENT);
     await expect(matchRepo.createMatch(input)).rejects.toBeInstanceOf(DailyAlreadyPlayedError);
     await expect(matchRepo.createMatch(input)).rejects.toMatchObject({
       status: 409, code: "DAILY_ALREADY_PLAYED", details: { existingMatchId: match.matchId, summary },
@@ -287,12 +287,12 @@ describe("PB05 Daily Challenge", () => {
 });
 
 describe("PB05 Casual rotation", () => {
-  it("avoids the last two created matches even when they are never completed", () => {
+  it("avoids the last two created matches even when they are never completed", async () => {
     const service = createCasualRotationService(21);
     const play = () => service.createMatch({ mode: "casual", clientId: CLIENT });
-    const first = play();
-    const second = play();
-    const third = play();
+    const first = await play();
+    const second = await play();
+    const third = await play();
     const ids = [first, second, third].flatMap((match) => match.prompts.map(({ id }) => id));
     expect(new Set(ids).size).toBe(21);
   });
@@ -309,16 +309,16 @@ describe("PB05 Casual rotation", () => {
     const { prompts } = await result.json();
     expect(prompts).toHaveLength(7);
     expect(prompts.every(({ id }: { id: string }) => !recentPromptIds.includes(id))).toBe(true);
-    expect(service.createMatch({ mode: "casual", theme: "christmas" }).prompts.filter(
+    expect((await service.createMatch({ mode: "casual", theme: "christmas" })).prompts.filter(
       (prompt) => prompt.packId === "festive"
     )).toHaveLength(3);
   });
 
-  it.each([7, 10, 14])("uses fresh prompts first and fills a unique pack from a pool of %s", (size) => {
+  it.each([7, 10, 14])("uses fresh prompts first and fills a unique pack from a pool of %s", async (size) => {
     const service = createCasualRotationService(size);
-    const first = service.createMatch({ mode: "casual", clientId: CLIENT });
-    const second = service.createMatch({ mode: "casual", clientId: CLIENT });
-    const third = service.createMatch({ mode: "casual", clientId: CLIENT });
+    const first = await service.createMatch({ mode: "casual", clientId: CLIENT });
+    const second = await service.createMatch({ mode: "casual", clientId: CLIENT });
+    const third = await service.createMatch({ mode: "casual", clientId: CLIENT });
     const secondIds = second.prompts.map(({ id }) => id);
     expect(new Set(secondIds).size).toBe(7);
     expect(secondIds.filter((id) => !first.prompts.some((p) => p.id === id))).toHaveLength(size - 7);

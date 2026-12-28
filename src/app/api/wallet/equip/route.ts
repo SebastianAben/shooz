@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = getServerWalletService().equipSkinResponse(
+    const result = await getServerWalletService().equipSkinResponse(
       deviceId,
       body.skinId
     );

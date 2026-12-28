@@ -33,34 +33,35 @@ function emptyPost(path: string, text?: string) {
 }
 
 describe("finishing a match over HTTP", () => {
-  function playedMatch() {
+  async function playedMatch() {
     let clock = Date.parse("2026-12-24T07:00:00Z");
     const server = createServerTriviaService({
       store: createLocalServerStore({ persistFilePath: null }), dataset, now: () => clock,
     });
     setServerTriviaServiceForTesting(server);
-    const match = server.createMatch({ mode: "casual", clientId: DEVICE });
-    match.prompts.forEach((prompt, index) => {
+    const match = await server.createMatch({ mode: "casual", clientId: DEVICE });
+    for (let index = 0; index < match.prompts.length; index += 1) {
+      const prompt = match.prompts[index]!;
       clock += 3000;
-      server.evaluateAnswer(match.matchId, { promptId: prompt.id, rawInput: "no such player" }, DEVICE);
-      if (index < match.prompts.length - 1) server.advancePrompt(match.matchId, DEVICE, { fromPromptIndex: index });
-    });
+      await server.evaluateAnswer(match.matchId, { promptId: prompt.id, rawInput: "no such player" }, DEVICE);
+      if (index < match.prompts.length - 1) await server.advancePrompt(match.matchId, DEVICE, { fromPromptIndex: index });
+    }
     return { server, matchId: match.matchId };
   }
   const params = (matchId: string) => ({ params: Promise.resolve({ matchId }) });
 
   it("a request without a body completes the match and brings the rare examples", async () => {
-    const { server, matchId } = playedMatch();
+    const { server, matchId } = await playedMatch();
     const response = await completeRoute(emptyPost(`/api/matches/${matchId}/complete`), params(matchId));
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.summary.results).toHaveLength(7);
     expect(Object.keys(body.rareExamples).length).toBeGreaterThan(0);
-    expect(server.listRecentMatches(5, DEVICE)).toHaveLength(1);
+    expect(await server.listRecentMatches(5, DEVICE)).toHaveLength(1);
   });
 
   it("advance reads an empty body too, and broken JSON is still refused", async () => {
-    const { matchId } = playedMatch();
+    const { matchId } = await playedMatch();
     const empty = await advanceRoute(emptyPost(`/api/matches/${matchId}/advance`), params(matchId));
     expect((await empty.json()).error.code).toBe("NO_MORE_PROMPTS");
     const broken = await completeRoute(emptyPost(`/api/matches/${matchId}/complete`, "{oops"), params(matchId));
@@ -75,13 +76,13 @@ describe("finishing a match over HTTP", () => {
 });
 
 describe("resuming a Daily over HTTP", () => {
-  function startDaily(mode: "daily" | "casual" = "daily") {
+  async function startDaily(mode: "daily" | "casual" = "daily") {
     const clock = { ms: Date.parse("2026-12-24T07:00:00Z") };
     const server = createServerTriviaService({
       store: createLocalServerStore({ persistFilePath: null }), dataset, now: () => clock.ms,
     });
     setServerTriviaServiceForTesting(server);
-    return { server, clock, match: server.createMatch({ mode, clientId: DEVICE }) };
+    return { server, clock, match: await server.createMatch({ mode, clientId: DEVICE }) };
   }
   const resume = (matchId: string, clientId = DEVICE) =>
     resumeRoute(
@@ -90,7 +91,7 @@ describe("resuming a Daily over HTTP", () => {
     );
 
   it("returns the same deadlines for a prompt that is still open, however often it is asked", async () => {
-    const { clock, match } = startDaily();
+    const { clock, match } = await startDaily();
     clock.ms += 9000;
     for (let i = 0; i < 2; i += 1) {
       const response = await resume(match.matchId);
@@ -103,29 +104,29 @@ describe("resuming a Daily over HTTP", () => {
   });
 
   it("a prompt that ran out costs that prompt only, and the misses add up to a full Daily", async () => {
-    const { server, clock, match } = startDaily();
+    const { server, clock, match } = await startDaily();
     for (let i = 0; i < 7; i += 1) {
       clock.ms += 60_000;
       const body = await (await resume(match.matchId)).json();
       expect(body.results).toHaveLength(i + 1);
       expect(body.currentPromptIndex).toBe(Math.min(i + 1, 6));
     }
-    expect(server.completeMatch(match.matchId, {}, DEVICE).summary).toMatchObject({ totalPrompts: 7, totalScore: 0 });
+    expect((await server.completeMatch(match.matchId, {}, DEVICE)).summary).toMatchObject({ totalPrompts: 7, totalScore: 0 });
     expect((await (await resume(match.matchId)).json()).error.code).toBe("MATCH_COMPLETED");
   });
 
   it("is refused for another device and for Casual", async () => {
-    const { match } = startDaily();
+    const { match } = await startDaily();
     expect((await resume(match.matchId, "11111111-1111-4111-8111-111111111111")).status).toBe(403);
-    const casual = startDaily("casual");
+    const casual = await startDaily("casual");
     expect((await (await resume(casual.match.matchId)).json()).error.code).toBe("RESUME_NOT_SUPPORTED");
   });
 
   it("the client remembers what was already played", async () => {
-    const { server, clock, match } = startDaily();
+    const { server, clock, match } = await startDaily();
     clock.ms += 3000;
     const right = dataset.prompts.find((p) => p.id === match.prompts[0]!.id)!.answers[0]!.canonicalName;
-    const { totalPoints } = server.evaluateAnswer(match.matchId, { promptId: match.prompts[0]!.id, rawInput: right }, DEVICE);
+    const { totalPoints } = await server.evaluateAnswer(match.matchId, { promptId: match.prompts[0]!.id, rawInput: right }, DEVICE);
     const fetchImpl = (async (url: string) => resume(url.split("/").at(-2)!)) as unknown as typeof fetch;
     const { matchRepo } = createApiRepositories({ fetchImpl });
     expect(await matchRepo.resumeMatch!(match.matchId)).toMatchObject({ currentPromptIndex: 1, totalScore: totalPoints });
@@ -149,8 +150,8 @@ describe("API client", () => {
     const fetchImpl = (async (url: string, init: RequestInit) => {
       const input = JSON.parse(String(init.body));
       return Response.json(url.endsWith("/complete")
-        ? server.completeMatch(url.split("/").at(-2)!, input, DEVICE)
-        : server.createMatch(input));
+        ? await server.completeMatch(url.split("/").at(-2)!, input, DEVICE)
+        : await server.createMatch(input));
     }) as unknown as typeof fetch;
     const { matchRepo, triviaRepo, bridge } = createApiRepositories({ fetchImpl });
     let promptIds: string[] = [];
@@ -167,18 +168,18 @@ describe("API client", () => {
 });
 
 describe("local JSON store", () => {
-  it("leaves the file alone while another instance holds the lock, and saves the change later", () => {
+  it("leaves the file alone while another instance holds the lock, and saves the change later", async () => {
     const dir = mkdtempSync(join(tmpdir(), "fk-store-")), file = join(dir, "state.json"), lock = `${file}.lock`;
     try {
       const store = createLocalServerStore({ persistFilePath: file });
       const server = createServerTriviaService({ store, dataset });
       writeFileSync(lock, "{}");
-      const first = server.createMatch({ mode: "casual", clientId: DEVICE });
+      const first = await server.createMatch({ mode: "casual", clientId: DEVICE });
       expect(existsSync(file)).toBe(false);
       expect(existsSync(lock)).toBe(true);
-      expect(store.getMatch(first.matchId)).not.toBeNull();
+      expect(await store.getMatch(first.matchId)).not.toBeNull();
       rmSync(lock);
-      const second = server.createMatch({ mode: "casual", clientId: DEVICE });
+      const second = await server.createMatch({ mode: "casual", clientId: DEVICE });
       expect(Object.keys(JSON.parse(readFileSync(file, "utf-8")).matches).sort()).toEqual([first.matchId, second.matchId].sort());
     } finally {
       rmSync(dir, { recursive: true, force: true });

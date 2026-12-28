@@ -18,6 +18,7 @@ import {
   type GachaPullItem,
   type PityState,
 } from "@/contracts/skins";
+import { enqueueByKey } from "./asyncQueue";
 import { acquireFileLock, releaseFileLock } from "./fileLock";
 import { TriviaServiceError } from "./serviceError";
 
@@ -59,14 +60,14 @@ export interface WalletUpdateResult<T> {
 }
 
 export interface WalletStore {
-  getWallet(deviceId: string): StoredWallet | null;
+  getWallet(deviceId: string): Promise<StoredWallet | null>;
   updateWallet<T>(
     deviceId: string,
     mutator: (current: StoredWallet | null) => WalletUpdateResult<T>
-  ): T;
+  ): Promise<T>;
 }
 
-interface PersistedWalletFile {
+export interface PersistedWalletFile {
   readonly version: 1;
   readonly wallets: Record<string, StoredWallet>;
 }
@@ -97,7 +98,7 @@ export function createDefaultWallet(): StoredWallet {
   };
 }
 
-function cloneWallet(wallet: StoredWallet): StoredWallet {
+export function cloneWallet(wallet: StoredWallet): StoredWallet {
   return {
     krillCoins: wallet.krillCoins,
     gachaTickets: wallet.gachaTickets,
@@ -167,7 +168,7 @@ function isValidStoredRequest(value: unknown): value is StoredWalletRequest {
   return false;
 }
 
-function isValidStoredWallet(value: unknown): value is StoredWallet {
+export function isValidStoredWallet(value: unknown): value is StoredWallet {
   if (!isPlainObject(value)) return false;
   if (
     !isNonNegativeInt(value.krillCoins) ||
@@ -190,7 +191,7 @@ function isValidStoredWallet(value: unknown): value is StoredWallet {
   return true;
 }
 
-function parsePersistedWalletFile(raw: string): PersistedWalletFile {
+export function parsePersistedWalletFile(raw: string): PersistedWalletFile {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -251,6 +252,7 @@ export function createLocalWalletStore(
 
   // Used only when persistFilePath is null (in-memory test store).
   const memoryWallets = new Map<string, StoredWallet>();
+  const updateQueues = new Map<string, Promise<void>>();
 
   function readDiskFile(): PersistedWalletFile {
     if (!persistFilePath) {
@@ -308,7 +310,7 @@ export function createLocalWalletStore(
   }
 
   return {
-    getWallet(deviceId: string): StoredWallet | null {
+    async getWallet(deviceId: string): Promise<StoredWallet | null> {
       const key = deviceId.toLowerCase();
       if (!persistFilePath) {
         const stored = memoryWallets.get(key);
@@ -319,54 +321,58 @@ export function createLocalWalletStore(
       return stored ? cloneWallet(stored) : null;
     },
 
-    updateWallet<T>(
+    async updateWallet<T>(
       deviceId: string,
       mutator: (current: StoredWallet | null) => WalletUpdateResult<T>
-    ): T {
+    ): Promise<T> {
       const key = deviceId.toLowerCase();
-      if (!persistFilePath) {
-        const current = memoryWallets.get(key) ?? null;
-        const outcome = mutator(current ? cloneWallet(current) : null);
-        if (outcome.changed !== false) {
-          memoryWallets.set(key, cloneWallet(outcome.wallet));
-        }
-        return outcome.value;
-      }
+      const queueKey = persistFilePath ? "__file__" : key;
 
-      const lockStatus = acquireFileLock(lockFilePath!, lockOptions);
-      if (lockStatus === "busy") {
-        throw new TriviaServiceError(
-          409,
-          "WALLET_BUSY",
-          "Wallet is busy. Please try again."
-        );
-      }
-      if (lockStatus === "error") {
-        throw new TriviaServiceError(
-          503,
-          "WALLET_UNAVAILABLE",
-          "Wallet storage is unavailable."
-        );
-      }
-
-      try {
-        const file = readDiskFile();
-        const current = file.wallets[key] ?? null;
-        const outcome = mutator(current ? cloneWallet(current) : null);
-        if (outcome.changed !== false) {
-          const nextFile: PersistedWalletFile = {
-            version: 1,
-            wallets: {
-              ...file.wallets,
-              [key]: outcome.wallet,
-            },
-          };
-          writeDiskFileAtomic(nextFile);
+      return await enqueueByKey(updateQueues, queueKey, async () => {
+        if (!persistFilePath) {
+          const current = memoryWallets.get(key) ?? null;
+          const outcome = mutator(current ? cloneWallet(current) : null);
+          if (outcome.changed !== false) {
+            memoryWallets.set(key, cloneWallet(outcome.wallet));
+          }
+          return outcome.value;
         }
-        return outcome.value;
-      } finally {
-        releaseFileLock(lockFilePath!);
-      }
+
+        const lockStatus = acquireFileLock(lockFilePath!, lockOptions);
+        if (lockStatus === "busy") {
+          throw new TriviaServiceError(
+            409,
+            "WALLET_BUSY",
+            "Wallet is busy. Please try again."
+          );
+        }
+        if (lockStatus === "error") {
+          throw new TriviaServiceError(
+            503,
+            "WALLET_UNAVAILABLE",
+            "Wallet storage is unavailable."
+          );
+        }
+
+        try {
+          const file = readDiskFile();
+          const current = file.wallets[key] ?? null;
+          const outcome = mutator(current ? cloneWallet(current) : null);
+          if (outcome.changed !== false) {
+            const nextFile: PersistedWalletFile = {
+              version: 1,
+              wallets: {
+                ...file.wallets,
+                [key]: outcome.wallet,
+              },
+            };
+            writeDiskFileAtomic(nextFile);
+          }
+          return outcome.value;
+        } finally {
+          releaseFileLock(lockFilePath!);
+        }
+      });
     },
   };
 }

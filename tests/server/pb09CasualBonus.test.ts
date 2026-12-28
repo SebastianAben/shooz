@@ -10,23 +10,28 @@ const dataset = loadCuratedDataset();
 const SHOTS: readonly (GoalTier | null)[] = ["tap_in", "tap_in", "inside_box", "outside_box", "screamer", "half_field", null];
 const BASE = 270, BASE_COINS = 47;
 
-function playMatch(mode: GameMode, skinId: string) {
+async function playMatch(mode: GameMode, skinId: string) {
   let nowMs = Date.parse("2026-12-26T09:00:00Z");
   const service = createServerTriviaService({
     dataset, store: createLocalServerStore({ persistFilePath: null }), now: () => nowMs,
   });
-  const match = service.createMatch({ mode, clientId: DEVICE, equippedSkinId: skinId });
+  const match = await service.createMatch({ mode, clientId: DEVICE, equippedSkinId: skinId });
   nowMs = Date.parse(match.previewEndsAtIso);
-  const hints = [0, 1].map(() => service.requestHint(match.matchId, match.prompts[0]!.id, DEVICE));
-  const results = SHOTS.map((tier, i) => {
+  const hints = [
+    await service.requestHint(match.matchId, match.prompts[0]!.id, DEVICE),
+    await service.requestHint(match.matchId, match.prompts[0]!.id, DEVICE),
+  ];
+  const results = [];
+  for (let i = 0; i < SHOTS.length; i += 1) {
+    const tier = SHOTS[i]!;
     const prompt = dataset.prompts.find((p) => p.id === match.prompts[i]!.id)!;
-    const result = service.evaluateAnswer(match.matchId, {
+    const result = await service.evaluateAnswer(match.matchId, {
       promptId: prompt.id, rawInput: prompt.answers.find((a) => a.rarityTier === tier)?.canonicalName ?? "no such answer",
     }, DEVICE);
-    if (i < SHOTS.length - 1) nowMs = Date.parse(service.advancePrompt(match.matchId, DEVICE).previewEndsAtIso);
-    return result;
-  });
-  return { match, hints, results, summary: service.completeMatch(match.matchId, {}, DEVICE).summary };
+    if (i < SHOTS.length - 1) nowMs = Date.parse((await service.advancePrompt(match.matchId, DEVICE)).previewEndsAtIso);
+    results.push(result);
+  }
+  return { match, hints, results, summary: (await service.completeMatch(match.matchId, {}, DEVICE)).summary };
 }
 
 const EXPECTED = [
@@ -41,8 +46,8 @@ const EXPECTED = [
 ];
 
 describe("a full Casual match", () => {
-  it.each(EXPECTED)("$id", ({ id, bonuses, coins, ms, hint }) => {
-    const { match, hints, results, summary } = playMatch("casual", id);
+  it.each(EXPECTED)("$id", async ({ id, bonuses, coins, ms, hint }) => {
+    const { match, hints, results, summary } = await playMatch("casual", id);
     const upgrades = id === "fixture-skin-mascot-crossover";
     const bonus = bonuses.reduce((a, b) => a + b, 0);
     expect(match.answerDurationMs).toBe(ms);
@@ -67,8 +72,8 @@ describe("a full Casual match", () => {
 });
 
 describe.each(["daily", "ranked"] as const)("a full %s match", (mode) => {
-  it.each(EXPECTED)("gives $id nothing", ({ id }) => {
-    const { match, hints, results, summary } = playMatch(mode, id);
+  it.each(EXPECTED)("gives $id nothing", async ({ id }) => {
+    const { match, hints, results, summary } = await playMatch(mode, id);
     expect(match.answerDurationMs).toBe(25_000);
     expect(hints).toEqual([null, null]);
     expect(results.map((r) => [r.skinBonusPoints, r.upgradedFromTier])).toEqual(Array(7).fill([0, undefined]));

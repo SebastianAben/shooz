@@ -30,7 +30,7 @@ export async function POST(
       throw new TriviaServiceError(400, "INVALID_FORFEIT", "forfeit must be a boolean.");
     }
     const service = getServerTriviaService();
-    const completed = service.completeMatch(trimmedId, { forfeit }, getMatchClientId(request));
+    const completed = await service.completeMatch(trimmedId, { forfeit }, getMatchClientId(request));
     return jsonNoStore(completed, 200);
   } catch (error) {
     return handleRouteError(error);

@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 
     const service = getServerTriviaService();
     const clientId = request.nextUrl.searchParams.get("clientId") ?? undefined;
-    const matches = service.listRecentMatches(limit, clientId);
+    const matches = await service.listRecentMatches(limit, clientId);
     return jsonNoStore({ matches }, 200);
   } catch (error) {
     return handleRouteError(error);
@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
     }
 
     const service = getServerTriviaService();
-    const created = service.createMatch({
+    const created = await service.createMatch({
       mode: body.mode,
       theme,
       equippedSkinId,

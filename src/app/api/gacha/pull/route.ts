@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = getServerWalletService().pull(deviceId, {
+    const result = await getServerWalletService().pull(deviceId, {
       bannerId: body.bannerId,
       count: body.count,
       payWith: body.payWith as GachaPayment,

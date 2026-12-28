@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = getServerWalletService().buyWithShardsResponse(deviceId, {
+    const result = await getServerWalletService().buyWithShardsResponse(deviceId, {
       skinId: body.skinId,
       requestId: body.requestId,
     });

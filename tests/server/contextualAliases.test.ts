@@ -43,7 +43,7 @@ describe("contextual aliases", () => {
     ["libertadores-2019-round-of-16", "Atlético Paranaense", false],
     ["copa-do-brasil-winners-1989-2024", "Atlético Paranaense", true],
     ["emperors-cup-winners-1980-2024", "Mitsubishi Heavy Industries", true],
-  ] as const)("Ranked evaluates %s / %s as %s", (id, rawInput, isCorrect) => {
+  ] as const)("Ranked evaluates %s / %s as %s", async (id, rawInput, isCorrect) => {
     const prompt = promptFor(id);
     let now = Date.parse("2026-12-19T12:00:00Z");
     const service = createServerTriviaService({
@@ -51,9 +51,9 @@ describe("contextual aliases", () => {
       store: createLocalServerStore({ persistFilePath: null }),
       now: () => now,
     });
-    const match = service.createMatch({ mode: "ranked" });
+    const match = await service.createMatch({ mode: "ranked" });
     now = Date.parse(match.previewEndsAtIso);
-    const result = service.evaluateAnswer(match.matchId, { promptId: prompt.id, rawInput });
+    const result = await service.evaluateAnswer(match.matchId, { promptId: prompt.id, rawInput });
     expect(result.timedOut).toBe(false);
     expect(result.isCorrect).toBe(isCorrect);
     if (!isCorrect) expect(result.totalPoints).toBe(0);

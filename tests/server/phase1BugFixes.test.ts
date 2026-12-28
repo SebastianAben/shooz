@@ -96,7 +96,7 @@ afterEach(() => {
 });
 
 describe("Phase 1 bug fixes — server & persistence", () => {
-  it("P1-1: excludes today's Daily prompts from Casual/Ranked and strips them from rareExamples and hints until 00:00 UTC", () => {
+  it("P1-1: excludes today's Daily prompts from Casual/Ranked and strips them from rareExamples and hints until 00:00 UTC", async () => {
     const dataset = loadCuratedDataset({ bypassCache: true });
     let nowMs = BASE_TIME;
     const service = createServerTriviaService({
@@ -111,7 +111,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     // 1. Casual and Ranked matches must NEVER include today's Daily prompt IDs
     for (const mode of ["casual", "ranked"] as const) {
       for (let i = 0; i < 10; i += 1) {
-        const match = service.createMatch({ mode, clientId: DEVICE_A });
+        const match = await service.createMatch({ mode, clientId: DEVICE_A });
         expect(match.prompts).toHaveLength(7);
         for (const prompt of match.prompts) {
           expect(todayDailyIds.has(prompt.id)).toBe(false);
@@ -121,7 +121,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
 
     // 2. Second guard: getPostMatchRareExamples strips today's Daily IDs until 00:00 UTC
     const allIds = [...todayDailyIds];
-    const rareDuringToday = service.getPostMatchRareExamples("casual", allIds);
+    const rareDuringToday = await service.getPostMatchRareExamples("casual", allIds);
     expect(rareDuringToday).toEqual({});
 
     // After 00:00 UTC rollover, yesterday's Daily prompts that are NOT in tomorrow's Daily are allowed
@@ -129,7 +129,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const tomorrowDailyIds = new Set(service.getDailyPack("2026-12-11").map((p) => p.id));
     const yesterdayOnlyIds = allIds.filter((id) => !tomorrowDailyIds.has(id));
     expect(yesterdayOnlyIds.length).toBeGreaterThan(0);
-    const rareAfterMidnight = service.getPostMatchRareExamples("casual", yesterdayOnlyIds);
+    const rareAfterMidnight = await service.getPostMatchRareExamples("casual", yesterdayOnlyIds);
     expect(Object.keys(rareAfterMidnight)).toHaveLength(yesterdayOnlyIds.length);
 
     // 3. Second guard: requestHint refuses to leak country/era if a prompt in a Casual match
@@ -144,29 +144,29 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
     const nextDayIds = new Set(crossService.getDailyPack("2026-12-11").map((p) => p.id));
     // Start a Casual match on 2026-12-10 whose prompt 0 is in 2026-12-11's Daily pack
-    const casualMatch = crossService.createMatch({
+    const casualMatch = await crossService.createMatch({
       mode: "casual",
       equippedSkinId: "fixture-skin-team-entity",
       clientId: DEVICE_A,
     });
     // Force prompt 0 to be one of tomorrow's Daily IDs in store to guarantee coverage of midnight rollover guard
-    const stored = crossStore.getMatch(casualMatch.matchId)!;
+    const stored = (await crossStore.getMatch(casualMatch.matchId))!;
     const tomorrowPromptId = [...nextDayIds][0]!;
-    crossStore.saveMatch({
+    await crossStore.saveMatch({
       ...stored,
       promptIds: [tomorrowPromptId, ...stored.promptIds.slice(1)],
     });
     // Advance past midnight into the answering window
     crossClock = Date.parse("2026-12-11T00:00:01.000Z");
-    const blockedHint = crossService.requestHint(casualMatch.matchId, tomorrowPromptId, DEVICE_A);
+    const blockedHint = await crossService.requestHint(casualMatch.matchId, tomorrowPromptId, DEVICE_A);
     expect(blockedHint).toBeNull();
     // Hint charge must NOT have been consumed by the blocked call
-    expect(crossStore.getMatch(casualMatch.matchId)?.hintUsed).toBe(false);
+    expect((await crossStore.getMatch(casualMatch.matchId))?.hintUsed).toBe(false);
     // Keep reference used
     expect(casualMatch.matchId).toBeTruthy();
   });
 
-  it("P1-2: makes evaluateAnswer and advancePrompt idempotent on retry and auto-records expired timeouts on advance/complete", () => {
+  it("P1-2: makes evaluateAnswer and advancePrompt idempotent on retry and auto-records expired timeouts on advance/complete", async () => {
     const dataset = buildDataset(20);
     let nowMs = BASE_TIME;
     const service = createServerTriviaService({
@@ -176,18 +176,18 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       rng: () => 0.3,
     });
 
-    const match = service.createMatch({ mode: "daily", clientId: DEVICE_A });
+    const match = await service.createMatch({ mode: "daily", clientId: DEVICE_A });
     const p0 = dataset.prompts.find((p) => p.id === match.prompts[0]!.id)!;
 
     // Move into answering window
     nowMs = Date.parse(match.previewEndsAtIso);
-    const firstEval = service.evaluateAnswer(
+    const firstEval = await service.evaluateAnswer(
       match.matchId,
       { promptId: p0.id, rawInput: p0.answers[0]!.canonicalName },
       DEVICE_A
     );
     // Retry the exact accepted answer -> must return stored result (idempotent), NOT throw 409
-    const retriedEval = service.evaluateAnswer(
+    const retriedEval = await service.evaluateAnswer(
       match.matchId,
       { promptId: p0.id, rawInput: p0.answers[0]!.canonicalName },
       DEVICE_A
@@ -195,18 +195,18 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     expect(retriedEval).toEqual(firstEval);
 
     // Advance from prompt 0 -> prompt 1
-    const firstAdvance = service.advancePrompt(match.matchId, DEVICE_A);
+    const firstAdvance = await service.advancePrompt(match.matchId, DEVICE_A);
     expect(firstAdvance.currentPromptIndex).toBe(1);
     // Retry advance for prompt 0 -> must return stored timing for prompt 1, NOT throw 409 PROMPT_NOT_ANSWERED
-    const retriedAdvance = service.advancePrompt(match.matchId, DEVICE_A);
+    const retriedAdvance = await service.advancePrompt(match.matchId, DEVICE_A);
     expect(retriedAdvance).toEqual(firstAdvance);
 
     // Let prompt 1 expire past answerDeadline + tolerance WITHOUT sending POST /answer
     nowMs = Date.parse(firstAdvance.answerDeadlineIso) + MATCH_CONFIG.serverLatencyToleranceMs + 1;
     // advancePrompt auto-records the timeout miss for prompt 1 and advances to prompt 2!
-    const afterAutoTimeout = service.advancePrompt(match.matchId, DEVICE_A);
+    const afterAutoTimeout = await service.advancePrompt(match.matchId, DEVICE_A);
     expect(afterAutoTimeout.currentPromptIndex).toBe(2);
-    const stateAfterP1 = service.getMatchPublicState(match.matchId, DEVICE_A)!;
+    const stateAfterP1 = (await service.getMatchPublicState(match.matchId, DEVICE_A))!;
     expect(stateAfterP1.results).toHaveLength(2);
     expect(stateAfterP1.results[1]).toMatchObject({
       promptId: match.prompts[1]!.id,
@@ -219,13 +219,13 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     let lastTiming = afterAutoTimeout;
     for (let idx = 2; idx < 6; idx += 1) {
       nowMs = Date.parse(lastTiming.answerDeadlineIso) + MATCH_CONFIG.serverLatencyToleranceMs + 1;
-      lastTiming = service.advancePrompt(match.matchId, DEVICE_A);
+      lastTiming = await service.advancePrompt(match.matchId, DEVICE_A);
       expect(lastTiming.currentPromptIndex).toBe(idx + 1);
     }
 
     // Now on prompt 7 (index 6): let deadline expire WITHOUT sending POST /answer, then call completeMatch (not forfeit!)
     nowMs = Date.parse(lastTiming.answerDeadlineIso) + MATCH_CONFIG.serverLatencyToleranceMs + 1;
-    const completed = service.completeMatch(match.matchId, { forfeit: false }, DEVICE_A);
+    const completed = await service.completeMatch(match.matchId, { forfeit: false }, DEVICE_A);
     expect(completed.summary.results).toHaveLength(7);
     expect(completed.summary.results[6]).toMatchObject({
       promptId: match.prompts[6]!.id,
@@ -246,7 +246,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
     setServerTriviaServiceForTesting(service);
 
-    const match = service.createMatch({ mode: "casual", clientId: DEVICE_A });
+    const match = await service.createMatch({ mode: "casual", clientId: DEVICE_A });
     nowMs = Date.parse(match.previewEndsAtIso);
 
     const res = await answerMatchRoute(
@@ -273,7 +273,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
 
     // Advance and try smuggling a goal clip on timeout -> server ignores goal clip and picks a valid miss clip
-    const adv = service.advancePrompt(match.matchId, DEVICE_A);
+    const adv = await service.advancePrompt(match.matchId, DEVICE_A);
     nowMs = Date.parse(adv.previewEndsAtIso);
     const res2 = await answerMatchRoute(
       new NextRequest(`http://localhost/api/matches/${match.matchId}/answer`, {
@@ -295,7 +295,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     expect(body2.animationId).toMatch(/^miss_/);
   });
 
-  it("P2: rejects Casual hint during preview, after answer, and after deadline without consuming hint charge", () => {
+  it("P2: rejects Casual hint during preview, after answer, and after deadline without consuming hint charge", async () => {
     const dataset = buildDataset(20);
     let nowMs = BASE_TIME;
     const store = createLocalServerStore({ persistFilePath: null });
@@ -305,7 +305,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       now: () => nowMs,
     });
 
-    const match = service.createMatch({
+    const match = await service.createMatch({
       mode: "casual",
       equippedSkinId: "fixture-skin-team-entity",
       clientId: DEVICE_A,
@@ -313,34 +313,37 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const p0Id = match.prompts[0]!.id;
 
     // 1. During preview -> 409 PREVIEW_ACTIVE, hintUsed stays false
-    expect(() => service.requestHint(match.matchId, p0Id, DEVICE_A)).toThrow(
-      expect.objectContaining({ statusCode: 409, code: "PREVIEW_ACTIVE" })
-    );
-    expect(store.getMatch(match.matchId)?.hintUsed).toBe(false);
+    await expect(service.requestHint(match.matchId, p0Id, DEVICE_A)).rejects.toMatchObject({
+      statusCode: 409,
+      code: "PREVIEW_ACTIVE",
+    });
+    expect((await store.getMatch(match.matchId))?.hintUsed).toBe(false);
 
     // 2. After answering window expires -> 409 ANSWER_WINDOW_EXPIRED, hintUsed stays false
     nowMs = Date.parse(match.answerDeadlineIso) + MATCH_CONFIG.serverLatencyToleranceMs + 1;
-    expect(() => service.requestHint(match.matchId, p0Id, DEVICE_A)).toThrow(
-      expect.objectContaining({ statusCode: 409, code: "ANSWER_WINDOW_EXPIRED" })
-    );
-    expect(store.getMatch(match.matchId)?.hintUsed).toBe(false);
+    await expect(service.requestHint(match.matchId, p0Id, DEVICE_A)).rejects.toMatchObject({
+      statusCode: 409,
+      code: "ANSWER_WINDOW_EXPIRED",
+    });
+    expect((await store.getMatch(match.matchId))?.hintUsed).toBe(false);
 
     // 3. Advance to prompt 1 (auto-records prompt 0 timeout), enter answering window, answer prompt 1, then request hint -> 409 PROMPT_ALREADY_ANSWERED
-    const adv = service.advancePrompt(match.matchId, DEVICE_A);
+    const adv = await service.advancePrompt(match.matchId, DEVICE_A);
     const p1Id = match.prompts[1]!.id;
     nowMs = Date.parse(adv.previewEndsAtIso);
-    service.evaluateAnswer(match.matchId, { promptId: p1Id, rawInput: "wrong" }, DEVICE_A);
-    expect(() => service.requestHint(match.matchId, p1Id, DEVICE_A)).toThrow(
-      expect.objectContaining({ statusCode: 409, code: "PROMPT_ALREADY_ANSWERED" })
-    );
-    expect(store.getMatch(match.matchId)?.hintUsed).toBe(false);
+    await service.evaluateAnswer(match.matchId, { promptId: p1Id, rawInput: "wrong" }, DEVICE_A);
+    await expect(service.requestHint(match.matchId, p1Id, DEVICE_A)).rejects.toMatchObject({
+      statusCode: 409,
+      code: "PROMPT_ALREADY_ANSWERED",
+    });
+    expect((await store.getMatch(match.matchId))?.hintUsed).toBe(false);
 
     // 4. Advance to prompt 2, enter answering window -> hint SUCCEEDS and consumes charge
-    const adv2 = service.advancePrompt(match.matchId, DEVICE_A);
+    const adv2 = await service.advancePrompt(match.matchId, DEVICE_A);
     const p2Id = match.prompts[2]!.id;
     nowMs = Date.parse(adv2.previewEndsAtIso);
-    expect(service.requestHint(match.matchId, p2Id, DEVICE_A)).toEqual({ text: expect.stringMatching(/^Initials /) });
-    expect(store.getMatch(match.matchId)?.hintUsed).toBe(true);
+    expect(await service.requestHint(match.matchId, p2Id, DEVICE_A)).toEqual({ text: expect.stringMatching(/^Initials /) });
+    expect((await store.getMatch(match.matchId))?.hintUsed).toBe(true);
   });
 
   it("P2: requires device ownership check on POST /api/reports and apiTriviaRepository sends credential", async () => {
@@ -352,7 +355,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
     setServerTriviaServiceForTesting(service);
 
-    const match = service.createMatch({ mode: "daily", clientId: DEVICE_A });
+    const match = await service.createMatch({ mode: "daily", clientId: DEVICE_A });
     const promptId = match.prompts[0]!.id;
 
     // Missing credential -> 403 FORBIDDEN
@@ -401,7 +404,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("P2: prunes completed history before live matches and expires abandoned live matches by inactivity", () => {
+  it("P2: prunes completed history before live matches and expires abandoned live matches by inactivity", async () => {
     const store = createLocalServerStore({
       persistFilePath: null,
       maxStoredMatches: 3,
@@ -439,20 +442,20 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
 
     // Save a live match at T+0, then 3 completed matches at T+1000, T+2000, T+3000 (total 4 > cap 3)
-    store.saveMatch(makeMatch("live-1", BASE_TIME, null));
-    store.saveMatch(makeMatch("done-1", BASE_TIME + 1000, BASE_TIME + 1500));
-    store.saveMatch(makeMatch("done-2", BASE_TIME + 2000, BASE_TIME + 2500));
-    store.saveMatch(makeMatch("done-3", BASE_TIME + 3000, BASE_TIME + 3500));
+    await store.saveMatch(makeMatch("live-1", BASE_TIME, null));
+    await store.saveMatch(makeMatch("done-1", BASE_TIME + 1000, BASE_TIME + 1500));
+    await store.saveMatch(makeMatch("done-2", BASE_TIME + 2000, BASE_TIME + 2500));
+    await store.saveMatch(makeMatch("done-3", BASE_TIME + 3000, BASE_TIME + 3500));
 
     // Completed history ("done-1") must be pruned BEFORE live match ("live-1")!
-    expect(store.getMatch("live-1")).not.toBeNull();
-    expect(store.getMatch("done-1")).toBeNull();
+    expect(await store.getMatch("live-1")).not.toBeNull();
+    expect(await store.getMatch("done-1")).toBeNull();
 
     // Advance time past inactivity policy (> 60_000 ms after live-1's deadline) and save a new match
-    store.saveMatch(makeMatch("live-2", BASE_TIME + 200_000, null));
+    await store.saveMatch(makeMatch("live-2", BASE_TIME + 200_000, null));
     // Abandoned live-1 must now be expired
-    expect(store.getMatch("live-1")).toBeNull();
-    expect(store.getMatch("live-2")).not.toBeNull();
+    expect(await store.getMatch("live-1")).toBeNull();
+    expect(await store.getMatch("live-2")).not.toBeNull();
   });
 
   it("P2: handleRouteError recognizes cross-reload branded ServiceError instead of returning 500", async () => {
@@ -526,7 +529,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
   });
 
-  it("P1: two JSON stores sharing one file preserve both instances' writes and recover stale locks", () => {
+  it("P1: two JSON stores sharing one file preserve both instances' writes and recover stale locks", async () => {
     const dir = mkdtempSync(join(tmpdir(), "fk-concurrent-store-"));
     try {
       const statePath = join(dir, "local-state.json");
@@ -543,36 +546,36 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       const serviceA = createServerTriviaService({ dataset, store: storeA, now: () => BASE_TIME });
       const serviceB = createServerTriviaService({ dataset, store: storeB, now: () => BASE_TIME });
 
-      const matchA = serviceA.createMatch({ mode: "daily", clientId: DEVICE_A });
-      const matchB = serviceB.createMatch({ mode: "casual", clientId: DEVICE_B });
+      const matchA = await serviceA.createMatch({ mode: "daily", clientId: DEVICE_A });
+      const matchB = await serviceB.createMatch({ mode: "casual", clientId: DEVICE_B });
 
       // Both stores increment the same pick count and save distinct reports
-      storeA.incrementPickCount("p1", "messi", 10);
-      storeB.incrementPickCount("p1", "messi", 10);
-      serviceA.reportMissingAnswer(
+      await storeA.incrementPickCount("p1", "messi", 10);
+      await storeB.incrementPickCount("p1", "messi", 10);
+      await serviceA.reportMissingAnswer(
         { matchId: matchA.matchId, promptId: matchA.prompts[0]!.id, answer: "A", note: "" },
         DEVICE_A
       );
-      serviceB.reportMissingAnswer(
+      await serviceB.reportMissingAnswer(
         { matchId: matchB.matchId, promptId: matchB.prompts[0]!.id, answer: "B", note: "" },
         DEVICE_B
       );
 
       // Reopen fresh store C from disk: MUST contain BOTH matches, pickCount=12, and BOTH reports!
       const storeC = createLocalServerStore({ persistFilePath: statePath });
-      expect(storeC.getMatch(matchA.matchId)).not.toBeNull();
-      expect(storeC.getMatch(matchB.matchId)).not.toBeNull();
-      expect(storeC.getPickCount("p1", "messi", 10)).toBe(12);
-      expect(storeC.listMissingAnswerReports()).toHaveLength(2);
+      expect(await storeC.getMatch(matchA.matchId)).not.toBeNull();
+      expect(await storeC.getMatch(matchB.matchId)).not.toBeNull();
+      expect(await storeC.getPickCount("p1", "messi", 10)).toBe(12);
+      expect(await storeC.listMissingAnswerReports()).toHaveLength(2);
 
       // And storeB must see storeA's Daily attempt lock
-      expect(storeB.getDailyAttempt(DEVICE_A, "2026-12-10")?.matchId).toBe(matchA.matchId);
+      expect((await storeB.getDailyAttempt(DEVICE_A, "2026-12-10"))?.matchId).toBe(matchA.matchId);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("USER DECISION: Daily with only timeouts followed by quit/forfeit yields 0 Krill Coins and forfeitedWithoutAnswers=true", () => {
+  it("USER DECISION: Daily with only timeouts followed by quit/forfeit yields 0 Krill Coins and forfeitedWithoutAnswers=true", async () => {
     const dataset = buildDataset(20);
     let nowMs = BASE_TIME;
     const service = createServerTriviaService({
@@ -582,14 +585,14 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
 
     // Case 1: player lets prompt 1 time out (never submits an answer), then quits Daily
-    const timeoutOnlyMatch = service.createMatch({ mode: "daily", clientId: DEVICE_A });
+    const timeoutOnlyMatch = await service.createMatch({ mode: "daily", clientId: DEVICE_A });
     nowMs = Date.parse(timeoutOnlyMatch.previewEndsAtIso);
-    service.evaluateAnswer(
+    await service.evaluateAnswer(
       timeoutOnlyMatch.matchId,
       { promptId: timeoutOnlyMatch.prompts[0]!.id, rawInput: "", timedOut: true },
       DEVICE_A
     );
-    const timeoutForfeit = service.completeMatch(
+    const timeoutForfeit = await service.completeMatch(
       timeoutOnlyMatch.matchId,
       { forfeit: true },
       DEVICE_A
@@ -599,14 +602,14 @@ describe("Phase 1 bug fixes — server & persistence", () => {
 
     // Case 2: player actively submits a wrong answer on prompt 1, then quits Daily -> NOT forfeitedWithoutAnswers,
     // and under PB08 coin rules quitting yields 0 base coins + points/10 = 0 coins.
-    const submittedWrongMatch = service.createMatch({ mode: "daily", clientId: DEVICE_B });
+    const submittedWrongMatch = await service.createMatch({ mode: "daily", clientId: DEVICE_B });
     nowMs = Date.parse(submittedWrongMatch.previewEndsAtIso);
-    service.evaluateAnswer(
+    await service.evaluateAnswer(
       submittedWrongMatch.matchId,
       { promptId: submittedWrongMatch.prompts[0]!.id, rawInput: "Definitely Wrong Player", timedOut: false },
       DEVICE_B
     );
-    const submittedForfeit = service.completeMatch(
+    const submittedForfeit = await service.completeMatch(
       submittedWrongMatch.matchId,
       { forfeit: true },
       DEVICE_B
@@ -625,7 +628,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     });
     setServerTriviaServiceForTesting(service);
 
-    const match = service.createMatch({
+    const match = await service.createMatch({
       mode: "casual",
       equippedSkinId: "fixture-skin-team-entity",
       clientId: DEVICE_A,
@@ -643,7 +646,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
 
     // Answer prompt 0 and advance twice with fromPromptIndex: 0 -> both return 200 with prompt 1 timing
     nowMs = Date.parse(match.previewEndsAtIso);
-    service.evaluateAnswer(match.matchId, { promptId: match.prompts[0]!.id, rawInput: "wrong" }, DEVICE_A);
+    await service.evaluateAnswer(match.matchId, { promptId: match.prompts[0]!.id, rawInput: "wrong" }, DEVICE_A);
     const makeAdvReq = () =>
       advanceMatchRoute(
         new NextRequest(`http://localhost/api/matches/${match.matchId}/advance`, {

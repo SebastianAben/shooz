@@ -11,6 +11,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // A DATABASE_URL from the shell must never point the tests at real data.
+    env: { DATABASE_URL: "" },
     globals: false,
     // The pixel scans take seconds each when all files run at once.
     testTimeout: 30_000,

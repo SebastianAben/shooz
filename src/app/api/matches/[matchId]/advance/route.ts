@@ -40,7 +40,7 @@ export async function POST(
     }
 
     const service = getServerTriviaService();
-    const advanced = service.advancePrompt(
+    const advanced = await service.advancePrompt(
       trimmedId,
       getMatchClientId(request),
       fromPromptIndex !== undefined ? { fromPromptIndex } : undefined

@@ -96,7 +96,7 @@ function buildDataset(count = 16): LoadedTriviaDataset {
   return { prompts, entities, isSyntheticFallback: false };
 }
 
-function playAllPrompts(
+async function playAllPrompts(
   service: ReturnType<typeof createServerTriviaService>,
   dataset: LoadedTriviaDataset,
   matchId: string,
@@ -104,31 +104,31 @@ function playAllPrompts(
   clock: { ms: number },
   clientId: string,
   mode: "all_correct" | "one_wrong_rest_timeout" | "all_timeout"
-): void {
+): Promise<void> {
   for (let i = 0; i < prompts.length; i += 1) {
     clock.ms += MATCH_CONFIG.previewDurationMs;
     const prompt = dataset.prompts.find((p) => p.id === prompts[i]!.id)!;
     if (mode === "all_correct") {
       // tap_in = 10 pts each -> 70 baseScore total
       const tapIn = prompt.answers.find((a) => a.rarityTier === "tap_in")!;
-      service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: tapIn.canonicalName }, clientId);
+      await service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: tapIn.canonicalName }, clientId);
     } else if (mode === "one_wrong_rest_timeout") {
       if (i === 0) {
-        service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: "Definitely Wrong" }, clientId);
+        await service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: "Definitely Wrong" }, clientId);
       } else {
-        service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: "", timedOut: true }, clientId);
+        await service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: "", timedOut: true }, clientId);
       }
     } else {
-      service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: "", timedOut: true }, clientId);
+      await service.evaluateAnswer(matchId, { promptId: prompt.id, rawInput: "", timedOut: true }, clientId);
     }
     if (i < prompts.length - 1) {
-      service.advancePrompt(matchId, clientId, { fromPromptIndex: i });
+      await service.advancePrompt(matchId, clientId, { fromPromptIndex: i });
     }
   }
 }
 
 describe("Match & Wallet integration + PB08 coin rule", () => {
-  it("replaces unowned skins with wallet equipped skin, uses starter without clientId or when wallet is unreadable", () => {
+  it("replaces unowned skins with wallet equipped skin, uses starter without clientId or when wallet is unreadable", async () => {
     const dir = makeTempDir();
     const walletFile = join(dir, "wallets.json");
     const walletStore = createLocalWalletStore({ persistFilePath: walletFile });
@@ -142,7 +142,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     });
 
     // Unowned Mythic Wildcat -> replaced by wallet's equipped starter skin (skin-penguin)
-    const replaced = service.createMatch({
+    const replaced = await service.createMatch({
       mode: "casual",
       clientId: DEVICE_A,
       equippedSkinId: "fixture-skin-mascot-crossover",
@@ -150,8 +150,8 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     expect(replaced.equippedSkinId).toBe(GACHA_ECONOMY.starterSkinId);
 
     // Import legacy Playmaker -> now owned & equipped -> kept when requested
-    wallet.importLegacyWallet(DEVICE_A, { krillCoins: 300 });
-    const owned = service.createMatch({
+    await wallet.importLegacyWallet(DEVICE_A, { krillCoins: 300 });
+    const owned = await service.createMatch({
       mode: "casual",
       clientId: DEVICE_A,
       equippedSkinId: GACHA_ECONOMY.legacyStarterSkinId,
@@ -159,7 +159,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     expect(owned.equippedSkinId).toBe(GACHA_ECONOMY.legacyStarterSkinId);
 
     // No clientId -> starter skin even if requesting Wildcat
-    const anonymous = service.createMatch({
+    const anonymous = await service.createMatch({
       mode: "casual",
       equippedSkinId: "fixture-skin-mascot-crossover",
     });
@@ -167,7 +167,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
 
     // Corrupt wallet file -> createMatch still succeeds using starter skin
     writeFileSync(walletFile, "{corrupt", "utf-8");
-    const fallback = service.createMatch({
+    const fallback = await service.createMatch({
       mode: "casual",
       clientId: DEVICE_A,
       equippedSkinId: "fixture-skin-mascot-crossover",
@@ -175,7 +175,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     expect(fallback.equippedSkinId).toBe(GACHA_ECONOMY.starterSkinId);
   });
 
-  it("pays match coins once per matchId, handles coinsPending on wallet failure, and never pays pre-PB08 matches", () => {
+  it("pays match coins once per matchId, handles coinsPending on wallet failure, and never pays pre-PB08 matches", async () => {
     const dir = makeTempDir();
     const walletFile = join(dir, "wallets.json");
     const lockFile = `${walletFile}.lock`;
@@ -197,47 +197,47 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     });
 
     // 1. Normal finished Daily: 7x tap_in (70 pts) -> 20 base + 7 pts + 80 daily bonus = 107 coins
-    const daily = service.createMatch({ mode: "daily", clientId: DEVICE_A });
-    playAllPrompts(service, dataset, daily.matchId, daily.prompts, clock, DEVICE_A, "all_correct");
-    const dailyDone = service.completeMatch(daily.matchId, {}, DEVICE_A);
+    const daily = await service.createMatch({ mode: "daily", clientId: DEVICE_A });
+    await playAllPrompts(service, dataset, daily.matchId, daily.prompts, clock, DEVICE_A, "all_correct");
+    const dailyDone = await service.completeMatch(daily.matchId, {}, DEVICE_A);
     expect(dailyDone.summary.krillCoinsDailyBonus).toBe(GACHA_ECONOMY.dailyFinishedBonusCoins);
     expect(dailyDone.summary.krillCoinsEarned).toBe(20 + 7 + 80);
-    expect(wallet.getWallet(DEVICE_A).krillCoins).toBe(300 + 107);
+    expect((await wallet.getWallet(DEVICE_A)).krillCoins).toBe(300 + 107);
 
     // Repeating completeMatch never pays twice
-    service.completeMatch(daily.matchId, {}, DEVICE_A);
-    expect(wallet.getWallet(DEVICE_A).krillCoins).toBe(300 + 107);
+    await service.completeMatch(daily.matchId, {}, DEVICE_A);
+    expect((await wallet.getWallet(DEVICE_A)).krillCoins).toBe(300 + 107);
 
     // 2. Pending payment when wallet is busy during completeMatch -> paid on next wallet read
-    const casual1 = service.createMatch({ mode: "casual", clientId: DEVICE_A });
-    playAllPrompts(service, dataset, casual1.matchId, casual1.prompts, clock, DEVICE_A, "all_correct");
+    const casual1 = await service.createMatch({ mode: "casual", clientId: DEVICE_A });
+    await playAllPrompts(service, dataset, casual1.matchId, casual1.prompts, clock, DEVICE_A, "all_correct");
     // Lock wallet so payment fails with WALLET_BUSY
     writeFileSync(lockFile, JSON.stringify({ pid: 999999, createdAtMs: Date.now() }));
-    const pendingRes = service.completeMatch(casual1.matchId, {}, DEVICE_A);
+    const pendingRes = await service.completeMatch(casual1.matchId, {}, DEVICE_A);
     expect(pendingRes.summary.krillCoinsEarned).toBe(27);
     expect(pendingRes.summary.krillCoinsDailyBonus).toBeUndefined();
-    expect(triviaStore.getMatch(casual1.matchId)?.coinsPending).toBe(true);
-    expect(wallet.getWallet(DEVICE_A).krillCoins).toBe(407); // Still busy -> unpaid
+    expect((await triviaStore.getMatch(casual1.matchId))?.coinsPending).toBe(true);
+    expect((await wallet.getWallet(DEVICE_A)).krillCoins).toBe(407); // Still busy -> unpaid
 
     // Release lock -> reading wallet drains coinsPending once!
     rmSync(lockFile, { force: true });
-    expect(wallet.getWallet(DEVICE_A).krillCoins).toBe(407 + 27);
-    expect(triviaStore.getMatch(casual1.matchId)?.coinsPending).toBeFalsy();
+    expect((await wallet.getWallet(DEVICE_A)).krillCoins).toBe(407 + 27);
+    expect((await triviaStore.getMatch(casual1.matchId))?.coinsPending).toBeFalsy();
     // Reading again or repeating completeMatch never pays a second time
-    expect(wallet.getWallet(DEVICE_A).krillCoins).toBe(434);
-    service.completeMatch(casual1.matchId, {}, DEVICE_A);
-    expect(wallet.getWallet(DEVICE_A).krillCoins).toBe(434);
+    expect((await wallet.getWallet(DEVICE_A)).krillCoins).toBe(434);
+    await service.completeMatch(casual1.matchId, {}, DEVICE_A);
+    expect((await wallet.getWallet(DEVICE_A)).krillCoins).toBe(434);
 
     // 3. Pending payment drained by repeating completeMatch
-    const casual2 = service.createMatch({ mode: "casual", clientId: DEVICE_B });
-    playAllPrompts(service, dataset, casual2.matchId, casual2.prompts, clock, DEVICE_B, "all_correct");
+    const casual2 = await service.createMatch({ mode: "casual", clientId: DEVICE_B });
+    await playAllPrompts(service, dataset, casual2.matchId, casual2.prompts, clock, DEVICE_B, "all_correct");
     writeFileSync(lockFile, JSON.stringify({ pid: 999999, createdAtMs: Date.now() }));
-    service.completeMatch(casual2.matchId, {}, DEVICE_B);
-    expect(triviaStore.getMatch(casual2.matchId)?.coinsPending).toBe(true);
+    await service.completeMatch(casual2.matchId, {}, DEVICE_B);
+    expect((await triviaStore.getMatch(casual2.matchId))?.coinsPending).toBe(true);
     rmSync(lockFile, { force: true });
-    service.completeMatch(casual2.matchId, {}, DEVICE_B);
-    expect(wallet.getWallet(DEVICE_B).krillCoins).toBe(327);
-    expect(triviaStore.getMatch(casual2.matchId)?.coinsPending).toBeFalsy();
+    await service.completeMatch(casual2.matchId, {}, DEVICE_B);
+    expect((await wallet.getWallet(DEVICE_B)).krillCoins).toBe(327);
+    expect((await triviaStore.getMatch(casual2.matchId))?.coinsPending).toBeFalsy();
 
     // 4. Pre-PB08 completed match (no coinsPending property) is NEVER paid when completeMatch is repeated
     const prePb08Match: StoredServerMatch = {
@@ -282,9 +282,9 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
         completedAtIso: new Date(BASE_TIME + 10_000).toISOString(),
       },
     };
-    triviaStore.saveMatch(prePb08Match);
-    service.completeMatch(prePb08Match.matchId, {}, DEVICE_B);
-    expect(wallet.getWallet(DEVICE_B).krillCoins).toBe(327);
+    await triviaStore.saveMatch(prePb08Match);
+    await service.completeMatch(prePb08Match.matchId, {}, DEVICE_B);
+    expect((await wallet.getWallet(DEVICE_B)).krillCoins).toBe(327);
   });
 
   it("closes the quit loophole and applies the PB08 coin rule across server, reducer, and localMatchRepository", async () => {
@@ -298,24 +298,24 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     });
 
     // Quit loophole: 1 wrong answer then quit -> 0 base coins + 0 pts = 0 coins
-    const loophole = service.createMatch({ mode: "casual", clientId: DEVICE_A, equippedSkinId: epicSkin.id });
+    const loophole = await service.createMatch({ mode: "casual", clientId: DEVICE_A, equippedSkinId: epicSkin.id });
     clock.ms += MATCH_CONFIG.previewDurationMs;
-    service.evaluateAnswer(loophole.matchId, { promptId: loophole.prompts[0]!.id, rawInput: "Wrong Guess" }, DEVICE_A);
-    const loopholeDone = service.completeMatch(loophole.matchId, { forfeit: true }, DEVICE_A);
+    await service.evaluateAnswer(loophole.matchId, { promptId: loophole.prompts[0]!.id, rawInput: "Wrong Guess" }, DEVICE_A);
+    const loopholeDone = await service.completeMatch(loophole.matchId, { forfeit: true }, DEVICE_A);
     expect(loopholeDone.summary.krillCoinsEarned).toBe(0);
     expect(loopholeDone.summary.krillCoinsDailyBonus).toBeUndefined();
 
     // All 7 prompts timed out (0 submitted answers) -> 0 coins even when not forfeited
-    const afkDaily = service.createMatch({ mode: "daily", clientId: DEVICE_A });
-    playAllPrompts(service, dataset, afkDaily.matchId, afkDaily.prompts, clock, DEVICE_A, "all_timeout");
-    const afkDone = service.completeMatch(afkDaily.matchId, {}, DEVICE_A);
+    const afkDaily = await service.createMatch({ mode: "daily", clientId: DEVICE_A });
+    await playAllPrompts(service, dataset, afkDaily.matchId, afkDaily.prompts, clock, DEVICE_A, "all_timeout");
+    const afkDone = await service.completeMatch(afkDaily.matchId, {}, DEVICE_A);
     expect(afkDone.summary.krillCoinsEarned).toBe(0);
     expect(afkDone.summary.krillCoinsDailyBonus).toBeUndefined();
 
     // All 7 played with 1 wrong answer + 6 timeouts -> gets 20 base (+ 80 daily bonus for Daily)
-    const triedDaily = service.createMatch({ mode: "daily", clientId: DEVICE_B });
-    playAllPrompts(service, dataset, triedDaily.matchId, triedDaily.prompts, clock, DEVICE_B, "one_wrong_rest_timeout");
-    const triedDone = service.completeMatch(triedDaily.matchId, {}, DEVICE_B);
+    const triedDaily = await service.createMatch({ mode: "daily", clientId: DEVICE_B });
+    await playAllPrompts(service, dataset, triedDaily.matchId, triedDaily.prompts, clock, DEVICE_B, "one_wrong_rest_timeout");
+    const triedDone = await service.completeMatch(triedDaily.matchId, {}, DEVICE_B);
     expect(triedDone.summary.krillCoinsEarned).toBe(100);
     expect(triedDone.summary.krillCoinsDailyBonus).toBe(80);
 

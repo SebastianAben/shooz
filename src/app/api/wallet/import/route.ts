@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = getServerWalletService().importLegacyWalletResponse(
+    const result = await getServerWalletService().importLegacyWalletResponse(
       deviceId,
       { krillCoins: body.krillCoins }
     );

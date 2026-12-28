@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = getServerWalletService().runDevActionResponse(
+    const result = await getServerWalletService().runDevActionResponse(
       deviceId,
       body.action as WalletDevAction
     );

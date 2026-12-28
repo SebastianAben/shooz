@@ -32,10 +32,13 @@ export async function GET(request: NextRequest) {
     const walletService = getServerWalletService();
     if (isDefaultServerWalletService(walletService)) {
       walletService.attachPendingCoinsSource(getSharedLocalTriviaStore());
-      getServerTriviaService().settlePlayedMatches(deviceId);
+      await getServerTriviaService().settlePlayedMatches(deviceId);
     }
 
-    const response = jsonNoStore(walletService.getWalletResponse(deviceId), 200);
+    const response = jsonNoStore(
+      await walletService.getWalletResponse(deviceId),
+      200
+    );
     response.cookies.set(DEVICE_ID_COOKIE, deviceId, {
       maxAge: DEVICE_COOKIE_MAX_AGE_SECONDS,
       path: "/",

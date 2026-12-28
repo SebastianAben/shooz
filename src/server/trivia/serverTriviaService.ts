@@ -59,7 +59,9 @@ import {
   normalizeFootballText,
   type AutocompleteEntity,
 } from "@/engine/match/normalize";
+import { getDb } from "@/db";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
+import { enqueueByKey } from "../wallet/asyncQueue";
 import { acquireFileLock, releaseFileLock } from "../wallet/fileLock";
 import {
   TRIVIA_SERVICE_ERROR_BRAND,
@@ -80,6 +82,7 @@ import {
   type CuratedPromptRecord,
   type LoadedTriviaDataset,
 } from "./datasetLoader";
+import { createPgTriviaStore } from "./pgTriviaStore";
 
 export {
   TRIVIA_SERVICE_ERROR_BRAND,
@@ -89,13 +92,14 @@ export {
 };
 
 const THEME_SET = new Set<string>(THEME_IDS);
-const MAX_STORED_RECENT_MATCHES = 50;
+export const MAX_STORED_RECENT_MATCHES = 50;
 const MAX_STORED_ACTIVE_MATCHES = 500;
-const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
+export const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 11;
+const SERVICE_VERSION = 12;
+const TRIVIA_STORE_VERSION = 2;
 
 export interface StoredServerMatch {
   readonly matchId: string;
@@ -137,35 +141,60 @@ export interface StoredServerMissingAnswerReport {
   readonly createdAtIso: string;
 }
 
+export type CreateMatchStoreResult =
+  | { readonly created: true }
+  | {
+      readonly created: false;
+      readonly existingDaily: NonNullable<DailyStatus["attempt"]>;
+    };
+
 export interface ServerTriviaStore {
-  getMatch(matchId: string): StoredServerMatch | null;
-  saveMatch(match: StoredServerMatch): void;
-  getDailyAttempt(clientId: string, dailyDateUtc: string): DailyStatus["attempt"];
+  getMatch(matchId: string): Promise<StoredServerMatch | null>;
+  saveMatch(match: StoredServerMatch): Promise<void>;
+  createMatch(match: StoredServerMatch): Promise<CreateMatchStoreResult>;
+  withMatch<T>(
+    matchId: string,
+    fn: (tx: ServerTriviaStore) => Promise<T>
+  ): Promise<T>;
+  getDailyAttempt(
+    clientId: string,
+    dailyDateUtc: string
+  ): Promise<DailyStatus["attempt"]>;
   listRecentPromptIds(
     clientId: string,
     mode: "casual",
     matchCount: number
-  ): readonly string[];
-  listCompletedSummaries(clientId: string, limit?: number): readonly MatchSummary[];
+  ): Promise<readonly string[]>;
+  listCompletedSummaries(
+    clientId: string,
+    limit?: number
+  ): Promise<readonly MatchSummary[]>;
   getPickCount(
     promptId: string,
     normalizedCanonical: string,
     baseline: number
-  ): number;
+  ): Promise<number>;
+  getPickCountsByPromptIds(
+    promptIds: readonly string[]
+  ): Promise<ReadonlyMap<string, ReadonlyMap<string, number>>>;
   incrementPickCount(
     promptId: string,
     normalizedCanonical: string,
     baseline: number
-  ): number;
-  saveMissingAnswerReport(report: StoredServerMissingAnswerReport): void;
-  listMissingAnswerReports(): readonly StoredServerMissingAnswerReport[];
-  listPendingCoinMatches(clientId: string): readonly PendingCoinMatch[];
-  clearMatchCoinsPending(matchId: string): void;
+  ): Promise<number>;
+  saveMissingAnswerReport(
+    report: StoredServerMissingAnswerReport
+  ): Promise<void>;
+  listMissingAnswerReports(): Promise<
+    readonly StoredServerMissingAnswerReport[]
+  >;
+  listPendingCoinMatches(clientId: string): Promise<readonly PendingCoinMatch[]>;
+  clearMatchCoinsPending(matchId: string): Promise<void>;
   /** Matches with every prompt answered whose completion request never arrived. */
-  listPlayedUnfinishedMatchIds(clientId: string): readonly string[];
+  listPlayedUnfinishedMatchIds(clientId: string): Promise<readonly string[]>;
 }
 
-interface LocalPersistedState {
+export interface LocalPersistedState {
   readonly matches: Record<string, StoredServerMatch>;
   readonly pickCounts: Record<string, number>;
   readonly reports: StoredServerMissingAnswerReport[];
@@ -194,7 +223,7 @@ function resolveDefaultPersistPath(): string | null {
   return join(process.cwd(), ".data", "local-state.json");
 }
 
-function getMatchLastActivityMs(match: StoredServerMatch): number {
+export function getMatchLastActivityMs(match: StoredServerMatch): number {
   let latest = Number.isFinite(match.promptStartedAtMs) ? match.promptStartedAtMs : 0;
   const startedMs = Date.parse(match.startedAtIso);
   if (Number.isFinite(startedMs)) latest = Math.max(latest, startedMs);
@@ -214,11 +243,11 @@ function getMatchLastActivityMs(match: StoredServerMatch): number {
 }
 
 /** A Daily is paid once per day, even if the file with the matches is lost; any other match once per match. */
-function getMatchPayKey(match: StoredServerMatch): string {
+export function getMatchPayKey(match: StoredServerMatch): string {
   return match.mode === "daily" && match.dailyDateUtc ? `daily:${match.dailyDateUtc}` : match.matchId;
 }
 
-function isMoreAdvancedMatch(
+export function isMoreAdvancedMatch(
   candidate: StoredServerMatch,
   existing: StoredServerMatch
 ): boolean {
@@ -280,6 +309,8 @@ export function createLocalServerStore(
   const reportsById = new Map<string, StoredServerMissingAnswerReport>();
   // Ids another instance may still have on disk. Bounded: an old id coming back is only pruned again.
   const prunedMatchIds = new Set<string>();
+  const matchQueues = new Map<string, Promise<void>>();
+  const dailyQueues = new Map<string, Promise<void>>();
 
   function dropMatch(matchId: string): void {
     matchesMap.delete(matchId);
@@ -487,144 +518,224 @@ export function createLocalServerStore(
     }
   }
 
-  return {
-    getMatch(matchId: string): StoredServerMatch | null {
-      syncFromDisk();
-      return matchesMap.get(matchId) ?? null;
-    },
+  function findDailyAttemptLocked(
+    clientId: string,
+    dailyDateUtc: string
+  ): DailyStatus["attempt"] {
+    const normalized = clientId.toLowerCase();
+    for (const match of matchesMap.values()) {
+      if (
+        match.mode === "daily" &&
+        match.clientId === normalized &&
+        match.dailyDateUtc === dailyDateUtc
+      ) {
+        return { matchId: match.matchId, summary: match.summary };
+      }
+    }
+    return null;
+  }
 
-    saveMatch(match: StoredServerMatch): void {
-      withLockedPersist(() => {
-        prunedMatchIds.delete(match.matchId);
-        matchesMap.set(match.matchId, match);
-        const referenceNowMs = getMatchLastActivityMs(match);
-        const referenceDateUtc = (match.completedAtIso ?? match.startedAtIso).slice(0, 10);
-        pruneOldMatchesIfNeeded(referenceNowMs, referenceDateUtc, match.matchId);
-      });
-    },
+  function buildLocalStore(lockedMatchId?: string): ServerTriviaStore {
+    const store: ServerTriviaStore = {
+      async getMatch(matchId: string): Promise<StoredServerMatch | null> {
+        syncFromDisk();
+        return matchesMap.get(matchId) ?? null;
+      },
 
-    getDailyAttempt(clientId, dailyDateUtc) {
-      syncFromDisk();
-      for (const match of matchesMap.values()) {
-        if (
-          match.mode === "daily" &&
-          match.clientId === clientId &&
-          match.dailyDateUtc === dailyDateUtc
-        ) {
-          return { matchId: match.matchId, summary: match.summary };
+      async saveMatch(match: StoredServerMatch): Promise<void> {
+        withLockedPersist(() => {
+          prunedMatchIds.delete(match.matchId);
+          matchesMap.set(match.matchId, match);
+          const referenceNowMs = getMatchLastActivityMs(match);
+          const referenceDateUtc = (match.completedAtIso ?? match.startedAtIso).slice(0, 10);
+          pruneOldMatchesIfNeeded(referenceNowMs, referenceDateUtc, match.matchId);
+        });
+      },
+
+      async createMatch(match: StoredServerMatch): Promise<CreateMatchStoreResult> {
+        if (match.mode === "daily" && match.clientId && match.dailyDateUtc) {
+          const dailyKey = `${match.clientId.toLowerCase()}::${match.dailyDateUtc}`;
+          return await enqueueByKey(dailyQueues, dailyKey, async () =>
+            withLockedPersist<CreateMatchStoreResult>(() => {
+              const existing = findDailyAttemptLocked(
+                match.clientId!,
+                match.dailyDateUtc!
+              );
+              if (existing) {
+                return { created: false, existingDaily: existing };
+              }
+              prunedMatchIds.delete(match.matchId);
+              matchesMap.set(match.matchId, match);
+              const referenceNowMs = getMatchLastActivityMs(match);
+              const referenceDateUtc = (match.completedAtIso ?? match.startedAtIso).slice(0, 10);
+              pruneOldMatchesIfNeeded(referenceNowMs, referenceDateUtc, match.matchId);
+              return { created: true };
+            })
+          );
         }
-      }
-      return null;
-    },
 
-    listRecentPromptIds(clientId, mode, matchCount) {
-      syncFromDisk();
-      return [...matchesMap.values()]
-        .filter((match) => match.clientId === clientId && match.mode === mode)
-        .reverse()
-        .slice(0, matchCount)
-        .flatMap((match) => match.promptIds);
-    },
+        await store.saveMatch(match);
+        return { created: true };
+      },
 
-    listCompletedSummaries(clientId, limit = 5): readonly MatchSummary[] {
-      syncFromDisk();
-      const safeLimit = Math.max(
-        0,
-        Math.min(MAX_STORED_RECENT_MATCHES, Math.floor(limit))
-      );
-      if (safeLimit === 0) {
-        return [];
-      }
-      const completed: MatchSummary[] = [];
-      for (const match of matchesMap.values()) {
-        if (match.clientId === clientId && match.summary && !match.leftEarly) {
-          completed.push(match.summary);
+      async withMatch<T>(
+        matchId: string,
+        fn: (tx: ServerTriviaStore) => Promise<T>
+      ): Promise<T> {
+        if (lockedMatchId === matchId) {
+          return await fn(store);
         }
-      }
-      completed.sort((a, b) =>
-        b.completedAtIso.localeCompare(a.completedAtIso)
-      );
-      return completed.slice(0, safeLimit);
-    },
+        return await enqueueByKey(matchQueues, matchId, async () =>
+          fn(buildLocalStore(matchId))
+        );
+      },
 
-    getPickCount(
-      promptId: string,
-      normalizedCanonical: string,
-      baseline: number
-    ): number {
-      syncFromDisk();
-      const key = makePickKey(promptId, normalizedCanonical);
-      const stored = pickCountsMap.get(key);
-      return stored !== undefined ? stored : Math.max(0, baseline);
-    },
+      async getDailyAttempt(clientId, dailyDateUtc) {
+        syncFromDisk();
+        return findDailyAttemptLocked(clientId, dailyDateUtc);
+      },
 
-    incrementPickCount(
-      promptId: string,
-      normalizedCanonical: string,
-      baseline: number
-    ): number {
-      return withLockedPersist(() => {
+      async listRecentPromptIds(clientId, mode, matchCount) {
+        syncFromDisk();
+        const normalized = clientId.toLowerCase();
+        return [...matchesMap.values()]
+          .filter((match) => match.clientId === normalized && match.mode === mode)
+          .reverse()
+          .slice(0, matchCount)
+          .flatMap((match) => match.promptIds);
+      },
+
+      async listCompletedSummaries(clientId, limit = 5): Promise<readonly MatchSummary[]> {
+        syncFromDisk();
+        const safeLimit = Math.max(
+          0,
+          Math.min(MAX_STORED_RECENT_MATCHES, Math.floor(limit))
+        );
+        if (safeLimit === 0) {
+          return [];
+        }
+        const normalized = clientId.toLowerCase();
+        const completed: MatchSummary[] = [];
+        for (const match of matchesMap.values()) {
+          if (match.clientId === normalized && match.summary && !match.leftEarly) {
+            completed.push(match.summary);
+          }
+        }
+        completed.sort((a, b) =>
+          b.completedAtIso.localeCompare(a.completedAtIso)
+        );
+        return completed.slice(0, safeLimit);
+      },
+
+      async getPickCount(
+        promptId: string,
+        normalizedCanonical: string,
+        baseline: number
+      ): Promise<number> {
+        syncFromDisk();
         const key = makePickKey(promptId, normalizedCanonical);
-        const current = pickCountsMap.get(key) ?? Math.max(0, baseline);
-        const next = current + 1;
-        pickCountsMap.set(key, next);
-        return next;
-      });
-    },
+        const stored = pickCountsMap.get(key);
+        return stored !== undefined ? stored : Math.max(0, baseline);
+      },
 
-    saveMissingAnswerReport(report: StoredServerMissingAnswerReport): void {
-      withLockedPersist(() => {
-        reportsById.set(report.id, report);
-      });
-    },
-
-    listMissingAnswerReports(): readonly StoredServerMissingAnswerReport[] {
-      syncFromDisk();
-      return [...reportsById.values()];
-    },
-
-    listPendingCoinMatches(clientId: string): readonly PendingCoinMatch[] {
-      syncFromDisk();
-      const normalized = clientId.toLowerCase();
-      const pending: PendingCoinMatch[] = [];
-      for (const match of matchesMap.values()) {
-        if (
-          match.clientId === normalized &&
-          match.coinsPending === true &&
-          match.summary &&
-          match.summary.krillCoinsEarned > 0
-        ) {
-          pending.push({
-            matchId: match.matchId,
-            coins: match.summary.krillCoinsEarned,
-            payKey: getMatchPayKey(match),
-          });
+      async getPickCountsByPromptIds(
+        promptIds: readonly string[]
+      ): Promise<ReadonlyMap<string, ReadonlyMap<string, number>>> {
+        syncFromDisk();
+        const wanted = new Set(promptIds);
+        const result = new Map<string, Map<string, number>>();
+        if (wanted.size === 0) {
+          return result;
         }
-      }
-      return pending;
-    },
+        for (const [key, count] of pickCountsMap.entries()) {
+          const separatorIdx = key.indexOf("::");
+          if (separatorIdx <= 0) continue;
+          const promptId = key.slice(0, separatorIdx);
+          if (!wanted.has(promptId)) continue;
+          const normalizedCanonical = key.slice(separatorIdx + 2);
+          let byCanonical = result.get(promptId);
+          if (!byCanonical) {
+            byCanonical = new Map<string, number>();
+            result.set(promptId, byCanonical);
+          }
+          byCanonical.set(normalizedCanonical, count);
+        }
+        return result;
+      },
 
-    clearMatchCoinsPending(matchId: string): void {
-      withLockedPersist(() => {
-        const match = matchesMap.get(matchId);
-        if (!match || !match.coinsPending) return;
-        matchesMap.set(matchId, { ...match, coinsPending: false });
-      });
-    },
+      async incrementPickCount(
+        promptId: string,
+        normalizedCanonical: string,
+        baseline: number
+      ): Promise<number> {
+        return withLockedPersist(() => {
+          const key = makePickKey(promptId, normalizedCanonical);
+          const current = pickCountsMap.get(key) ?? Math.max(0, baseline);
+          const next = current + 1;
+          pickCountsMap.set(key, next);
+          return next;
+        });
+      },
 
-    listPlayedUnfinishedMatchIds(clientId: string): readonly string[] {
-      syncFromDisk();
-      const normalized = clientId.toLowerCase();
-      return [...matchesMap.values()]
-        .filter(
-          (match) =>
+      async saveMissingAnswerReport(report: StoredServerMissingAnswerReport): Promise<void> {
+        withLockedPersist(() => {
+          reportsById.set(report.id, report);
+        });
+      },
+
+      async listMissingAnswerReports(): Promise<readonly StoredServerMissingAnswerReport[]> {
+        syncFromDisk();
+        return [...reportsById.values()];
+      },
+
+      async listPendingCoinMatches(clientId: string): Promise<readonly PendingCoinMatch[]> {
+        syncFromDisk();
+        const normalized = clientId.toLowerCase();
+        const pending: PendingCoinMatch[] = [];
+        for (const match of matchesMap.values()) {
+          if (
             match.clientId === normalized &&
-            !match.summary &&
-            match.results.length === match.promptIds.length
-        )
-        .map((match) => match.matchId);
-    },
-  };
+            match.coinsPending === true &&
+            match.summary &&
+            match.summary.krillCoinsEarned > 0
+          ) {
+            pending.push({
+              matchId: match.matchId,
+              coins: match.summary.krillCoinsEarned,
+              payKey: getMatchPayKey(match),
+            });
+          }
+        }
+        return pending;
+      },
+
+      async clearMatchCoinsPending(matchId: string): Promise<void> {
+        await store.withMatch(matchId, async () => {
+          withLockedPersist(() => {
+            const match = matchesMap.get(matchId);
+            if (!match || !match.coinsPending) return;
+            matchesMap.set(matchId, { ...match, coinsPending: false });
+          });
+        });
+      },
+
+      async listPlayedUnfinishedMatchIds(clientId: string): Promise<readonly string[]> {
+        syncFromDisk();
+        const normalized = clientId.toLowerCase();
+        return [...matchesMap.values()]
+          .filter(
+            (match) =>
+              match.clientId === normalized &&
+              !match.summary &&
+              match.results.length === match.promptIds.length
+          )
+          .map((match) => match.matchId);
+      },
+    };
+    return store;
+  }
+
+  return buildLocalStore();
 }
 
 /**
@@ -773,34 +884,45 @@ export interface ServerEntitiesResponse {
 export interface ServerTriviaService {
   getEntities(category?: PromptCategory): ServerEntitiesResponse;
   getDailyPack(dailyDateUtc: string): readonly TriviaPromptPublic[];
-  getDailyStatus(clientId?: string): DailyStatus;
+  getDailyStatus(clientId?: string): Promise<DailyStatus>;
   getPromptById(promptId: string): TriviaPromptPublic | null;
-  createMatch(input: CreateServerMatchInput): CreateServerMatchResponse;
-  getMatchPublicState(matchId: string, clientId?: string): MatchState | null;
-  listRecentMatches(limit?: number, clientId?: string): readonly MatchSummary[];
+  createMatch(input: CreateServerMatchInput): Promise<CreateServerMatchResponse>;
+  getMatchPublicState(matchId: string, clientId?: string): Promise<MatchState | null>;
+  listRecentMatches(limit?: number, clientId?: string): Promise<readonly MatchSummary[]>;
   advancePrompt(
     matchId: string,
     clientId?: string,
     options?: AdvancePromptOptions
-  ): AdvancePromptResponse;
-  resumeMatch(matchId: string, clientId?: string): ResumeServerMatchResponse;
+  ): Promise<AdvancePromptResponse>;
+  resumeMatch(matchId: string, clientId?: string): Promise<ResumeServerMatchResponse>;
   evaluateAnswer(
     matchId: string,
     input: EvaluateServerAnswerInput,
     clientId?: string
-  ): AnswerEvaluationResult;
-  requestHint(matchId: string, promptId: string, clientId?: string): MatchHintPayload | null;
+  ): Promise<AnswerEvaluationResult>;
+  requestHint(
+    matchId: string,
+    promptId: string,
+    clientId?: string
+  ): Promise<MatchHintPayload | null>;
   getPostMatchRareExamples(
     mode: GameMode,
     promptIds: readonly string[]
-  ): Readonly<Record<string, PostMatchRareExample>>;
-  completeMatch(matchId: string, options?: CompleteMatchOptions, clientId?: string): CompleteServerMatchResponse;
+  ): Promise<Readonly<Record<string, PostMatchRareExample>>>;
+  completeMatch(
+    matchId: string,
+    options?: CompleteMatchOptions,
+    clientId?: string
+  ): Promise<CompleteServerMatchResponse>;
   /** Completes and pays matches whose last request was lost on the way. */
-  settlePlayedMatches(clientId: string): void;
-  reportMissingAnswer(input: MissingAnswerReportInput, clientId?: string): {
+  settlePlayedMatches(clientId: string): Promise<void>;
+  reportMissingAnswer(
+    input: MissingAnswerReportInput,
+    clientId?: string
+  ): Promise<{
     readonly ok: true;
     readonly id: string;
-  };
+  }>;
 }
 
 export interface CreateServerTriviaServiceOptions {
@@ -903,13 +1025,13 @@ export function createServerTriviaService(
     );
   }
 
-  function selectPoolPrompts(
+  async function selectPoolPrompts(
     mode: Exclude<GameMode, "daily">,
     theme: ThemeId,
     packId: string | undefined,
     clientId: string | null,
     recentPromptIds: readonly string[] = []
-  ): readonly CuratedPromptRecord[] {
+  ): Promise<readonly CuratedPromptRecord[]> {
     const targetCount = Math.min(
       MATCH_CONFIG.promptsPerMatch,
       dataset.prompts.length
@@ -927,9 +1049,10 @@ export function createServerTriviaService(
           : modePool.length >= targetCount
             ? modePool
             : dataset.prompts;
-    const history = mode === "casual" && clientId
-      ? store.listRecentPromptIds(clientId, "casual", 2)
-      : [];
+    const history =
+      mode === "casual" && clientId
+        ? await store.listRecentPromptIds(clientId, "casual", 2)
+        : [];
     const clientHistory = mode === "casual"
       ? recentPromptIds.slice(0, 2 * MATCH_CONFIG.promptsPerMatch)
       : [];
@@ -971,8 +1094,11 @@ export function createServerTriviaService(
     return shuffleWithRng(chosen, rng);
   }
 
-  function requireMatch(matchId: string): StoredServerMatch {
-    const match = store.getMatch(matchId);
+  async function requireMatch(
+    targetStore: ServerTriviaStore,
+    matchId: string
+  ): Promise<StoredServerMatch> {
+    const match = await targetStore.getMatch(matchId);
     if (!match) {
       throw new TriviaServiceError(
         404,
@@ -981,6 +1107,32 @@ export function createServerTriviaService(
       );
     }
     return match;
+  }
+
+  function throwDailyConflict(
+    existing: NonNullable<DailyStatus["attempt"]>
+  ): never {
+    if (!existing.summary) {
+      throw new TriviaServiceError(
+        409,
+        "DAILY_IN_PROGRESS",
+        "You already have today's Daily in progress.",
+        {
+          matchId: existing.matchId,
+          existingMatchId: existing.matchId,
+        }
+      );
+    }
+    throw new TriviaServiceError(
+      409,
+      "DAILY_ALREADY_PLAYED",
+      "You've already played today's Daily.",
+      {
+        matchId: existing.matchId,
+        existingMatchId: existing.matchId,
+        summary: existing.summary,
+      }
+    );
   }
 
   function assertMatchAccess(match: StoredServerMatch, clientId?: string): void {
@@ -1036,10 +1188,10 @@ export function createServerTriviaService(
     return { result, nextState };
   }
 
-  function getPostMatchRareExamples(
+  async function getPostMatchRareExamples(
     mode: GameMode,
     promptIds: readonly string[]
-  ): Readonly<Record<string, PostMatchRareExample>> {
+  ): Promise<Readonly<Record<string, PostMatchRareExample>>> {
     // Anti-spoiler invariant (PO decision O5): strictly hidden in Daily Challenge.
     if (mode === "daily") {
       return {};
@@ -1047,7 +1199,7 @@ export function createServerTriviaService(
 
     // Second anti-spoiler guard: strip today's Daily prompts from rare examples until 00:00 UTC.
     const todayDailyIds = getTodayDailyPromptIds();
-    const examples: Record<string, PostMatchRareExample> = {};
+    const eligiblePrompts: CuratedPromptRecord[] = [];
     for (const promptId of promptIds) {
       if (todayDailyIds.has(promptId)) {
         continue;
@@ -1056,23 +1208,30 @@ export function createServerTriviaService(
       if (!prompt || prompt.answers.length === 0) {
         continue;
       }
+      eligiblePrompts.push(prompt);
+    }
 
+    if (eligiblePrompts.length === 0) {
+      return {};
+    }
+
+    const countsByPrompt = await store.getPickCountsByPromptIds(
+      eligiblePrompts.map((p) => p.id)
+    );
+    const examples: Record<string, PostMatchRareExample> = {};
+    for (const prompt of eligiblePrompts) {
+      const promptCounts = countsByPrompt.get(prompt.id);
       let rarest = prompt.answers[0]!;
-      let rarestPicks = store.getPickCount(
-        prompt.id,
-        rarest.normalizedCanonical,
-        rarest.pickCount
-      );
+      let rarestPicks =
+        promptCounts?.get(rarest.normalizedCanonical) ?? Math.max(0, rarest.pickCount);
 
       for (let i = 1; i < prompt.answers.length; i += 1) {
         const candidate = prompt.answers[i]!;
         const candidatePts = GOAL_TIER_BASE_POINTS[candidate.rarityTier];
         const rarestPts = GOAL_TIER_BASE_POINTS[rarest.rarityTier];
-        const candidatePicks = store.getPickCount(
-          prompt.id,
-          candidate.normalizedCanonical,
-          candidate.pickCount
-        );
+        const candidatePicks =
+          promptCounts?.get(candidate.normalizedCanonical) ??
+          Math.max(0, candidate.pickCount);
         if (
           candidatePts > rarestPts ||
           (candidatePts === rarestPts && candidatePicks < rarestPicks)
@@ -1082,7 +1241,7 @@ export function createServerTriviaService(
         }
       }
 
-      examples[promptId] = {
+      examples[prompt.id] = {
         canonicalName: rarest.canonicalName,
         tier: rarest.rarityTier,
       };
@@ -1212,12 +1371,14 @@ export function createServerTriviaService(
       return selectDailyPrompts(dailyDateUtc).map(toPublicTriviaPrompt);
     },
 
-    getDailyStatus(clientId): DailyStatus {
+    async getDailyStatus(clientId): Promise<DailyStatus> {
       const deviceId = parseOptionalClientId(clientId);
       const clock = getDailyClockInfo(now());
       return {
         ...clock,
-        attempt: deviceId ? store.getDailyAttempt(deviceId, clock.serverDailyDateUtc) : null,
+        attempt: deviceId
+          ? await store.getDailyAttempt(deviceId, clock.serverDailyDateUtc)
+          : null,
       };
     },
 
@@ -1226,7 +1387,9 @@ export function createServerTriviaService(
       return prompt ? toPublicTriviaPrompt(prompt) : null;
     },
 
-    createMatch(input: CreateServerMatchInput): CreateServerMatchResponse {
+    async createMatch(
+      input: CreateServerMatchInput
+    ): Promise<CreateServerMatchResponse> {
       if (!isGameMode(input.mode)) {
         throw new TriviaServiceError(
           400,
@@ -1273,36 +1436,16 @@ export function createServerTriviaService(
           );
         }
         // Guest device IDs prevent accidental replays. Accounts will enforce the lock by user ID.
-        const existing = store.getDailyAttempt(clientId, dailyClock.serverDailyDateUtc);
+        const existing = await store.getDailyAttempt(clientId, dailyClock.serverDailyDateUtc);
         if (existing) {
-          if (!existing.summary) {
-            throw new TriviaServiceError(
-              409,
-              "DAILY_IN_PROGRESS",
-              "You already have today's Daily in progress.",
-              {
-                matchId: existing.matchId,
-                existingMatchId: existing.matchId,
-              }
-            );
-          }
-          throw new TriviaServiceError(
-            409,
-            "DAILY_ALREADY_PLAYED",
-            "You've already played today's Daily.",
-            {
-              matchId: existing.matchId,
-              existingMatchId: existing.matchId,
-              summary: existing.summary,
-            }
-          );
+          throwDailyConflict(existing);
         }
       }
 
       const selectedPrompts =
         input.mode === "daily" && dailyDateUtc
           ? selectDailyPrompts(dailyDateUtc)
-          : selectPoolPrompts(
+          : await selectPoolPrompts(
               input.mode as Exclude<GameMode, "daily">,
               theme,
               input.packId,
@@ -1324,7 +1467,7 @@ export function createServerTriviaService(
           equippedSkinId = GACHA_ECONOMY.starterSkinId;
         } else {
           try {
-            const deviceWallet = wallet.getWallet(clientId);
+            const deviceWallet = await wallet.getWallet(clientId);
             equippedSkinId =
               equippedSkinId &&
               deviceWallet.ownedSkinIds.includes(equippedSkinId)
@@ -1374,84 +1517,106 @@ export function createServerTriviaService(
         summary: null,
       };
 
-      store.saveMatch(stored);
+      const createOutcome = await store.createMatch(stored);
+      if (!createOutcome.created) {
+        throwDailyConflict(createOutcome.existingDaily);
+      }
 
       return toStartPayload(stored, nowMs);
     },
 
-    getMatchPublicState(matchId, clientId): MatchState | null {
-      const match = store.getMatch(matchId);
+    async getMatchPublicState(matchId, clientId): Promise<MatchState | null> {
+      const match = await store.getMatch(matchId);
       if (!match) return null;
       assertMatchAccess(match, clientId);
       return toPublicMatchState(match);
     },
 
-    listRecentMatches(limit = 5, clientId): readonly MatchSummary[] {
+    async listRecentMatches(limit = 5, clientId): Promise<readonly MatchSummary[]> {
       const deviceId = clientId?.trim() ? parseOptionalClientId(clientId) : null;
-      return deviceId ? store.listCompletedSummaries(deviceId, limit) : [];
+      return deviceId ? await store.listCompletedSummaries(deviceId, limit) : [];
     },
 
-    advancePrompt(matchId, clientId, options = {}): AdvancePromptResponse {
-      let match = requireMatch(matchId);
-      assertMatchAccess(match, clientId);
+    async advancePrompt(
+      matchId,
+      clientId,
+      options = {}
+    ): Promise<AdvancePromptResponse> {
+      const outcome = await store.withMatch<
+        | { readonly kind: "ok"; readonly response: AdvancePromptResponse }
+        | { readonly kind: "no_more_prompts" }
+      >(matchId, async (tx) => {
+        let match = await requireMatch(tx, matchId);
+        assertMatchAccess(match, clientId);
 
-      if (match.completedAtIso) {
-        throw new TriviaServiceError(
-          409,
-          "MATCH_COMPLETED",
-          "Cannot advance a match that is already completed."
-        );
-      }
-
-      const nowMs = now();
-      const toTimingResponse = (m: StoredServerMatch): AdvancePromptResponse => ({
-        matchId: m.matchId,
-        currentPromptIndex: m.currentPromptIndex,
-        serverNowIso: new Date(nowMs).toISOString(),
-        previewEndsAtIso: new Date(m.previewEndsAtMs).toISOString(),
-        answerDeadlineIso: new Date(m.answerDeadlineMs).toISOString(),
-        answerDurationMs: m.answerDurationMs,
-      });
-
-      // Idempotent advance retry: client sends the prompt index it is advancing from.
-      if (options.fromPromptIndex !== undefined) {
-        if (options.fromPromptIndex === match.currentPromptIndex - 1) {
-          return toTimingResponse(match);
-        }
-        if (options.fromPromptIndex !== match.currentPromptIndex) {
-          throw new TriviaServiceError(
-            400,
-            "PROMPT_MISMATCH",
-            "fromPromptIndex does not match the active prompt."
-          );
-        }
-      }
-
-      if (match.results.length <= match.currentPromptIndex) {
-        // Legacy/no-body idempotent retry while still in the newly-advanced prompt's preview window.
-        if (
-          options.fromPromptIndex === undefined &&
-          match.currentPromptIndex > 0 &&
-          nowMs < match.previewEndsAtMs
-        ) {
-          return toTimingResponse(match);
-        }
-
-        // Auto-record an expired timeout miss if the server deadline + tolerance has elapsed.
-        match = recordExpiredPrompt(match, nowMs);
-        if (match.results.length <= match.currentPromptIndex) {
+        if (match.completedAtIso) {
           throw new TriviaServiceError(
             409,
-            "PROMPT_NOT_ANSWERED",
-            "Current prompt must be evaluated before advancing."
+            "MATCH_COMPLETED",
+            "Cannot advance a match that is already completed."
           );
         }
-      }
 
-      const nextIndex = match.currentPromptIndex + 1;
-      if (nextIndex >= match.promptIds.length) {
-        // Persist any auto-recorded final prompt timeout before signaling completion.
-        store.saveMatch(match);
+        const nowMs = now();
+        const toTimingResponse = (m: StoredServerMatch): AdvancePromptResponse => ({
+          matchId: m.matchId,
+          currentPromptIndex: m.currentPromptIndex,
+          serverNowIso: new Date(nowMs).toISOString(),
+          previewEndsAtIso: new Date(m.previewEndsAtMs).toISOString(),
+          answerDeadlineIso: new Date(m.answerDeadlineMs).toISOString(),
+          answerDurationMs: m.answerDurationMs,
+        });
+
+        // Idempotent advance retry: client sends the prompt index it is advancing from.
+        if (options.fromPromptIndex !== undefined) {
+          if (options.fromPromptIndex === match.currentPromptIndex - 1) {
+            return { kind: "ok", response: toTimingResponse(match) };
+          }
+          if (options.fromPromptIndex !== match.currentPromptIndex) {
+            throw new TriviaServiceError(
+              400,
+              "PROMPT_MISMATCH",
+              "fromPromptIndex does not match the active prompt."
+            );
+          }
+        }
+
+        if (match.results.length <= match.currentPromptIndex) {
+          // Legacy/no-body idempotent retry while still in the newly-advanced prompt's preview window.
+          if (
+            options.fromPromptIndex === undefined &&
+            match.currentPromptIndex > 0 &&
+            nowMs < match.previewEndsAtMs
+          ) {
+            return { kind: "ok", response: toTimingResponse(match) };
+          }
+
+          // Auto-record an expired timeout miss if the server deadline + tolerance has elapsed.
+          match = recordExpiredPrompt(match, nowMs);
+          if (match.results.length <= match.currentPromptIndex) {
+            throw new TriviaServiceError(
+              409,
+              "PROMPT_NOT_ANSWERED",
+              "Current prompt must be evaluated before advancing."
+            );
+          }
+        }
+
+        const nextIndex = match.currentPromptIndex + 1;
+        if (nextIndex >= match.promptIds.length) {
+          // Persist any auto-recorded final prompt timeout and return so the transaction commits
+          // before throwing NO_MORE_PROMPTS outside the transaction.
+          await tx.saveMatch(match);
+          return { kind: "no_more_prompts" };
+        }
+
+        const updated = toNextPrompt(match, nowMs);
+        await tx.saveMatch(updated);
+
+        return { kind: "ok", response: toTimingResponse(updated) };
+      });
+
+      if (outcome.kind === "no_more_prompts") {
         throw new TriviaServiceError(
           409,
           "NO_MORE_PROMPTS",
@@ -1459,496 +1624,550 @@ export function createServerTriviaService(
         );
       }
 
-      const updated = toNextPrompt(match, nowMs);
-      store.saveMatch(updated);
-
-      return toTimingResponse(updated);
+      return outcome.response;
     },
 
-    resumeMatch(matchId, clientId): ResumeServerMatchResponse {
-      const stored = requireMatch(matchId);
-      assertMatchAccess(stored, clientId);
+    async resumeMatch(matchId, clientId): Promise<ResumeServerMatchResponse> {
+      return await store.withMatch(matchId, async (tx) => {
+        const stored = await requireMatch(tx, matchId);
+        assertMatchAccess(stored, clientId);
 
-      if (stored.completedAtIso) {
-        throw new TriviaServiceError(
-          409,
-          "MATCH_COMPLETED",
-          "Cannot resume a match that is already completed."
-        );
-      }
-      if (stored.mode !== "daily") {
-        throw new TriviaServiceError(
-          409,
-          "RESUME_NOT_SUPPORTED",
-          "Only the Daily Challenge can be resumed."
-        );
-      }
+        if (stored.completedAtIso) {
+          throw new TriviaServiceError(
+            409,
+            "MATCH_COMPLETED",
+            "Cannot resume a match that is already completed."
+          );
+        }
+        if (stored.mode !== "daily") {
+          throw new TriviaServiceError(
+            409,
+            "RESUME_NOT_SUPPORTED",
+            "Only the Daily Challenge can be resumed."
+          );
+        }
 
-      // The clock kept running while the player was away.
-      const nowMs = now();
-      let match = recordExpiredPrompt(stored, nowMs);
-      if (
-        match.results.length > match.currentPromptIndex &&
-        match.currentPromptIndex + 1 < match.promptIds.length
-      ) {
-        match = toNextPrompt(match, nowMs);
-      }
-      if (match !== stored) {
-        store.saveMatch(match);
-      }
+        // The clock kept running while the player was away.
+        const nowMs = now();
+        let match = recordExpiredPrompt(stored, nowMs);
+        if (
+          match.results.length > match.currentPromptIndex &&
+          match.currentPromptIndex + 1 < match.promptIds.length
+        ) {
+          match = toNextPrompt(match, nowMs);
+        }
+        if (match !== stored) {
+          await tx.saveMatch(match);
+        }
 
-      return { ...toStartPayload(match, nowMs), results: match.results };
+        return { ...toStartPayload(match, nowMs), results: match.results };
+      });
     },
 
-    evaluateAnswer(
+    async evaluateAnswer(
       matchId: string,
       input: EvaluateServerAnswerInput,
       clientId?: string
-    ): AnswerEvaluationResult {
-      const match = requireMatch(matchId);
-      assertMatchAccess(match, clientId);
+    ): Promise<AnswerEvaluationResult> {
+      return await store.withMatch(matchId, async (tx) => {
+        const match = await requireMatch(tx, matchId);
+        assertMatchAccess(match, clientId);
 
-      if (match.completedAtIso) {
-        throw new TriviaServiceError(
-          409,
-          "MATCH_COMPLETED",
-          "Cannot evaluate an answer for a completed match."
-        );
-      }
-
-      const normalizedInput = normalizeFootballText(input.rawInput);
-      const clientTimedOut = Boolean(input.timedOut);
-
-      // Idempotent retry: return the stored result when retrying the same evaluated prompt submission/timeout.
-      const existingResult = match.results.find((r) => r.promptId === input.promptId);
-      if (existingResult) {
-        if (
-          existingResult.normalizedInput === normalizedInput ||
-          (existingResult.timedOut && clientTimedOut)
-        ) {
-          return existingResult;
+        if (match.completedAtIso) {
+          throw new TriviaServiceError(
+            409,
+            "MATCH_COMPLETED",
+            "Cannot evaluate an answer for a completed match."
+          );
         }
-        throw new TriviaServiceError(
-          409,
-          "PROMPT_ALREADY_ANSWERED",
-          "The current prompt has already been evaluated."
-        );
-      }
 
-      if (match.results.length > match.currentPromptIndex) {
-        throw new TriviaServiceError(
-          409,
-          "PROMPT_ALREADY_ANSWERED",
-          "The current prompt has already been evaluated."
-        );
-      }
+        const normalizedInput = normalizeFootballText(input.rawInput);
+        const clientTimedOut = Boolean(input.timedOut);
 
-      const expectedPromptId = match.promptIds[match.currentPromptIndex];
-      if (!expectedPromptId || input.promptId !== expectedPromptId) {
-        throw new TriviaServiceError(
-          400,
-          "PROMPT_MISMATCH",
-          "Submitted promptId does not match the active prompt."
-        );
-      }
+        // Idempotent retry: return the stored result when retrying the same evaluated prompt submission/timeout.
+        const existingResult = match.results.find((r) => r.promptId === input.promptId);
+        if (existingResult) {
+          if (
+            existingResult.normalizedInput === normalizedInput ||
+            (existingResult.timedOut && clientTimedOut)
+          ) {
+            return existingResult;
+          }
+          throw new TriviaServiceError(
+            409,
+            "PROMPT_ALREADY_ANSWERED",
+            "The current prompt has already been evaluated."
+          );
+        }
 
-      const prompt = promptById.get(expectedPromptId);
-      if (!prompt) {
-        throw new TriviaServiceError(
-          404,
-          "PROMPT_NOT_FOUND",
-          `Prompt "${expectedPromptId}" was not found.`
-        );
-      }
+        if (match.results.length > match.currentPromptIndex) {
+          throw new TriviaServiceError(
+            409,
+            "PROMPT_ALREADY_ANSWERED",
+            "The current prompt has already been evaluated."
+          );
+        }
 
-      const nowMs = now();
-      if (nowMs < match.previewEndsAtMs - PREVIEW_CLOCK_TOLERANCE_MS) {
-        throw new TriviaServiceError(409, "PREVIEW_ACTIVE", "Prompt preview is still active.");
-      }
-      const evaluatedAtIso = new Date(nowMs).toISOString();
+        const expectedPromptId = match.promptIds[match.currentPromptIndex];
+        if (!expectedPromptId || input.promptId !== expectedPromptId) {
+          throw new TriviaServiceError(
+            400,
+            "PROMPT_MISMATCH",
+            "Submitted promptId does not match the active prompt."
+          );
+        }
 
-      // Authoritative server deadline check (PRD §8: +1500ms latency tolerance).
-      const serverExpired =
-        nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs;
-      const playerSubmitted = !clientTimedOut && normalizedInput.length > 0;
-      const nextPlayerSubmittedAnswer =
-        Boolean(match.playerSubmittedAnswer) || playerSubmitted;
+        const prompt = promptById.get(expectedPromptId);
+        if (!prompt) {
+          throw new TriviaServiceError(
+            404,
+            "PROMPT_NOT_FOUND",
+            `Prompt "${expectedPromptId}" was not found.`
+          );
+        }
 
-      if (serverExpired || clientTimedOut || normalizedInput.length === 0) {
-        const { result, nextState } = buildMiss(
-          prompt.id,
-          match.currentPromptIndex,
-          match.animationSelector,
-          evaluatedAtIso,
-          normalizedInput,
-          true,
-          clientTimedOut || serverExpired ? input.animationId : undefined
-        );
+        const nowMs = now();
+        if (nowMs < match.previewEndsAtMs - PREVIEW_CLOCK_TOLERANCE_MS) {
+          throw new TriviaServiceError(409, "PREVIEW_ACTIVE", "Prompt preview is still active.");
+        }
+        const evaluatedAtIso = new Date(nowMs).toISOString();
 
-        store.saveMatch({
-          ...match,
-          playerSubmittedAnswer: nextPlayerSubmittedAnswer,
-          animationSelector: nextState,
-          results: [...match.results, result],
+        // Authoritative server deadline check (PRD §8: +1500ms latency tolerance).
+        const serverExpired =
+          nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs;
+        const playerSubmitted = !clientTimedOut && normalizedInput.length > 0;
+        const nextPlayerSubmittedAnswer =
+          Boolean(match.playerSubmittedAnswer) || playerSubmitted;
+
+        if (serverExpired || clientTimedOut || normalizedInput.length === 0) {
+          const { result, nextState } = buildMiss(
+            prompt.id,
+            match.currentPromptIndex,
+            match.animationSelector,
+            evaluatedAtIso,
+            normalizedInput,
+            true,
+            clientTimedOut || serverExpired ? input.animationId : undefined
+          );
+
+          await tx.saveMatch({
+            ...match,
+            playerSubmittedAnswer: nextPlayerSubmittedAnswer,
+            animationSelector: nextState,
+            results: [...match.results, result],
+          });
+
+          return result;
+        }
+
+        const matched = prompt.answers.find((answer) => {
+          if (answer.normalizedCanonical === normalizedInput) {
+            return true;
+          }
+          return answer.aliases.some(
+            (alias) => normalizeFootballText(alias) === normalizedInput
+          );
         });
 
-        return result;
-      }
+        if (!matched) {
+          const { result, nextState } = buildMiss(
+            prompt.id,
+            match.currentPromptIndex,
+            match.animationSelector,
+            evaluatedAtIso,
+            normalizedInput,
+            false
+          );
 
-      const matched = prompt.answers.find((answer) => {
-        if (answer.normalizedCanonical === normalizedInput) {
-          return true;
+          await tx.saveMatch({
+            ...match,
+            playerSubmittedAnswer: true,
+            animationSelector: nextState,
+            results: [...match.results, result],
+          });
+
+          return result;
         }
-        return answer.aliases.some(
-          (alias) => normalizeFootballText(alias) === normalizedInput
-        );
-      });
 
-      if (!matched) {
-        const { result, nextState } = buildMiss(
+        // Increment server-side community pick count and batch-read counts for this prompt.
+        const updatedPickCount = await tx.incrementPickCount(
           prompt.id,
-          match.currentPromptIndex,
-          match.animationSelector,
-          evaluatedAtIso,
-          normalizedInput,
-          false
+          matched.normalizedCanonical,
+          matched.pickCount
+        );
+        const countsByPrompt = await tx.getPickCountsByPromptIds([prompt.id]);
+        const promptCounts = countsByPrompt.get(prompt.id);
+        const totalPicks = prompt.answers.reduce(
+          (sum, ans) =>
+            sum +
+            (ans.normalizedCanonical === matched.normalizedCanonical
+              ? updatedPickCount
+              : (promptCounts?.get(ans.normalizedCanonical) ??
+                Math.max(0, ans.pickCount))),
+          0
+        );
+        const communityPickPercentage = computeCommunityPickPercentage(
+          updatedPickCount,
+          totalPicks
         );
 
-        store.saveMatch({
+        const equippedSkin = resolveSkin(match.equippedSkinId);
+
+        // Strict Casual-only UR rarity upgrade (auto on first non-half_field goal; disabled in Daily & Ranked).
+        const upgrade = applyRarityUpgradeIfAvailable(
+          match.mode,
+          matched.rarityTier,
+          equippedSkin,
+          match.rarityUpgradeUsed
+        );
+        const effectiveOutcome = upgrade.outcome;
+
+        // Strict Casual-only score bonus (0 in Daily & Ranked).
+        const score = calculateScoreBreakdown(
+          match.mode,
+          GOAL_OUTCOME_BASE_POINTS[matched.rarityTier],
+          equippedSkin,
+          GOAL_OUTCOME_BASE_POINTS[effectiveOutcome]
+        );
+
+        const { animation, nextState: nextAnimationSelector } =
+          selectNextGoalAnimation(match.animationSelector, effectiveOutcome, rng);
+
+        const result: AnswerEvaluationResult = {
+          promptId: prompt.id,
+          promptIndex: match.currentPromptIndex,
+          isCorrect: true,
+          normalizedInput,
+          matchedCanonicalName: matched.canonicalName,
+          outcome: effectiveOutcome,
+          basePoints: score.basePoints,
+          skinBonusPoints: score.skinBonusPoints,
+          totalPoints: score.totalPoints,
+          communityPickPercentage,
+          animationId: animation.id,
+          upgradedFromTier:
+            isSkinBonusActive(match.mode) && upgrade.upgraded
+              ? upgrade.upgradedFromTier
+              : undefined,
+          timedOut: false,
+          evaluatedAtIso,
+        };
+
+        const nextBaseScore = match.baseScore + score.basePoints;
+        const nextSkinBonusScore = match.skinBonusScore + score.skinBonusPoints;
+
+        await tx.saveMatch({
           ...match,
+          rarityUpgradeUsed: match.rarityUpgradeUsed || upgrade.consumedUpgrade,
           playerSubmittedAnswer: true,
-          animationSelector: nextState,
+          animationSelector: nextAnimationSelector,
           results: [...match.results, result],
+          baseScore: nextBaseScore,
+          skinBonusScore: nextSkinBonusScore,
+          totalScore: nextBaseScore + nextSkinBonusScore,
         });
 
         return result;
-      }
-
-      // Increment server-side community pick count and compute live pick percentage.
-      const updatedPickCount = store.incrementPickCount(
-        prompt.id,
-        matched.normalizedCanonical,
-        matched.pickCount
-      );
-      const totalPicks = prompt.answers.reduce(
-        (sum, ans) =>
-          sum +
-          store.getPickCount(prompt.id, ans.normalizedCanonical, ans.pickCount),
-        0
-      );
-      const communityPickPercentage = computeCommunityPickPercentage(
-        updatedPickCount,
-        totalPicks
-      );
-
-      const equippedSkin = resolveSkin(match.equippedSkinId);
-
-      // Strict Casual-only UR rarity upgrade (auto on first non-half_field goal; disabled in Daily & Ranked).
-      const upgrade = applyRarityUpgradeIfAvailable(
-        match.mode,
-        matched.rarityTier,
-        equippedSkin,
-        match.rarityUpgradeUsed
-      );
-      const effectiveOutcome = upgrade.outcome;
-
-      // Strict Casual-only score bonus (0 in Daily & Ranked).
-      const score = calculateScoreBreakdown(
-        match.mode,
-        GOAL_OUTCOME_BASE_POINTS[matched.rarityTier],
-        equippedSkin,
-        GOAL_OUTCOME_BASE_POINTS[effectiveOutcome]
-      );
-
-      const { animation, nextState: nextAnimationSelector } =
-        selectNextGoalAnimation(match.animationSelector, effectiveOutcome, rng);
-
-      const result: AnswerEvaluationResult = {
-        promptId: prompt.id,
-        promptIndex: match.currentPromptIndex,
-        isCorrect: true,
-        normalizedInput,
-        matchedCanonicalName: matched.canonicalName,
-        outcome: effectiveOutcome,
-        basePoints: score.basePoints,
-        skinBonusPoints: score.skinBonusPoints,
-        totalPoints: score.totalPoints,
-        communityPickPercentage,
-        animationId: animation.id,
-        upgradedFromTier:
-          isSkinBonusActive(match.mode) && upgrade.upgraded
-            ? upgrade.upgradedFromTier
-            : undefined,
-        timedOut: false,
-        evaluatedAtIso,
-      };
-
-      const nextBaseScore = match.baseScore + score.basePoints;
-      const nextSkinBonusScore = match.skinBonusScore + score.skinBonusPoints;
-
-      store.saveMatch({
-        ...match,
-        rarityUpgradeUsed: match.rarityUpgradeUsed || upgrade.consumedUpgrade,
-        playerSubmittedAnswer: true,
-        animationSelector: nextAnimationSelector,
-        results: [...match.results, result],
-        baseScore: nextBaseScore,
-        skinBonusScore: nextSkinBonusScore,
-        totalScore: nextBaseScore + nextSkinBonusScore,
       });
-
-      return result;
     },
 
-    requestHint(matchId, promptId, clientId): MatchHintPayload | null {
-      const match = requireMatch(matchId);
-      assertMatchAccess(match, clientId);
+    async requestHint(matchId, promptId, clientId): Promise<MatchHintPayload | null> {
+      return await store.withMatch(matchId, async (tx) => {
+        const match = await requireMatch(tx, matchId);
+        assertMatchAccess(match, clientId);
 
-      if (match.completedAtIso) {
-        throw new TriviaServiceError(
-          409,
-          "MATCH_COMPLETED",
-          "Cannot request a hint for a completed match."
-        );
-      }
+        if (match.completedAtIso) {
+          throw new TriviaServiceError(
+            409,
+            "MATCH_COMPLETED",
+            "Cannot request a hint for a completed match."
+          );
+        }
 
-      const activePromptId = match.promptIds[match.currentPromptIndex];
-      if (!activePromptId || promptId !== activePromptId) {
-        throw new TriviaServiceError(
-          400,
-          "PROMPT_MISMATCH",
-          "Hint requested for a prompt that is not currently active."
-        );
-      }
+        const activePromptId = match.promptIds[match.currentPromptIndex];
+        if (!activePromptId || promptId !== activePromptId) {
+          throw new TriviaServiceError(
+            400,
+            "PROMPT_MISMATCH",
+            "Hint requested for a prompt that is not currently active."
+          );
+        }
 
-      // Integrity invariant: hints are strictly Casual-only (0 gameplay bonus in Daily & Ranked).
-      if (!isSkinBonusActive(match.mode)) {
-        return null;
-      }
+        // Integrity invariant: hints are strictly Casual-only (0 gameplay bonus in Daily & Ranked).
+        if (!isSkinBonusActive(match.mode)) {
+          return null;
+        }
 
-      // Hints are only allowed on an unresolved prompt during the authoritative answering window.
-      if (match.results.length > match.currentPromptIndex) {
-        throw new TriviaServiceError(
-          409,
-          "PROMPT_ALREADY_ANSWERED",
-          "Cannot request a hint after the prompt has been answered."
-        );
-      }
+        // Hints are only allowed on an unresolved prompt during the authoritative answering window.
+        if (match.results.length > match.currentPromptIndex) {
+          throw new TriviaServiceError(
+            409,
+            "PROMPT_ALREADY_ANSWERED",
+            "Cannot request a hint after the prompt has been answered."
+          );
+        }
 
-      const nowMs = now();
-      if (nowMs < match.previewEndsAtMs - PREVIEW_CLOCK_TOLERANCE_MS) {
-        throw new TriviaServiceError(
-          409,
-          "PREVIEW_ACTIVE",
-          "Prompt preview is still active."
-        );
-      }
-      if (nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs) {
-        throw new TriviaServiceError(
-          409,
-          "ANSWER_WINDOW_EXPIRED",
-          "The answering window for this prompt has expired."
-        );
-      }
+        const nowMs = now();
+        if (nowMs < match.previewEndsAtMs - PREVIEW_CLOCK_TOLERANCE_MS) {
+          throw new TriviaServiceError(
+            409,
+            "PREVIEW_ACTIVE",
+            "Prompt preview is still active."
+          );
+        }
+        if (nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs) {
+          throw new TriviaServiceError(
+            409,
+            "ANSWER_WINDOW_EXPIRED",
+            "The answering window for this prompt has expired."
+          );
+        }
 
-      // The answer to the first request may have been lost: the same question gets the same hint.
-      if (match.spentHint?.promptId === promptId) {
-        return { text: match.spentHint.text };
-      }
-      const equippedSkin = resolveSkin(match.equippedSkinId);
-      if (!hasAvailableMatchHint(match.mode, equippedSkin, match.hintUsed)) {
-        return null;
-      }
+        // The answer to the first request may have been lost: the same question gets the same hint.
+        if (match.spentHint?.promptId === promptId) {
+          return { text: match.spentHint.text };
+        }
+        const equippedSkin = resolveSkin(match.equippedSkinId);
+        if (!hasAvailableMatchHint(match.mode, equippedSkin, match.hintUsed)) {
+          return null;
+        }
 
-      // Second anti-spoiler guard: never give a hint for a prompt in today's Daily pack.
-      if (getTodayDailyPromptIds(nowMs).has(promptId)) {
-        return null;
-      }
+        // Second anti-spoiler guard: never give a hint for a prompt in today's Daily pack.
+        if (getTodayDailyPromptIds(nowMs).has(promptId)) {
+          return null;
+        }
 
-      const prompt = promptById.get(promptId);
-      if (!prompt || !prompt.hintMetadataAvailable || prompt.answers.length === 0) {
-        return null;
-      }
+        const prompt = promptById.get(promptId);
+        if (!prompt || !prompt.hintMetadataAvailable || prompt.answers.length === 0) {
+          return null;
+        }
 
-      const text = buildMatchHint({
-        ...prompt,
-        answers: prompt.answers.map((answer) => ({
-          ...answer,
-          pickCount: store.getPickCount(prompt.id, answer.normalizedCanonical, answer.pickCount),
-        })),
+        const countsByPrompt = await tx.getPickCountsByPromptIds([prompt.id]);
+        const promptCounts = countsByPrompt.get(prompt.id);
+        const text = buildMatchHint({
+          ...prompt,
+          answers: prompt.answers.map((answer) => ({
+            ...answer,
+            pickCount:
+              promptCounts?.get(answer.normalizedCanonical) ??
+              Math.max(0, answer.pickCount),
+          })),
+        });
+        if (!text) {
+          return null;
+        }
+
+        await tx.saveMatch({
+          ...match,
+          hintUsed: true,
+          spentHint: { promptId, text },
+        });
+
+        return { text };
       });
-      if (!text) {
-        return null;
-      }
-
-      store.saveMatch({
-        ...match,
-        hintUsed: true,
-        spentHint: { promptId, text },
-      });
-
-      return { text };
     },
 
     getPostMatchRareExamples,
 
-    completeMatch(matchId, options = {}, clientId): CompleteServerMatchResponse {
-      let match = requireMatch(matchId);
-      assertMatchAccess(match, clientId);
-      // Nothing is left to give up once every prompt is answered: that is a finished match.
-      const forfeit = options.forfeit === true && match.results.length < match.promptIds.length;
-      const nowMs = now();
+    async completeMatch(
+      matchId,
+      options = {},
+      clientId
+    ): Promise<CompleteServerMatchResponse> {
+      // Commit the match (with coinsPending when owed) before calling the wallet so we
+      // never hold two pool connections at once.
+      const completed = await store.withMatch(matchId, async (tx) => {
+        let match = await requireMatch(tx, matchId);
+        assertMatchAccess(match, clientId);
+        // Nothing is left to give up once every prompt is answered: that is a finished match.
+        const forfeit =
+          options.forfeit === true && match.results.length < match.promptIds.length;
+        const nowMs = now();
 
-      // Auto-record the final prompt's timeout miss if its authoritative deadline + tolerance elapsed.
-      if (
-        !match.summary &&
-        !forfeit &&
-        match.results.length === match.promptIds.length - 1 &&
-        match.currentPromptIndex === match.promptIds.length - 1 &&
-        nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs
-      ) {
-        const finalPromptId = match.promptIds[match.currentPromptIndex];
-        if (finalPromptId) {
-          const { result, nextState } = buildMiss(
-            finalPromptId,
-            match.currentPromptIndex,
-            match.animationSelector,
-            new Date(nowMs).toISOString(),
-            "",
-            true
-          );
-          match = {
-            ...match,
-            animationSelector: nextState,
-            results: [...match.results, result],
-          };
-        }
-      }
-
-      if (!match.summary && !forfeit && match.results.length !== match.promptIds.length) {
-        throw new TriviaServiceError(
-          409, "MATCH_INCOMPLETE", "Complete all 7 prompts before finishing the match."
-        );
-      }
-      const rareExamples = getPostMatchRareExamples(match.mode, match.promptIds);
-
-      if (match.summary) {
+        // Auto-record the final prompt's timeout miss if its authoritative deadline + tolerance elapsed.
         if (
-          match.coinsPending === true &&
-          wallet &&
-          match.clientId &&
-          match.summary.krillCoinsEarned > 0
+          !match.summary &&
+          !forfeit &&
+          match.results.length === match.promptIds.length - 1 &&
+          match.currentPromptIndex === match.promptIds.length - 1 &&
+          nowMs > match.answerDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs
         ) {
-          try {
-            wallet.creditMatchCoins(
-              match.clientId,
-              getMatchPayKey(match),
-              match.summary.krillCoinsEarned
+          const finalPromptId = match.promptIds[match.currentPromptIndex];
+          if (finalPromptId) {
+            const { result, nextState } = buildMiss(
+              finalPromptId,
+              match.currentPromptIndex,
+              match.animationSelector,
+              new Date(nowMs).toISOString(),
+              "",
+              true
             );
-            store.clearMatchCoinsPending(match.matchId);
-          } catch {
-            // Leave coinsPending set so a later retry or wallet read settles it.
+            match = {
+              ...match,
+              animationSelector: nextState,
+              results: [...match.results, result],
+            };
           }
         }
-        return {
-          summary: match.summary,
-          rareExamples,
-        };
-      }
 
-      // Rule: a Daily where the player never submitted an answer (0 results or only timeouts) then quits = forfeit (0 coins, no streak).
-      const hasSubmittedAnswer =
-        match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
-      const forfeitedWithoutAnswers =
-        forfeit && !hasSubmittedAnswer;
-      const completedAllPrompts =
-        !forfeit && match.results.length === match.promptIds.length;
-      const coinReward = forfeitedWithoutAnswers
-        ? { baseCoins: 0, dailyBonusCoins: 0, skinBonusCoins: 0, totalCoins: 0, bonusPercent: 0 }
-        : calculateKrillCoinsReward(
-            match.mode,
-            match.baseScore,
-            resolveSkin(match.equippedSkinId),
-            { completedAllPrompts, hasSubmittedAnswer }
+        if (
+          !match.summary &&
+          !forfeit &&
+          match.results.length !== match.promptIds.length
+        ) {
+          throw new TriviaServiceError(
+            409,
+            "MATCH_INCOMPLETE",
+            "Complete all 7 prompts before finishing the match."
           );
-      const krillCoinsEarned = coinReward.totalCoins;
-      const krillCoinsDailyBonus =
-        coinReward.dailyBonusCoins > 0 ? coinReward.dailyBonusCoins : undefined;
-      const krillCoinsSkinBonus = coinReward.skinBonusCoins || undefined;
-      const completedAtIso = new Date(nowMs).toISOString();
-      const results = [...match.results];
-      let animationSelector = match.animationSelector;
-      if (forfeit) {
-        for (const promptId of match.promptIds.slice(results.length)) {
-          const { result, nextState } = buildMiss(
-            promptId, results.length, animationSelector, completedAtIso
-          );
-          results.push(result);
-          animationSelector = nextState;
         }
-      }
 
-      const summary: MatchSummary = {
-        matchId: match.matchId,
-        mode: match.mode,
-        totalPrompts: match.promptIds.length,
-        correctCount: results.filter((r) => r.isCorrect).length,
-        baseScore: match.baseScore,
-        skinBonusScore: match.skinBonusScore,
-        totalScore: match.totalScore,
-        maxBaseScore:
-          match.promptIds.length * MATCH_CONFIG.maxBasePointsPerPrompt,
-        skinBonusActive: match.skinBonusActive,
-        equippedSkinId: match.equippedSkinId,
-        krillCoinsEarned,
-        ...(krillCoinsDailyBonus !== undefined ? { krillCoinsDailyBonus } : {}),
-        ...(krillCoinsSkinBonus !== undefined ? { krillCoinsSkinBonus } : {}),
-        ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
-        gachaTicketsEarned: 0,
-        results,
-        dailyDateUtc: match.dailyDateUtc,
-        completedAtIso,
-      };
+        if (match.summary) {
+          return {
+            summary: match.summary,
+            mode: match.mode,
+            promptIds: match.promptIds,
+            clientId: match.clientId,
+            payKey: getMatchPayKey(match),
+            coins: match.summary.krillCoinsEarned,
+            shouldPay: Boolean(
+              match.coinsPending === true &&
+                wallet &&
+                match.clientId &&
+                match.summary.krillCoinsEarned > 0
+            ),
+          };
+        }
 
-      // Save first with the coins still owed: if anything stops here, the next wallet read pays them.
-      const owesCoins = Boolean(wallet && match.clientId && krillCoinsEarned > 0);
-      store.saveMatch({
-        ...match,
-        results,
-        animationSelector,
-        completedAtIso,
-        summary,
-        ...(forfeit && match.mode !== "daily" ? { leftEarly: true } : {}),
-        ...(owesCoins ? { coinsPending: true } : {}),
+        // Rule: a Daily where the player never submitted an answer (0 results or only timeouts) then quits = forfeit (0 coins, no streak).
+        const hasSubmittedAnswer =
+          match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
+        const forfeitedWithoutAnswers = forfeit && !hasSubmittedAnswer;
+        const completedAllPrompts =
+          !forfeit && match.results.length === match.promptIds.length;
+        const coinReward = forfeitedWithoutAnswers
+          ? {
+              baseCoins: 0,
+              dailyBonusCoins: 0,
+              skinBonusCoins: 0,
+              totalCoins: 0,
+              bonusPercent: 0,
+            }
+          : calculateKrillCoinsReward(
+              match.mode,
+              match.baseScore,
+              resolveSkin(match.equippedSkinId),
+              { completedAllPrompts, hasSubmittedAnswer }
+            );
+        const krillCoinsEarned = coinReward.totalCoins;
+        const krillCoinsDailyBonus =
+          coinReward.dailyBonusCoins > 0
+            ? coinReward.dailyBonusCoins
+            : undefined;
+        const krillCoinsSkinBonus = coinReward.skinBonusCoins || undefined;
+        const completedAtIso = new Date(nowMs).toISOString();
+        const results = [...match.results];
+        let animationSelector = match.animationSelector;
+        if (forfeit) {
+          for (const promptId of match.promptIds.slice(results.length)) {
+            const { result, nextState } = buildMiss(
+              promptId,
+              results.length,
+              animationSelector,
+              completedAtIso
+            );
+            results.push(result);
+            animationSelector = nextState;
+          }
+        }
+
+        const summary: MatchSummary = {
+          matchId: match.matchId,
+          mode: match.mode,
+          totalPrompts: match.promptIds.length,
+          correctCount: results.filter((r) => r.isCorrect).length,
+          baseScore: match.baseScore,
+          skinBonusScore: match.skinBonusScore,
+          totalScore: match.totalScore,
+          maxBaseScore:
+            match.promptIds.length * MATCH_CONFIG.maxBasePointsPerPrompt,
+          skinBonusActive: match.skinBonusActive,
+          equippedSkinId: match.equippedSkinId,
+          krillCoinsEarned,
+          ...(krillCoinsDailyBonus !== undefined
+            ? { krillCoinsDailyBonus }
+            : {}),
+          ...(krillCoinsSkinBonus !== undefined ? { krillCoinsSkinBonus } : {}),
+          ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
+          gachaTicketsEarned: 0,
+          results,
+          dailyDateUtc: match.dailyDateUtc,
+          completedAtIso,
+        };
+
+        // Save first with the coins still owed: if anything stops here, the next wallet read pays them.
+        const owesCoins = Boolean(
+          wallet && match.clientId && krillCoinsEarned > 0
+        );
+        await tx.saveMatch({
+          ...match,
+          results,
+          animationSelector,
+          completedAtIso,
+          summary,
+          ...(forfeit && match.mode !== "daily" ? { leftEarly: true } : {}),
+          ...(owesCoins ? { coinsPending: true } : {}),
+        });
+
+        return {
+          summary,
+          mode: match.mode,
+          promptIds: match.promptIds,
+          clientId: match.clientId,
+          payKey: getMatchPayKey(match),
+          coins: krillCoinsEarned,
+          shouldPay: owesCoins,
+        };
       });
-      if (owesCoins) {
+
+      const rareExamples = await getPostMatchRareExamples(
+        completed.mode,
+        completed.promptIds
+      );
+
+      if (completed.shouldPay && wallet && completed.clientId) {
         try {
-          wallet!.creditMatchCoins(match.clientId!, getMatchPayKey(match), krillCoinsEarned);
-          store.clearMatchCoinsPending(match.matchId);
+          await wallet.creditMatchCoins(
+            completed.clientId,
+            completed.payKey,
+            completed.coins
+          );
+          await store.clearMatchCoinsPending(matchId);
         } catch {
           // Leave coinsPending set so a later retry or wallet read settles it.
         }
       }
 
       return {
-        summary,
+        summary: completed.summary,
         rareExamples,
       };
     },
 
-    settlePlayedMatches(clientId): void {
-      for (const matchId of store.listPlayedUnfinishedMatchIds(clientId)) {
-        this.completeMatch(matchId, {}, clientId);
+    async settlePlayedMatches(clientId): Promise<void> {
+      const matchIds = await store.listPlayedUnfinishedMatchIds(clientId);
+      for (const matchId of matchIds) {
+        await this.completeMatch(matchId, {}, clientId);
       }
     },
 
-    reportMissingAnswer(
+    async reportMissingAnswer(
       input: MissingAnswerReportInput,
       clientId?: string
-    ): {
+    ): Promise<{
       readonly ok: true;
       readonly id: string;
-    } {
+    }> {
       const matchId = input.matchId.trim();
       const promptId = input.promptId.trim();
       const submittedAnswer = input.answer.trim();
@@ -1983,14 +2202,14 @@ export function createServerTriviaService(
         );
       }
 
-      const match = requireMatch(matchId);
+      const match = await requireMatch(store, matchId);
       assertMatchAccess(match, clientId);
       if (!match.promptIds.includes(promptId)) {
         throw new TriviaServiceError(400, "PROMPT_MISMATCH", "The prompt does not belong to this match.");
       }
 
       const id = `rpt-${randomUUID()}`;
-      store.saveMissingAnswerReport({
+      await store.saveMissingAnswerReport({
         id,
         matchId,
         promptId,
@@ -2004,27 +2223,61 @@ export function createServerTriviaService(
   };
 }
 
+type VersionedTriviaStore = ServerTriviaStore & {
+  readonly __storeVersion?: number;
+  readonly __dbUrl?: string;
+};
+
 interface GlobalTriviaServiceContainer {
-  __fkServerTriviaService?: ServerTriviaService & { readonly __serviceVersion: number };
-  __fkServerTriviaStore?: ServerTriviaStore;
+  __fkServerTriviaService?: ServerTriviaService & {
+    readonly __serviceVersion: number;
+    readonly __isDefaultSingleton?: boolean;
+    readonly __dbUrl?: string;
+  };
+  __fkServerTriviaStore?: VersionedTriviaStore;
 }
 
 const globalForService = globalThis as unknown as GlobalTriviaServiceContainer;
 
-export function getSharedLocalTriviaStore(): ServerTriviaStore {
-  // A store from before a dev hot reload may miss newer methods.
-  if (typeof globalForService.__fkServerTriviaStore?.listPlayedUnfinishedMatchIds !== "function") {
-    globalForService.__fkServerTriviaStore = createLocalServerStore();
+export function getSharedServerTriviaStore(): ServerTriviaStore {
+  const dbUrl = process.env.DATABASE_URL?.trim() ?? "";
+  const existing = globalForService.__fkServerTriviaStore;
+  // A store left on globalThis by older code before HMR or for a different DATABASE_URL must not be reused.
+  if (
+    existing?.__storeVersion === TRIVIA_STORE_VERSION &&
+    existing.__dbUrl === dbUrl &&
+    typeof existing.withMatch === "function" &&
+    typeof existing.getPickCountsByPromptIds === "function" &&
+    typeof existing.listPlayedUnfinishedMatchIds === "function"
+  ) {
+    return existing;
   }
-  return globalForService.__fkServerTriviaStore;
+  const baseStore = dbUrl
+    ? createPgTriviaStore({ db: getDb(dbUrl)! })
+    : createLocalServerStore();
+  const tagged: VersionedTriviaStore = Object.assign(baseStore, {
+    __storeVersion: TRIVIA_STORE_VERSION,
+    __dbUrl: dbUrl,
+  });
+  globalForService.__fkServerTriviaStore = tagged;
+  return tagged;
+}
+
+export function getSharedLocalTriviaStore(): ServerTriviaStore {
+  return getSharedServerTriviaStore();
 }
 
 export function getServerTriviaService(): ServerTriviaService {
+  const dbUrl = process.env.DATABASE_URL?.trim() ?? "";
   const existing = globalForService.__fkServerTriviaService;
-  if (existing?.__serviceVersion === SERVICE_VERSION && typeof existing.getDailyStatus === "function") {
+  if (
+    existing?.__serviceVersion === SERVICE_VERSION &&
+    typeof existing.getDailyStatus === "function" &&
+    (existing.__isDefaultSingleton === false || existing.__dbUrl === dbUrl)
+  ) {
     return existing;
   }
-  const store = getSharedLocalTriviaStore();
+  const store = getSharedServerTriviaStore();
   // The module-level JSON cache can outlive the previous HMR singleton.
   const dataset = loadCuratedDataset({ bypassCache: true });
   const service = Object.assign(
@@ -2035,6 +2288,8 @@ export function getServerTriviaService(): ServerTriviaService {
     }),
     {
       __serviceVersion: SERVICE_VERSION,
+      __isDefaultSingleton: true,
+      __dbUrl: dbUrl,
     }
   );
   globalForService.__fkServerTriviaService = service;
@@ -2051,5 +2306,6 @@ export function setServerTriviaServiceForTesting(
   }
   globalForService.__fkServerTriviaService = Object.assign(service, {
     __serviceVersion: SERVICE_VERSION,
+    __isDefaultSingleton: false,
   });
 }

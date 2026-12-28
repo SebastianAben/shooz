@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const service = getServerTriviaService();
-    service.reportMissingAnswer(
+    await service.reportMissingAnswer(
       {
         matchId: body.matchId,
         promptId: body.promptId,

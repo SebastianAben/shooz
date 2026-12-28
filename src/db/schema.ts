@@ -1,16 +1,22 @@
 import {
+  bigserial,
   boolean,
+  check,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations, sql, type InferInsertModel, type InferSelectModel } from "drizzle-orm";
-import type { GameMode, GoalTier, ThemeId } from "@/contracts/game";
-import type { AnswerEvaluationResult, PromptCategory, TriviaPromptContext } from "@/contracts/trivia";
+import type { GameMode, GoalTier } from "@/contracts/game";
+import type { PityState } from "@/contracts/skins";
+import type { PromptCategory, TriviaPromptContext } from "@/contracts/trivia";
+import type { StoredServerMatch } from "@/server/trivia/serverTriviaService";
+import type { StoredWalletRequest } from "@/server/wallet/walletStore";
 
 /**
  * Curated football trivia prompts (PRD §4, §8).
@@ -97,42 +103,139 @@ export const entities = pgTable(
 );
 
 /**
- * Server-authoritative 7-prompt match sessions with authoritative deadlines and scores.
+ * Player identity anchor. For a guest, `id` is the lower-case device UUID.
+ * Accounts link here later via a user_id column so moving a guest is one row update.
+ */
+export const players = pgTable(
+  "players",
+  {
+    id: text("id").primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("players_last_seen_at_idx").on(table.lastSeenAt)]
+);
+
+/**
+ * Server-authoritative player wallet, skin collection, gacha pity, and idempotency history.
+ */
+export const wallets = pgTable(
+  "wallets",
+  {
+    playerId: text("player_id")
+      .primaryKey()
+      .references(() => players.id, { onDelete: "cascade" }),
+    krillCoins: integer("krill_coins").notNull(),
+    gachaTickets: integer("gacha_tickets").notNull(),
+    jerseyShards: integer("jersey_shards").notNull(),
+    equippedSkinId: text("equipped_skin_id").notNull(),
+    ownedSkinIds: jsonb("owned_skin_ids").$type<readonly string[]>().notNull(),
+    pityByBanner: jsonb("pity_by_banner")
+      .$type<Readonly<Record<string, PityState>>>()
+      .notNull(),
+    paidMatchIds: jsonb("paid_match_ids").$type<readonly string[]>().notNull(),
+    recentRequests: jsonb("recent_requests")
+      .$type<readonly StoredWalletRequest[]>()
+      .notNull(),
+    importedLegacy: boolean("imported_legacy").default(false).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check("wallets_krill_coins_non_negative", sql`${table.krillCoins} >= 0`),
+    check("wallets_gacha_tickets_non_negative", sql`${table.gachaTickets} >= 0`),
+    check("wallets_jersey_shards_non_negative", sql`${table.jerseyShards} >= 0`),
+  ]
+);
+
+/**
+ * Server-authoritative 7-prompt match sessions.
+ * Query/sort columns are derived from `state` through a single builder; player identity
+ * lives exclusively in `player_id` (FK to players.id) and is never read from `state`.
  */
 export const matches = pgTable(
   "matches",
   {
     id: text("id").primaryKey(),
-    clientId: text("client_id"),
+    playerId: text("player_id").references(() => players.id, {
+      onDelete: "cascade",
+    }),
+    seq: bigserial("seq", { mode: "number" }).notNull(),
     mode: text("mode").$type<GameMode>().notNull(),
-    theme: text("theme").$type<ThemeId>().notNull(),
-    equippedSkinId: text("equipped_skin_id"),
-    promptIds: text("prompt_ids").array().notNull(),
-    currentPromptIndex: integer("current_prompt_index").default(0).notNull(),
-    promptStartedAt: timestamp("prompt_started_at", { withTimezone: true }),
-    answerDeadlineAt: timestamp("answer_deadline_at", { withTimezone: true }),
-    hintUsed: boolean("hint_used").default(false).notNull(),
-    rarityUpgradeUsed: boolean("rarity_upgrade_used").default(false).notNull(),
-    baseScore: integer("base_score").default(0).notNull(),
-    skinBonusScore: integer("skin_bonus_score").default(0).notNull(),
-    totalScore: integer("total_score").default(0).notNull(),
-    resultsJson: jsonb("results_json")
-      .$type<AnswerEvaluationResult[]>()
-      .default([])
-      .notNull(),
     dailyDateUtc: text("daily_date_utc"),
-    startedAt: timestamp("started_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    baseScore: integer("base_score").default(0).notNull(),
+    totalScore: integer("total_score").default(0).notNull(),
+    leftEarly: boolean("left_early").default(false).notNull(),
+    coinsPending: boolean("coins_pending").default(false).notNull(),
+    allPromptsAnswered: boolean("all_prompts_answered").default(false).notNull(),
+    state: jsonb("state").$type<StoredServerMatch>().notNull(),
   },
   (table) => [
-    index("matches_mode_idx").on(table.mode),
-    index("matches_daily_date_idx").on(table.dailyDateUtc),
-    uniqueIndex("matches_daily_client_date_uq")
-      .on(table.clientId, table.dailyDateUtc)
-      .where(sql`${table.mode} = 'daily' AND ${table.clientId} IS NOT NULL`),
-    index("matches_started_at_idx").on(table.startedAt),
+    uniqueIndex("matches_daily_player_date_uq")
+      .on(table.playerId, table.dailyDateUtc)
+      .where(sql`${table.mode} = 'daily' AND ${table.playerId} IS NOT NULL`),
+    // Leading player_id column covers FK cascades and recent-prompt lookups.
+    index("matches_player_mode_started_idx").on(
+      table.playerId,
+      table.mode,
+      table.startedAt,
+      table.seq
+    ),
+    index("matches_player_completed_idx")
+      .on(table.playerId, table.completedAt)
+      .where(sql`${table.completedAt} IS NOT NULL AND ${table.leftEarly} = false`),
+    index("matches_player_coins_pending_idx")
+      .on(table.playerId)
+      .where(sql`${table.coinsPending} = true`),
+    index("matches_player_played_unfinished_idx")
+      .on(table.playerId)
+      .where(
+        sql`${table.completedAt} IS NULL AND ${table.allPromptsAnswered} = true`
+      ),
+    index("matches_unfinished_last_activity_idx")
+      .on(table.lastActivityAt)
+      .where(
+        sql`${table.completedAt} IS NULL AND ${table.allPromptsAnswered} = false`
+      ),
+    index("matches_mode_completed_score_idx").on(
+      table.mode,
+      table.completedAt,
+      table.totalScore
+    ),
+    index("matches_daily_date_score_idx")
+      .on(table.dailyDateUtc, table.baseScore)
+      .where(sql`${table.mode} = 'daily' AND ${table.completedAt} IS NOT NULL`),
+  ]
+);
+
+/**
+ * Live community pick counts per (prompt_id, normalized_canonical).
+ * Holds no player identity and survives account deletion.
+ */
+export const answerPickCounts = pgTable(
+  "answer_pick_counts",
+  {
+    promptId: text("prompt_id").notNull(),
+    normalizedCanonical: text("normalized_canonical").notNull(),
+    count: integer("count").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "answer_pick_counts_pk",
+      columns: [table.promptId, table.normalizedCanonical],
+    }),
+    check("answer_pick_counts_count_non_negative", sql`${table.count} >= 0`),
   ]
 );
 
@@ -168,14 +271,42 @@ export const promptAnswersRelations = relations(promptAnswers, ({ one }) => ({
   }),
 }));
 
+export const playersRelations = relations(players, ({ one, many }) => ({
+  wallet: one(wallets, {
+    fields: [players.id],
+    references: [wallets.playerId],
+  }),
+  matches: many(matches),
+}));
+
+export const walletsRelations = relations(wallets, ({ one }) => ({
+  player: one(players, {
+    fields: [wallets.playerId],
+    references: [players.id],
+  }),
+}));
+
+export const matchesRelations = relations(matches, ({ one }) => ({
+  player: one(players, {
+    fields: [matches.playerId],
+    references: [players.id],
+  }),
+}));
+
 export type PromptRow = InferSelectModel<typeof prompts>;
 export type NewPromptRow = InferInsertModel<typeof prompts>;
 export type PromptAnswerRow = InferSelectModel<typeof promptAnswers>;
 export type NewPromptAnswerRow = InferInsertModel<typeof promptAnswers>;
 export type EntityRow = InferSelectModel<typeof entities>;
 export type NewEntityRow = InferInsertModel<typeof entities>;
+export type PlayerRow = InferSelectModel<typeof players>;
+export type NewPlayerRow = InferInsertModel<typeof players>;
+export type WalletRow = InferSelectModel<typeof wallets>;
+export type NewWalletRow = InferInsertModel<typeof wallets>;
 export type MatchRow = InferSelectModel<typeof matches>;
 export type NewMatchRow = InferInsertModel<typeof matches>;
+export type AnswerPickCountRow = InferSelectModel<typeof answerPickCounts>;
+export type NewAnswerPickCountRow = InferInsertModel<typeof answerPickCounts>;
 export type MissingAnswerReportRow = InferSelectModel<typeof missingAnswerReports>;
 export type NewMissingAnswerReportRow = InferInsertModel<
   typeof missingAnswerReports

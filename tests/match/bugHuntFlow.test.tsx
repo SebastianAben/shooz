@@ -12,9 +12,9 @@ const DEVICE = "fd08f555-0c6d-42cc-9e2c-06a771647cbb";
 const step = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 /** The routes turn a service error into the client's error. */
-function viaRoute<T>(call: () => T): T {
+async function viaRoute<T>(call: () => Promise<T>): Promise<T> {
   try {
-    return call();
+    return await call();
   } catch (error) {
     if (isTriviaServiceError(error)) throw new ApiRequestError(error.statusCode, error.code, error.message, error.details);
     throw error;
@@ -30,18 +30,18 @@ function setup(options: Partial<UseMatchFlowOptions> & { loseFirstAdvance?: bool
   let timing: ServerMatchTiming | null = null;
   const matchRepo = {
     createMatch: async (input: object) => {
-      const created = viaRoute(() => server.createMatch({ mode: "casual", ...input, clientId: DEVICE }));
+      const created = await viaRoute(() => server.createMatch({ mode: "casual", ...input, clientId: DEVICE }));
       timing = created;
       return { ...created, results: [] };
     },
     resumeMatch: vi.fn(async (matchId: string) => {
-      const resumed = viaRoute(() => server.resumeMatch(matchId, DEVICE));
+      const resumed = await viaRoute(() => server.resumeMatch(matchId, DEVICE));
       timing = resumed;
       return resumed;
     }),
     getMatchTiming: () => timing,
     advancePrompt: vi.fn(async (matchId: string, fromPromptIndex: number) => {
-      const next = viaRoute(() => server.advancePrompt(matchId, DEVICE, { fromPromptIndex }));
+      const next = await viaRoute(() => server.advancePrompt(matchId, DEVICE, { fromPromptIndex }));
       timing = next;
       if (loseAdvance) {
         loseAdvance = false;
@@ -50,10 +50,10 @@ function setup(options: Partial<UseMatchFlowOptions> & { loseFirstAdvance?: bool
       return next;
     }),
     recordAnswerResult: async (matchId: string, result: { timedOut: boolean; promptId: string }) => {
-      if (result.timedOut) server.evaluateAnswer(matchId, { promptId: result.promptId, rawInput: "", timedOut: true }, DEVICE);
+      if (result.timedOut) await server.evaluateAnswer(matchId, { promptId: result.promptId, rawInput: "", timedOut: true }, DEVICE);
     },
     completeMatch: vi.fn(async (matchId: string, completion?: { forfeit?: boolean }) =>
-      viaRoute(() => server.completeMatch(matchId, completion, DEVICE)).summary),
+      (await viaRoute(() => server.completeMatch(matchId, completion, DEVICE))).summary),
   };
   const evaluateAnswer = vi.fn(async (input: { matchId: string; promptId: string; rawInput: string }) =>
     viaRoute(() => server.evaluateAnswer(input.matchId, input, DEVICE)));
@@ -61,7 +61,7 @@ function setup(options: Partial<UseMatchFlowOptions> & { loseFirstAdvance?: bool
     evaluateAnswer,
     getPostMatchRareExamples: async () => ({}),
     requestHint: async (matchId: string, promptId: string) => {
-      const hint = server.requestHint(matchId, promptId, DEVICE);
+      const hint = await server.requestHint(matchId, promptId, DEVICE);
       await new Promise((resolve) => setTimeout(resolve, 1000));
       return hint;
     },
@@ -137,7 +137,7 @@ describe("the match never gets stuck", () => {
   it("leaves a match that was finished in another tab instead of offering Retry", async () => {
     const m = setup();
     await m.start();
-    m.server.completeMatch(m.flow().engine.matchId!, { forfeit: true }, DEVICE);
+    await m.server.completeMatch(m.flow().engine.matchId!, { forfeit: true }, DEVICE);
     await m.submit();
     expect(m.evaluateAnswer).toHaveBeenCalledTimes(1);
     expect(m.flow().ui.beat).toBe("lobby");
@@ -183,7 +183,7 @@ describe("smaller seams", () => {
     const m = setup({ equippedSkin: skin });
     await m.start();
     const { matchId, prompts } = m.flow().engine;
-    const lost = m.server.requestHint(matchId!, prompts[0]!.id, DEVICE);
+    const lost = await m.server.requestHint(matchId!, prompts[0]!.id, DEVICE);
     act(() => { void m.flow().requestHint(); });
     await step(1100);
     expect(m.flow().engine.activeHint?.hintText).toBe(lost!.text);
@@ -191,7 +191,7 @@ describe("smaller seams", () => {
 
     const n = setup({ equippedSkin: skin });
     await n.start();
-    n.server.requestHint(n.flow().engine.matchId!, n.flow().engine.prompts[0]!.id, DEVICE);
+    await n.server.requestHint(n.flow().engine.matchId!, n.flow().engine.prompts[0]!.id, DEVICE);
     await n.submit();
     n.finishClip();
     await n.advance();
@@ -221,7 +221,7 @@ describe("smaller seams", () => {
     act(() => { void m.flow().requestHint(); });
     await m.submit();
     await step(1100);
-    expect(m.store.getMatch(m.flow().engine.matchId!)!.hintUsed).toBe(true);
+    expect((await m.store.getMatch(m.flow().engine.matchId!))!.hintUsed).toBe(true);
     m.finishClip();
     await m.advance();
     await step(3000);

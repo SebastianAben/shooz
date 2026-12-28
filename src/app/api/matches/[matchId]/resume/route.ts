@@ -25,7 +25,7 @@ export async function POST(
     }
 
     const service = getServerTriviaService();
-    return jsonNoStore(service.resumeMatch(trimmedId, getMatchClientId(request)), 200);
+    return jsonNoStore(await service.resumeMatch(trimmedId, getMatchClientId(request)), 200);
   } catch (error) {
     return handleRouteError(error);
   }

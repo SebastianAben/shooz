@@ -25,7 +25,7 @@ export async function GET(
     }
 
     const service = getServerTriviaService();
-    const state = service.getMatchPublicState(trimmedId, getMatchClientId(request));
+    const state = await service.getMatchPublicState(trimmedId, getMatchClientId(request));
     if (!state) {
       throw new TriviaServiceError(
         404,

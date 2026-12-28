@@ -103,7 +103,7 @@ function buildMultiPromptDataset(count = 16): LoadedTriviaDataset {
 }
 
 describe("serverTriviaService", () => {
-  it("selects a deterministic 7-prompt Daily pack per UTC date and never leaks answers or rarity", () => {
+  it("selects a deterministic 7-prompt Daily pack per UTC date and never leaks answers or rarity", async () => {
     const dataset = buildMultiPromptDataset(16);
     let clockMs = Date.parse("2026-12-10T10:00:00.000Z");
     const serviceA = createServerTriviaService({
@@ -117,18 +117,18 @@ describe("serverTriviaService", () => {
       now: () => Date.parse("2026-12-10T18:00:00.000Z"),
     });
 
-    const matchA = serviceA.createMatch({
+    const matchA = await serviceA.createMatch({
       mode: "daily",
       clientId: DAILY_DEVICE,
       dailyDateUtc: "2026-12-10",
     });
-    const matchB = serviceB.createMatch({
+    const matchB = await serviceB.createMatch({
       mode: "daily",
       clientId: DAILY_DEVICE,
       dailyDateUtc: "2026-12-10",
     });
     clockMs = Date.parse("2026-12-11T00:00:00.000Z");
-    const matchNextDay = serviceA.createMatch({
+    const matchNextDay = await serviceA.createMatch({
       mode: "daily",
       clientId: DAILY_DEVICE,
       dailyDateUtc: "2026-12-11",
@@ -152,7 +152,7 @@ describe("serverTriviaService", () => {
     }
   });
 
-  it("enforces authoritative server deadlines (+1500ms tolerance passes, +2000ms forces miss 0 pts)", () => {
+  it("enforces authoritative server deadlines (+1500ms tolerance passes, +2000ms forces miss 0 pts)", async () => {
     const dataset = buildMultiPromptDataset(10);
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
 
@@ -163,7 +163,7 @@ describe("serverTriviaService", () => {
       rng: () => 0.25,
     });
 
-    const created = service.createMatch({ mode: "ranked" });
+    const created = await service.createMatch({ mode: "ranked" });
     const firstPromptId = created.prompts[0]!.id;
     const firstServerPrompt = dataset.prompts.find((p) => p.id === firstPromptId)!;
     const krillionAnswer = firstServerPrompt.answers.find(
@@ -175,18 +175,19 @@ describe("serverTriviaService", () => {
       clockMs + MATCH_CONFIG.previewDurationMs + MATCH_CONFIG.answerDurationMs;
     expect(Date.parse(created.answerDeadlineIso)).toBe(expectedDeadlineMs);
 
-    const early = service.createMatch({ mode: "ranked" });
+    const early = await service.createMatch({ mode: "ranked" });
     const submission = { promptId: early.prompts[0]!.id, rawInput: "SYNTHETIC_FIXTURE" };
     clockMs = Date.parse(early.previewEndsAtIso) - 501;
-    expect(() => service.evaluateAnswer(early.matchId, submission)).toThrow(
-      expect.objectContaining({ statusCode: 409, code: "PREVIEW_ACTIVE" })
-    );
+    await expect(service.evaluateAnswer(early.matchId, submission)).rejects.toMatchObject({
+      statusCode: 409,
+      code: "PREVIEW_ACTIVE",
+    });
     clockMs += 1;
-    expect(service.evaluateAnswer(early.matchId, submission).timedOut).toBe(false);
+    expect((await service.evaluateAnswer(early.matchId, submission)).timedOut).toBe(false);
 
     // Submit at +1500ms past deadline (exact latency tolerance boundary) -> PASSES
     clockMs = expectedDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs;
-    const onTimeResult = service.evaluateAnswer(created.matchId, {
+    const onTimeResult = await service.evaluateAnswer(created.matchId, {
       promptId: firstPromptId,
       rawInput: krillionAnswer.canonicalName,
       timedOut: false,
@@ -198,7 +199,7 @@ describe("serverTriviaService", () => {
     expect(onTimeResult.skinBonusPoints).toBe(0);
 
     // Advance to prompt 2
-    const advanced = service.advancePrompt(created.matchId);
+    const advanced = await service.advancePrompt(created.matchId);
     expect(advanced.currentPromptIndex).toBe(1);
     const secondPromptId = created.prompts[1]!.id;
     const secondServerPrompt = dataset.prompts.find(
@@ -210,7 +211,7 @@ describe("serverTriviaService", () => {
 
     // Submit at +2000ms past deadline (>1500ms tolerance) with valid answer & timedOut=false -> FORCED MISS!
     clockMs = Date.parse(advanced.answerDeadlineIso) + 2000;
-    const expiredResult = service.evaluateAnswer(created.matchId, {
+    const expiredResult = await service.evaluateAnswer(created.matchId, {
       promptId: secondPromptId,
       rawInput: secondKrillion.canonicalName,
       timedOut: false,
@@ -223,7 +224,7 @@ describe("serverTriviaService", () => {
     expect(expiredResult.totalPoints).toBe(0);
   });
 
-  it("enforces strict 0-bonus, null-hint, and no extra time in Daily and Ranked even with UR/SSR/R skins", () => {
+  it("enforces strict 0-bonus, null-hint, and no extra time in Daily and Ranked even with UR/SSR/R skins", async () => {
     const dataset = buildMultiPromptDataset(10);
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
     const allSkins = [...SKIN_ROSTER, EXTRA_TIME_RARE_SKIN];
@@ -237,7 +238,7 @@ describe("serverTriviaService", () => {
       });
 
       // Test extra_time_seconds skin rejected in Daily/Ranked
-      const extraTimeMatch = service.createMatch({
+      const extraTimeMatch = await service.createMatch({
         mode,
         clientId: DAILY_DEVICE,
         equippedSkinId: EXTRA_TIME_RARE_SKIN.id,
@@ -246,16 +247,16 @@ describe("serverTriviaService", () => {
       expect(extraTimeMatch.skinBonusActive).toBe(false);
 
       // Test SSR hint skin rejected in Daily/Ranked
-      const ssrMatch = service.createMatch({
+      const ssrMatch = await service.createMatch({
         mode,
         clientId: "fd08f555-0c6d-42cc-9e2c-06a771647cbb",
         equippedSkinId: "fixture-skin-team-entity",
       });
-      const hint = service.requestHint(ssrMatch.matchId, ssrMatch.prompts[0]!.id, "fd08f555-0c6d-42cc-9e2c-06a771647cbb");
+      const hint = await service.requestHint(ssrMatch.matchId, ssrMatch.prompts[0]!.id, "fd08f555-0c6d-42cc-9e2c-06a771647cbb");
       expect(hint).toBeNull();
 
       // Test UR score_percent + rarity_upgrade_once rejected in Daily/Ranked
-      const urMatch = service.createMatch({
+      const urMatch = await service.createMatch({
         mode,
         clientId: "bf340150-aef4-4e68-bfe0-eb754ca156a1",
         equippedSkinId: "fixture-skin-mascot-crossover",
@@ -265,7 +266,7 @@ describe("serverTriviaService", () => {
       )!;
       const tapIn = firstPrompt.answers.find((a) => a.rarityTier === "tap_in")!;
       clockMs = Date.parse(urMatch.previewEndsAtIso);
-      const evaluation = service.evaluateAnswer(urMatch.matchId, {
+      const evaluation = await service.evaluateAnswer(urMatch.matchId, {
         promptId: firstPrompt.id,
         rawInput: tapIn.canonicalName,
       }, "bf340150-aef4-4e68-bfe0-eb754ca156a1");
@@ -277,7 +278,7 @@ describe("serverTriviaService", () => {
     }
   });
 
-  it("applies Casual extra_time_seconds, match_hint, score_percent, and automatic UR rarity_upgrade_once", () => {
+  it("applies Casual extra_time_seconds, match_hint, score_percent, and automatic UR rarity_upgrade_once", async () => {
     const dataset = buildMultiPromptDataset(16);
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
     const allSkins = [...SKIN_ROSTER, EXTRA_TIME_RARE_SKIN];
@@ -290,7 +291,7 @@ describe("serverTriviaService", () => {
     });
 
     // 1. extra_time_seconds (+2s -> 27000ms)
-    const extraMatch = service.createMatch({
+    const extraMatch = await service.createMatch({
       mode: "casual",
       equippedSkinId: EXTRA_TIME_RARE_SKIN.id,
     });
@@ -298,31 +299,31 @@ describe("serverTriviaService", () => {
     expect(Date.parse(extraMatch.answerDeadlineIso)).toBe(clockMs + 3000 + 27_000);
 
     // 2. SSR match_hint (rejected during preview without consuming, allowed once during answering) + 15% score bonus
-    const ssrMatch = service.createMatch({
+    const ssrMatch = await service.createMatch({
       mode: "casual",
       equippedSkinId: "fixture-skin-team-entity",
     });
-    expect(() =>
+    await expect(
       service.requestHint(ssrMatch.matchId, ssrMatch.prompts[0]!.id)
-    ).toThrow(expect.objectContaining({ statusCode: 409, code: "PREVIEW_ACTIVE" }));
+    ).rejects.toMatchObject({ statusCode: 409, code: "PREVIEW_ACTIVE" });
     clockMs = Date.parse(ssrMatch.previewEndsAtIso);
-    const firstHint = service.requestHint(
+    const firstHint = await service.requestHint(
       ssrMatch.matchId,
       ssrMatch.prompts[0]!.id
     );
     expect(firstHint).toEqual({ text: expect.stringMatching(/^Initials /) });
     // The same question repeats its hint, in case the answer got lost. The next question has none left.
-    const secondHint = service.requestHint(
+    const secondHint = await service.requestHint(
       ssrMatch.matchId,
       ssrMatch.prompts[0]!.id
     );
     expect(secondHint).toEqual(firstHint);
-    service.evaluateAnswer(ssrMatch.matchId, { promptId: ssrMatch.prompts[0]!.id, rawInput: "no such answer" });
-    clockMs = Date.parse(service.advancePrompt(ssrMatch.matchId).previewEndsAtIso);
-    expect(service.requestHint(ssrMatch.matchId, ssrMatch.prompts[1]!.id)).toBeNull();
+    await service.evaluateAnswer(ssrMatch.matchId, { promptId: ssrMatch.prompts[0]!.id, rawInput: "no such answer" });
+    clockMs = Date.parse((await service.advancePrompt(ssrMatch.matchId)).previewEndsAtIso);
+    expect(await service.requestHint(ssrMatch.matchId, ssrMatch.prompts[1]!.id)).toBeNull();
 
     // 3. UR automatic 1x rarity_upgrade_once + 20% score_percent
-    const urMatch = service.createMatch({
+    const urMatch = await service.createMatch({
       mode: "casual",
       equippedSkinId: "fixture-skin-mascot-crossover",
     });
@@ -331,7 +332,7 @@ describe("serverTriviaService", () => {
     )!;
     const tapIn1 = prompt1.answers.find((a) => a.rarityTier === "tap_in")!;
     clockMs = Date.parse(urMatch.previewEndsAtIso);
-    const eval1 = service.evaluateAnswer(urMatch.matchId, {
+    const eval1 = await service.evaluateAnswer(urMatch.matchId, {
       promptId: prompt1.id,
       rawInput: tapIn1.canonicalName,
     });
@@ -343,7 +344,7 @@ describe("serverTriviaService", () => {
     expect(eval1.totalPoints).toBe(30);
 
     // Next prompt does NOT upgrade again (charge consumed), still gets +20% score bonus
-    const advanced = service.advancePrompt(urMatch.matchId);
+    const advanced = await service.advancePrompt(urMatch.matchId);
     clockMs = Date.parse(advanced.previewEndsAtIso);
     const prompt2 = dataset.prompts.find(
       (p) => p.id === urMatch.prompts[1]!.id
@@ -351,7 +352,7 @@ describe("serverTriviaService", () => {
     const outside2 = prompt2.answers.find(
       (a) => a.rarityTier === "outside_box"
     )!;
-    const eval2 = service.evaluateAnswer(urMatch.matchId, {
+    const eval2 = await service.evaluateAnswer(urMatch.matchId, {
       promptId: prompt2.id,
       rawInput: outside2.canonicalName,
     });
@@ -362,7 +363,7 @@ describe("serverTriviaService", () => {
     expect(eval2.totalPoints).toBe(60);
   });
 
-  it("enforces anti-spoiler rareExamples ({} in Daily, populated in Casual & Ranked) and records reports + pick counts", () => {
+  it("enforces anti-spoiler rareExamples ({} in Daily, populated in Casual & Ranked) and records reports + pick counts", async () => {
     const dataset = buildMultiPromptDataset(16);
     const store = createLocalServerStore({ persistFilePath: null });
     let clockMs = Date.parse("2026-12-10T12:00:00.000Z");
@@ -372,16 +373,16 @@ describe("serverTriviaService", () => {
       now: () => clockMs,
     });
 
-    const dailyMatch = service.createMatch({
+    const dailyMatch = await service.createMatch({
       mode: "daily",
       clientId: DAILY_DEVICE,
       dailyDateUtc: "2026-12-10",
     });
-    const dailyComplete = service.completeMatch(dailyMatch.matchId, { forfeit: true }, DAILY_DEVICE);
+    const dailyComplete = await service.completeMatch(dailyMatch.matchId, { forfeit: true }, DAILY_DEVICE);
     expect(dailyComplete.rareExamples).toEqual({});
 
     for (const mode of ["casual", "ranked"] as const) {
-      const match = service.createMatch({ mode });
+      const match = await service.createMatch({ mode });
       const firstPrompt = dataset.prompts.find(
         (p) => p.id === match.prompts[0]!.id
       )!;
@@ -389,17 +390,17 @@ describe("serverTriviaService", () => {
         (a) => a.rarityTier === "half_field"
       )!;
 
-      const beforePickCount = store.getPickCount(
+      const beforePickCount = await store.getPickCount(
         firstPrompt.id,
         krillion.normalizedCanonical,
         krillion.pickCount
       );
       clockMs = Date.parse(match.previewEndsAtIso);
-      const evaluation = service.evaluateAnswer(match.matchId, {
+      const evaluation = await service.evaluateAnswer(match.matchId, {
         promptId: firstPrompt.id,
         rawInput: krillion.aliases[0]!,
       });
-      const afterPickCount = store.getPickCount(
+      const afterPickCount = await store.getPickCount(
         firstPrompt.id,
         krillion.normalizedCanonical,
         krillion.pickCount
@@ -407,7 +408,7 @@ describe("serverTriviaService", () => {
       expect(afterPickCount).toBe(beforePickCount + 1);
       expect(evaluation.communityPickPercentage).not.toBeNull();
 
-      const completed = service.completeMatch(match.matchId, { forfeit: true });
+      const completed = await service.completeMatch(match.matchId, { forfeit: true });
       expect(Object.keys(completed.rareExamples)).toHaveLength(7);
       expect(completed.rareExamples[firstPrompt.id]).toEqual({
         canonicalName: krillion.canonicalName,
@@ -416,16 +417,16 @@ describe("serverTriviaService", () => {
     }
 
     // Missing answer report requires match ownership credential
-    expect(() =>
+    await expect(
       service.reportMissingAnswer({
         matchId: dailyMatch.matchId,
         promptId: dailyMatch.prompts[0]!.id,
         answer: "Zinedine Zidane",
         note: "Scored in 2002 final",
       })
-    ).toThrow(expect.objectContaining({ statusCode: 403, code: "FORBIDDEN" }));
+    ).rejects.toMatchObject({ statusCode: 403, code: "FORBIDDEN" });
 
-    const savedReport = service.reportMissingAnswer(
+    const savedReport = await service.reportMissingAnswer(
       {
         matchId: dailyMatch.matchId,
         promptId: dailyMatch.prompts[0]!.id,
@@ -435,17 +436,17 @@ describe("serverTriviaService", () => {
       DAILY_DEVICE
     );
     expect(savedReport.ok).toBe(true);
-    expect(store.listMissingAnswerReports()).toHaveLength(1);
+    expect(await store.listMissingAnswerReports()).toHaveLength(1);
 
     // Rejects unknown match with 404 TriviaServiceError
-    expect(() => service.completeMatch("does-not-exist")).toThrowError(
+    await expect(service.completeMatch("does-not-exist")).rejects.toThrowError(
       TriviaServiceError
     );
   });
 
   it.each(["casual", "ranked"] as const)(
     "prioritizes available festive prompts in %s at Christmas",
-    (mode) => {
+    async (mode) => {
       const fixture = buildMultiPromptDataset(16);
       // Daily exclusions vary by UTC date. Reserve all three festive prompts
       // for this pool so the test isolates Christmas selection.
@@ -462,7 +463,7 @@ describe("serverTriviaService", () => {
         store: createLocalServerStore({ persistFilePath: null }),
         rng: () => 0.1,
       });
-      const match = service.createMatch({ mode, theme: "christmas" });
+      const match = await service.createMatch({ mode, theme: "christmas" });
       expect(match.prompts).toHaveLength(7);
       expect(match.prompts.filter((p) => p.category === "christmas_special"))
         .toHaveLength(3);

@@ -133,9 +133,9 @@ describe("Next.js App Router API routes & Client API repositories", () => {
       name: "festive_pool", notNull: true, default: false,
     });
     const index = getTableConfig(matchesTable).indexes.find(({ config }) => config.unique);
-    expect(index?.config.columns).toMatchObject([{ name: "client_id" }, { name: "daily_date_utc" }]);
+    expect(index?.config.columns).toMatchObject([{ name: "player_id" }, { name: "daily_date_utc" }]);
     expect(new PgDialect().sqlToQuery(index!.config.where!).sql).toBe(
-      `"matches"."mode" = 'daily' AND "matches"."client_id" IS NOT NULL`
+      `"matches"."mode" = 'daily' AND "matches"."player_id" IS NOT NULL`
     );
   });
 

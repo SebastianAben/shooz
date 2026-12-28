@@ -14,6 +14,7 @@ import {
 import { relations, sql, type InferInsertModel, type InferSelectModel } from "drizzle-orm";
 import type { GameMode, GoalTier } from "@/contracts/game";
 import type { RankedDivision } from "@/contracts/leaderboard";
+import { LEADERBOARD_RULES } from "../contracts/leaderboards";
 import type { PityState } from "@/contracts/skins";
 import type { PromptCategory, TriviaPromptContext } from "@/contracts/trivia";
 import type { StoredServerMatch } from "@/server/trivia/serverTriviaService";
@@ -375,12 +376,10 @@ export const rankedPlayers = pgTable(
   },
   (table) => [
     check("ranked_players_rating_non_negative", sql`${table.rating} >= 0`),
-    // Exactly the order of the Global leaderboard.
-    index("ranked_players_board_idx").on(
-      table.rating.desc(),
-      table.updatedAt,
-      table.playerId
-    ),
+    // Exactly the order and the players of the Global leaderboard.
+    index("ranked_players_board_idx")
+      .on(table.rating.desc(), table.updatedAt, table.playerId)
+      .where(sql`${table.matchesFinished} >= ${sql.raw(String(LEADERBOARD_RULES.globalMinMatches))}`),
   ]
 );
 
@@ -413,6 +412,41 @@ export const rankedWeeks = pgTable(
       table.reachedAt,
       table.playerId
     ),
+  ]
+);
+
+/** A Ranked week whose places are final. One row stops it from ever being closed again. */
+export const rankedClosedWeeks = pgTable("ranked_closed_weeks", {
+  weekId: text("week_id").primaryKey(),
+  players: integer("players").notNull(),
+  closedAt: timestamp("closed_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Archive of a closed week: place, reward and badge of every player in it. */
+export const rankedWeekResults = pgTable(
+  "ranked_week_results",
+  {
+    weekId: text("week_id")
+      .notNull()
+      .references(() => rankedClosedWeeks.weekId),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    place: integer("place").notNull(),
+    weeklyScore: integer("weekly_score").notNull(),
+    matchesFinished: integer("matches_finished").notNull(),
+    division: text("division").$type<RankedDivision>().notNull(),
+    /** 0 without a reward. More than 0 is also the badge of the division. */
+    tickets: integer("tickets").notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    seenAt: timestamp("seen_at", { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ name: "ranked_week_results_pk", columns: [table.playerId, table.weekId] }),
+    uniqueIndex("ranked_week_results_place_uq").on(table.weekId, table.place),
+    index("ranked_week_results_unpaid_idx")
+      .on(table.playerId, table.weekId)
+      .where(sql`${table.tickets} > 0 AND ${table.paidAt} IS NULL`),
   ]
 );
 

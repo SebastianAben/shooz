@@ -125,7 +125,7 @@ Steps 2 to 4 are critical engineering and go to Gemini 4 Neon; the screens go to
 
 - **Closing:** `closeOverdueRankedMatches` takes each match in its own transaction, so a damaged or locked one never holds up the others. PB13 calls it.
 - **Lost connection at the end:** Full Time says that rating and coins follow, and the browser asks again for three minutes. After that, or after a reload, "Resume Ranked" shows the result. The same for quitting.
-- **Resume** only ever goes back into the open match. It never starts a new one.
+- **Resume** only ever goes back into the open match. It never starts a new one. The server counts how often a match was taken up again, and refuses a quit from a tab or device that is behind.
 - **The clock:** the browser estimates the server's clock from its fastest answers, so a slow answer no longer shows more seconds than the server gives. This helps every mode.
 - **Deleted accounts:** coins are only paid to a player who still exists.
 - **Reviewed** by three agents (Gemini 4 Neon, GPT-6.3 Astra, Claude Opus 5.6). Their findings are fixed; the tests are in `pb11ReviewPg.test.ts`, `pb11ReviewFlow.test.tsx` and `useRankedStatus.test.tsx`.

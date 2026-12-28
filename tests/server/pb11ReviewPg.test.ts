@@ -86,6 +86,18 @@ describePg("PB11 review: the server (PostgreSQL)", () => {
     expect(await pg.db.select().from(wallets)).toHaveLength(0);
   });
 
+  it("refuses to give up a match that went on in another tab", async () => {
+    const id = await addAccount(1);
+    const matchId = await start(id, 1);
+    const elsewhere = await service.resumeMatch(matchId, id);
+    expect(elsewhere.resumes).toBe(1);
+    await expect(service.completeMatch(matchId, { forfeit: true, resumes: 0 }, id)).rejects.toMatchObject({ code: "MATCH_RESUMED" });
+    expect((await row(matchId)).completedAt).toBeNull();
+    await service.completeMatch(matchId, { forfeit: true, resumes: 1 }, id);
+    // Asking again with an old number only reads the result.
+    expect((await service.completeMatch(matchId, { forfeit: true, resumes: 0 }, id)).summary.baseScore).toBe(50);
+  });
+
   it("lets a guest finish a Ranked match from before PB11, without a rating", async () => {
     const guest = uuid(9);
     await service.createMatch({ mode: "casual", clientId: guest });
@@ -131,7 +143,7 @@ describePg("PB11 review: the server (PostgreSQL)", () => {
     expect(profile.matchesPlayed).toBe(1);
     expect(profile.goals.outside_box).toBe(1);
     // 810 + (250 - 810) / 8 = 740: more than 100 below Semi-Pro, and within 100 of Amateur's limit.
-    expect(profile.ranked).toEqual({ rating: 740, division: "amateur", bestDivision: "pro", matchesPlayed: 1 });
+    expect(profile.ranked).toEqual({ rating: 740, division: "amateur", bestDivision: "pro", matchesPlayed: 1, badges: [] });
     expect((await service.listRecentMatches(5, id)).map((m) => m.matchId)).toEqual([matchId]);
   });
 });

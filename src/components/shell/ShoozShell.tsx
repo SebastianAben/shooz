@@ -78,8 +78,9 @@ import { AccountSheets } from "@/components/account/AccountSheets";
 import { ProfilePage } from "@/components/account/ProfilePage";
 import { useAccount, type AccountReturn } from "@/components/account/useAccount";
 import { useRankedStatus } from "@/components/ranked/useRankedStatus";
+import { WeeklyRewardSheet } from "@/components/ranked/WeeklyRewardSheet";
 import type { RankedRepository } from "@/contracts/ranked";
-import type { LeaderboardsRepository, MatchPlace } from "@/contracts/leaderboards";
+import type { LeaderboardId, LeaderboardsRepository, MatchPlace } from "@/contracts/leaderboards";
 import { GachaPage } from "@/components/tabs/GachaPage";
 import { celebrationName } from "@/components/tabs/gachaText";
 import { LeaderboardPage } from "@/components/leaderboard/LeaderboardPage";
@@ -334,6 +335,8 @@ export function ShoozShell({
   const [lastDailyNewBest, setLastDailyNewBest] = useState(false);
 
   const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
+  const [firstBoard, setFirstBoard] = useState<LeaderboardId>("daily");
+  const placeRequestRef = useRef(0);
   const [matchPlace, setMatchPlace] = useState<(MatchPlace & { readonly matchId: string }) | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastSeqRef = useRef(0);
@@ -454,6 +457,17 @@ export function ShoozShell({
     accountsEnabled,
     signedIn: account.status ? account.isSignedIn : null,
   });
+
+  const [readNewsWeekId, setReadNewsWeekId] = useState<string | null>(null);
+  const unreadNews = rankedStatus?.open ? rankedStatus.news : null;
+  const rankedNews = unreadNews && unreadNews.latest.weekId !== readNewsWeekId ? unreadNews : null;
+  const closeRankedNews = () => {
+    if (!rankedNews) return;
+    const { weekId } = rankedNews.latest;
+    setReadNewsWeekId(weekId);
+    // Without an answer the message only comes back on the next visit.
+    void rankedRepo.markNewsSeen(weekId).then(refreshRanked, () => {});
+  };
 
   const stageDispatch = useCallback((command: StageCommand) => {
     stageRef.current?.dispatch(command);
@@ -580,9 +594,10 @@ export function ShoozShell({
       if (summary.mode === "ranked") void refreshRanked();
       if (summary.mode !== "casual" && !summary.provisional && signedIn) {
         const board = summary.mode === "daily" ? "daily" : "weekly";
+        const request = ++placeRequestRef.current;
         void leaderboardsRepo.getPage(board).then(
           ({ me, totalPlayers }) => {
-            if (me) setMatchPlace({ matchId: summary.matchId, board, rank: me.rank, totalPlayers });
+            if (me && placeRequestRef.current === request) setMatchPlace({ matchId: summary.matchId, board, rank: me.rank, totalPlayers });
           },
           () => {
             // Full Time then has no line about the place.
@@ -1048,6 +1063,7 @@ export function ShoozShell({
     if (celebrating) endCelebration();
     if (tab !== "locker_room") setTrySkinId(null);
     setActiveTab(tab);
+    setFirstBoard("daily");
     // Coins from a match that could not be paid at once arrive when the wallet is read.
     if (tab !== "play" && tab !== "leaderboard") void refreshWallet().catch(() => {});
   }, [celebrating, endCelebration, refreshWallet]);
@@ -1369,7 +1385,10 @@ export function ShoozShell({
             rankedStatus={rankedStatus}
             onRankedSignIn={() => account.openSheet("sign-in")}
             matchPlace={matchPlace && matchPlace.matchId === flow.engine.summary?.matchId ? matchPlace : null}
-            onOpenLeaderboard={() => openTab("leaderboard")}
+            onOpenLeaderboard={(board) => {
+              openTab("leaderboard");
+              setFirstBoard(board);
+            }}
             onPlayCasualFromDaily={handlePlayCasualFromDaily}
             onShareDailyResult={handleShareDailyResult}
             reducedMotion={effectiveReducedMotion}
@@ -1443,6 +1462,7 @@ export function ShoozShell({
             <div className="mx-auto w-full max-w-[720px] lg:max-w-[1200px]">
               <LeaderboardPage
                 repo={leaderboardsRepo}
+                initialBoard={firstBoard}
                 skins={SKIN_ROSTER}
                 refreshKey={leaderboardRefreshKey}
                 onSignIn={accountsEnabled ? () => account.openSheet("sign-in") : undefined}
@@ -1472,6 +1492,15 @@ export function ShoozShell({
           onWalletAction={walletRepo.runDevAction ? handleWalletDevAction : undefined}
         />
       ) : null}
+
+      <WeeklyRewardSheet
+        news={shellMode === "lobby" && !account.sheet ? rankedNews : null}
+        onClose={closeRankedNews}
+        onOpenGacha={() => {
+          closeRankedNews();
+          openTab("gacha");
+        }}
+      />
 
       {/* ---------- Match Menu Sheet ---------- */}
       <MatchMenuSheet

@@ -32,5 +32,9 @@ export function createApiRankedRepository({
         rotateId
       );
     },
+
+    async markNewsSeen(weekId: string): Promise<void> {
+      await apiRequest("/api/ranked/seen", { method: "POST", body: JSON.stringify({ weekId }) }, client);
+    },
   };
 }

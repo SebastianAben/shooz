@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import type { RankedStatus } from "@/contracts/ranked";
+import { getDb } from "@/db";
 import { getAuthConfig } from "@/server/auth";
 import {
   applyIdentityCookies,
@@ -8,6 +9,7 @@ import {
   runWithResolvedPlayer,
   type ResolvedPlayer,
 } from "@/server/identity";
+import { loadRankedNews } from "@/server/ranked";
 import {
   getServerTriviaService,
   handleRouteError,
@@ -54,7 +56,10 @@ export async function GET(request: NextRequest) {
     const status = await runWithResolvedPlayer(resolved, () =>
       getServerTriviaService().getRankedStatus(resolved.playerId)
     );
-    return applyIdentityCookies(jsonNoStore<RankedStatus>(status, 200), resolved);
+    const db = getDb();
+    const answer: RankedStatus =
+      status.open && db ? { ...status, news: await loadRankedNews(db, resolved.playerId) } : status;
+    return applyIdentityCookies(jsonNoStore<RankedStatus>(answer, 200), resolved);
   } catch (error) {
     return handleRouteError(error);
   }

@@ -7,7 +7,7 @@ const RESET = Date.parse("2027-01-04T00:00:00.000Z");
 const week = (matchesLeft: number, endsAtMs: number): RankedStatus => ({
   open: true, weekId: "w", weekEndsAtIso: new Date(endsAtMs).toISOString(), rating: 0,
   division: "sunday_league", bestDivision: "sunday_league", matchesUsed: 15 - matchesLeft, matchesLeft,
-  weeklyScore: 0, countedScores: [], openMatchId: null,
+  weeklyScore: 0, countedScores: [], openMatchId: null, news: null,
 });
 /** The server's clock is `skewMs` behind the browser's. */
 function server(skewMs = 0) {
@@ -25,7 +25,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const mount = (getStatus: () => Promise<RankedStatus>, signedIn: boolean | null = true, accountsEnabled = true) => {
-  const repo = { getStatus };
+  const repo = { getStatus, markNewsSeen: async () => {} };
   return renderHook(() => useRankedStatus({ repo, accountsEnabled, signedIn }));
 };
 
@@ -45,6 +45,13 @@ it.each([0, 5_000])("gives the matches of the new week, with a browser clock %i 
   await wait(61_000);
   await wait(15_000);
   expect(left(result.current.status)).toBe(15);
+});
+
+it("does not hurry the server when the browser's clock is a day ahead", async () => {
+  const getStatus = server(24 * 3_600_000);
+  mount(getStatus);
+  for (let i = 0; i < 60; i += 1) await wait(60_000);
+  expect(getStatus.mock.calls.length).toBeLessThan(12);
 });
 
 it("tries again after a lost connection at the reset, and at once when it is back", async () => {

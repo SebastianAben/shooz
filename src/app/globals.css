@@ -1930,4 +1930,4 @@ body {
 .board-row__score { flex-shrink: 0; color: var(--shooz-gold); font-size: var(--text-display-1); line-height: 1; }
 
 /* The own place stays in view while the list scrolls. */
-.board__me { position: sticky; bottom: -12px; z-index: 1; box-shadow: 0 -6px 0 var(--shooz-bg-base); }
+.board__me { position: sticky; bottom: -12px; z-index: 1; box-shadow: 0 -6px 0 var(--shooz-bg-raised); }

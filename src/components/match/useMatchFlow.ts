@@ -19,6 +19,7 @@ import {
 } from "@/contracts/game";
 import { RANKED_RULES } from "@/contracts/ranked";
 import type {
+  CompleteMatchOptions,
   MatchRepository,
   PostMatchRareExample,
   TriviaRepository,
@@ -462,9 +463,11 @@ export function useMatchFlow({
   const onDailyAlreadyPlayedRef = useRef(onDailyAlreadyPlayed);
   const onDailyDateRolledRef = useRef(onDailyDateRolled);
   const onRankedChangedRef = useRef(onRankedChanged);
-  const finishLaterRunRef = useRef(0);
+  /** Ranked matches the server still has to hear about. Going back into one takes it off. */
+  const unfinishedRef = useRef(new Map<string, symbol>());
+  const resumesRef = useRef<number | undefined>(undefined);
   const finishRankedLaterRef = useRef<
-    (matchId: string, promptIds: readonly string[], forfeit?: boolean) => void
+    (matchId: string, promptIds: readonly string[], options?: CompleteMatchOptions) => void
   >(() => {});
   const dailyDateUtcRef = useRef(dailyDateUtc);
   const recentCasualPromptIdsRef = useRef(recentCasualPromptIds);
@@ -1242,8 +1245,10 @@ export function useMatchFlow({
       // Finalizing match -> Full time
       sendToStage({ type: "RESET_STAGE" });
       dispatchUi({ type: "ADVANCE_REQUESTED", promptIndex });
-      const nowEpoch = Date.now();
-      dispatchEngine({ type: "ADVANCE_PROMPT", nowMs: nowEpoch });
+      const finalWhistle = { type: "ADVANCE_PROMPT", nowMs: Date.now() } as const;
+      dispatchEngine(finalWhistle);
+      // The screen's own result at once: the answer below may come before React has drawn again.
+      const localSummary = matchReducer(currentEngine, finalWhistle).summary;
 
       const matchId = currentEngine.matchId;
       const matchMode = currentEngine.mode;
@@ -1270,7 +1275,6 @@ export function useMatchFlow({
           }
           // The rating and the coins exist only once the server has answered.
           const unconfirmed = !confirmedSummary && hasServerTiming && matchId !== null;
-          const localSummary = engineRef.current.summary;
           const persistedSummary =
             confirmedSummary ??
             (unconfirmed && matchMode === "ranked" && localSummary
@@ -1288,7 +1292,7 @@ export function useMatchFlow({
           setRareExamples(examples);
           dispatchUi({ type: "MATCH_COMPLETED" });
           onSoundEventRef.current?.({ type: "full_time_whistle" });
-          const fallbackSummary = engineRef.current.summary;
+          const fallbackSummary = localSummary;
           const finalSummary = persistedSummary
             ? persistedSummary
             : fallbackSummary && hasServerTiming && matchId && matchMode === "daily"
@@ -1344,6 +1348,8 @@ export function useMatchFlow({
   const enterMatch = useCallback(
     (match: MatchState) => {
       const isResync = isMatchUiInActiveMatch(uiRef.current.beat);
+      unfinishedRef.current.delete(match.matchId);
+      resumesRef.current = match.resumes;
       // The server puts another skin on when the player does not own the one he asked for.
       const matchSkin = equippedSkin?.id === match.equippedSkinId ? equippedSkin
         : SKIN_ROSTER.find((skin) => skin.id === match.equippedSkinId) ?? equippedSkin;
@@ -1417,21 +1423,28 @@ export function useMatchFlow({
    * Asking twice is safe, the server finishes a match once.
    */
   const finishRankedLater = useCallback(
-    (matchId: string, promptIds: readonly string[], forfeit = false) => {
-      const run = ++finishLaterRunRef.current;
+    (matchId: string, promptIds: readonly string[], options?: CompleteMatchOptions) => {
+      const token = Symbol(matchId);
+      unfinishedRef.current.set(matchId, token);
+      const isWaiting = () => unfinishedRef.current.get(matchId) === token;
       void (async () => {
         for (const delayMs of FINISH_RETRY_DELAYS_MS) {
           await new Promise((resolve) => window.setTimeout(resolve, delayMs));
-          if (finishLaterRunRef.current !== run) return;
+          if (!isWaiting()) return;
           try {
-            const summary = await matchRepo.completeMatch(matchId, forfeit ? { forfeit } : undefined);
-            if (finishLaterRunRef.current !== run) return;
+            const summary = await matchRepo.completeMatch(matchId, options);
+            if (!isWaiting()) return;
+            unfinishedRef.current.delete(matchId);
             // Does nothing when another match is on the screen by now.
             dispatchEngine({ type: "SYNC_SUMMARY", summary });
             onMatchCompletedRef.current?.(summary, promptIds);
             return;
           } catch (error) {
-            if (isMatchGone(error)) return;
+            // Refused for good, for example because the match went on in another tab.
+            if (isRefused(error)) {
+              onRankedChangedRef.current?.();
+              return;
+            }
           }
         }
       })();
@@ -1443,7 +1456,7 @@ export function useMatchFlow({
   }, [finishRankedLater]);
   useEffect(
     () => () => {
-      finishLaterRunRef.current += 1;
+      unfinishedRef.current = new Map();
     },
     []
   );
@@ -1539,6 +1552,15 @@ export function useMatchFlow({
         if (sessionRef.current !== session) {
           return;
         }
+        if (targetMode === "ranked" && isMatchGone(error)) {
+          // It ended on another device, by the clock, or while the page was loading: show how.
+          const ended = await Promise.all([matchRepo.getMatch(matchId), matchRepo.completeMatch(matchId)]).catch(() => null);
+          if (sessionRef.current !== session) return;
+          if (ended?.[0]) {
+            showFullTime(ended[0], ended[1]);
+            return;
+          }
+        }
         leaveMatch();
         if (targetMode === "daily") {
           // Reads the attempt back from the server, so the lobby shows where it stands.
@@ -1575,7 +1597,7 @@ export function useMatchFlow({
     async (matchId: string) => {
       if (kickoffRef.current || uiRef.current.beat !== "lobby") return;
       kickoffRef.current = true;
-      finishLaterRunRef.current += 1;
+      unfinishedRef.current.delete(matchId);
       const session = ++sessionRef.current;
       dispatchUi({ type: "KICK_OFF_REQUESTED" });
       await resumeServerMatch(matchId, "ranked", session);
@@ -1591,7 +1613,6 @@ export function useMatchFlow({
         return;
       }
       kickoffRef.current = true;
-      finishLaterRunRef.current += 1;
       const session = ++sessionRef.current;
       const targetMode = overrideMode ?? mode;
 
@@ -1986,15 +2007,20 @@ export function useMatchFlow({
     } else if (shouldForfeitRanked && activeEngine.matchId) {
       const forfeitMatchId = activeEngine.matchId;
       const promptIds = activeEngine.prompts.map((p) => p.id);
+      const options = { forfeit: true, resumes: resumesRef.current };
+      const token = Symbol(forfeitMatchId);
+      unfinishedRef.current.set(forfeitMatchId, token);
       void matchRepo
-        .completeMatch(forfeitMatchId, { forfeit: true })
+        .completeMatch(forfeitMatchId, options)
         .then((summary) => {
           onMatchCompletedRef.current?.(summary, promptIds);
         })
         .catch((error: unknown) => {
+          // The player went back in while this was on its way.
+          if (unfinishedRef.current.get(forfeitMatchId) !== token) return;
           onRankedChangedRef.current?.();
-          if (isMatchGone(error)) return;
-          finishRankedLater(forfeitMatchId, promptIds, true);
+          if (isRefused(error)) return;
+          finishRankedLater(forfeitMatchId, promptIds, options);
           onToastRef.current("No connection. Your Ranked match ends as soon as the server answers.");
         });
     } else if (leftCasualWithAnswers && activeEngine.matchId) {

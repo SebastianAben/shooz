@@ -3,6 +3,7 @@ import type { AccountProfile } from "@/contracts/account";
 import { diffUtcDays, getUtcDateKey } from "@/contracts/daily";
 import { GOAL_TIERS, type GoalTier } from "@/contracts/game";
 import type { DailyStreakRecord } from "@/contracts/repositories";
+import { loadDivisionBadges } from "@/server/ranked/news";
 import { logDbError, matches, players, rankedPlayers, type ShoozDb } from "@/db";
 import { TriviaServiceError, isTriviaServiceError } from "@/server/wallet/serviceError";
 
@@ -73,7 +74,7 @@ export async function loadAccountProfile(
       isNotNull(matches.completedAt),
       eq(matches.leftEarly, false)
     );
-    const [[player], streak, modes, goalRows, [rankedPlayer], [rankedCountRow]] =
+    const [[player], streak, modes, goalRows, [rankedPlayer], [rankedCountRow], badges] =
       await Promise.all([
         db
           .select({ createdAt: players.createdAt })
@@ -117,6 +118,7 @@ export async function loadAccountProfile(
               isNotNull(matches.completedAt)
             )
           ),
+        loadDivisionBadges(db, playerId),
       ]);
     if (!player) {
       throw new TriviaServiceError(
@@ -151,6 +153,7 @@ export async function loadAccountProfile(
               division: rankedPlayer.division,
               bestDivision: rankedPlayer.bestDivision,
               matchesPlayed: rankedMatchesPlayed,
+              badges,
             }
           : null,
     };

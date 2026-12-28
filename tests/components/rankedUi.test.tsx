@@ -21,6 +21,7 @@ const OPEN: Extract<RankedStatus, { open: true }> = {
   weeklyScore: 1350,
   countedScores: [400, 350, 300, 300],
   openMatchId: null,
+  news: null,
 };
 
 beforeEach(() => {

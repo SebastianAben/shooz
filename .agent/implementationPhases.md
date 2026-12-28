@@ -187,13 +187,13 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Ranked Mode yang menampilkan skin pemain secara kosmetik dengan **0 bonus gameplay/skor**, validasi jawaban & batas waktu 25 detik di server (toleransi ±1.5s), dan sistem divisi (*Sunday League* → *Shooz Legend*).
 
 ### `PB12` — Daily, Weekly Ranked & Global Player Leaderboards
-- **Status:** `in_progress` — 29 Desember 2026: dibangun sesuai `docs/pb12-leaderboards-spec.md`; pemeriksaan tiga agent berjalan.
+- **Status:** `done` — 29 Desember 2026: `docs/pb12-leaderboards-spec.md`; diperiksa tiga agent dan temuannya diperbaiki. Pemilik belum melihat layarnya. Belum dites: Safari dan HP fisik.
 - **Dependency:** `PB10`, `PB11`
 - **Skill Prioritas:** `postgres-best-practices`, `emil-design-eng`, `game-ui-ux`.
 - **Deliverable:** Halaman Leaderboard dengan tab **Daily**, **Weekly Ranked**, dan **Global Player**; tie-breaker akurat dan pagination cepat.
 
 ### `PB13` — Automated Weekly Ranked Reset & Reward Distribution
-- **Status:** `planned`
+- **Status:** `in_progress` — 29 Desember 2026: dibangun sesuai `docs/pb13-weekly-rewards-spec.md`; pemeriksaan tiga agent berjalan, sekaligus bug hunt Phase 3.
 - **Dependency:** `PB11`, `PB12`
 - **Skill Prioritas:** `postgres-best-practices`, `test-driven-development`.
 - **Deliverable:** Scheduled job reset mingguan (Senin 00:00 UTC), arsip peringkat akhir pekan, pemberian badge tier, dan distribusi *Gacha Tickets* otomatis.

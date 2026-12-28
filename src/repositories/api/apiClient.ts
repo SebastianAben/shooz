@@ -80,6 +80,8 @@ export interface ApiRequestBehavior {
   readonly observePlayerTag?: boolean;
 }
 
+const MAX_CLOCK_GUESS_MS = 500;
+
 /** The server's clock is somewhere between these two offsets to `performance.now()`. */
 export interface ServerClock {
   current: { readonly low: number; readonly high: number } | null;
@@ -103,7 +105,9 @@ export function noteServerClock(
   const high = Math.min(sample.high, known?.high ?? Infinity);
   // They do not meet when one of the clocks jumped, for example while the device slept.
   clock.current = low <= high ? { low, high } : sample;
-  return (clock.current.low + clock.current.high) / 2;
+  // Not much later than the earliest possible time: after one slow answer nobody knows where the
+  // time went, and a clock that runs ahead would take seconds away from the player.
+  return Math.min((clock.current.low + clock.current.high) / 2, clock.current.low + MAX_CLOCK_GUESS_MS);
 }
 
 /** A request that hangs must end in an error, or the match waits without ever offering Retry. */

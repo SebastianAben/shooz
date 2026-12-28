@@ -82,6 +82,8 @@ export interface CreateMatchInput {
 
 export interface CompleteMatchOptions {
   readonly forfeit?: boolean;
+  /** `MatchState.resumes` of the screen that gives up. The server refuses when the match went on elsewhere. */
+  readonly resumes?: number;
 }
 
 export interface DailyStatus {

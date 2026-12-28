@@ -32,7 +32,7 @@ const match = (played: number): MatchState => ({
   matchId: "m1", mode: "ranked", theme: "matchday", phase: "preview", currentPromptIndex: Math.min(played, 6), totalPrompts: 7,
   prompts: PROMPTS.slice(0, Math.min(played, 6) + 1), results: RESULTS.slice(0, played), equippedSkinId: null, skinBonusActive: false,
   baseScore: 0, skinBonusScore: 0, totalScore: 0, dailyDateUtc: null, startedAtIso: "2026-12-29T10:00:00.000Z",
-  promptStartedAtIso: "2026-12-29T10:00:00.000Z", completedAtIso: null,
+  promptStartedAtIso: "2026-12-29T10:00:00.000Z", completedAtIso: null, resumes: 0,
 });
 
 function setup(played: number, completeMatch: () => Promise<MatchSummary>) {
@@ -69,6 +69,7 @@ describe("Resume Ranked", () => {
     matchRepo.resumeMatch.mockRejectedValueOnce(new ApiRequestError(409, "MATCH_COMPLETED", "over"));
     await act(() => result.current.resumeRanked("m1"));
     expect(matchRepo.createMatch).not.toHaveBeenCalled();
+    // This server has nothing left to show about it.
     expect(result.current.ui.beat).toBe("lobby");
     expect(onRankedChanged).toHaveBeenCalledOnce();
     expect(onToast).toHaveBeenCalledWith("That Ranked match has already ended.");
@@ -88,6 +89,32 @@ describe("Resume Ranked", () => {
   });
 });
 
+it("shows how a match ended that was finished without this screen", async () => {
+  const { result, matchRepo, onToast } = setup(2, async () => SUMMARY);
+  matchRepo.resumeMatch.mockRejectedValueOnce(new ApiRequestError(409, "MATCH_COMPLETED", "over"));
+  (matchRepo.getMatch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(match(7));
+  await act(() => result.current.resumeRanked("m1"));
+  expect(result.current.ui.beat).toBe("summary");
+  expect(result.current.engine.summary).toEqual(SUMMARY);
+  expect(onToast).not.toHaveBeenCalled();
+});
+
+it("puts the server's deadline on the screen by the server's clock", async () => {
+  const { result, matchRepo } = setup(0, async () => SUMMARY);
+  const serverNow = Date.parse("2026-12-29T10:00:00.000Z");
+  (matchRepo.getMatchTiming as ReturnType<typeof vi.fn>).mockReturnValue({
+    currentPromptIndex: 0, answerDurationMs: 25_000,
+    // The answer was written one second ago.
+    serverNowIso: new Date(serverNow - 1_000).toISOString(),
+    serverOffsetMs: serverNow - performance.now(),
+    previewEndsAtIso: new Date(serverNow + 2_000).toISOString(),
+    answerDeadlineIso: new Date(serverNow + 27_000).toISOString(),
+  });
+  const before = performance.now();
+  await act(() => result.current.startMatch("ranked"));
+  expect(result.current.previewDeadlinePerfMs! - before).toBeCloseTo(2_000, -2);
+});
+
 describe("Quitting without a connection", () => {
   it("says so and ends the match when the connection is back", async () => {
     let online = false;
@@ -102,7 +129,7 @@ describe("Quitting without a connection", () => {
     await act(() => vi.advanceTimersByTimeAsync(2_500));
     online = true;
     await act(() => vi.advanceTimersByTimeAsync(5_000));
-    expect(matchRepo.completeMatch).toHaveBeenLastCalledWith("m1", { forfeit: true });
+    expect(matchRepo.completeMatch).toHaveBeenLastCalledWith("m1", { forfeit: true, resumes: 0 });
     expect(onMatchCompleted).toHaveBeenCalledOnce();
     const calls = matchRepo.completeMatch.mock.calls.length;
     await act(() => vi.advanceTimersByTimeAsync(300_000));
@@ -123,11 +150,40 @@ describe("Quitting without a connection", () => {
   });
 });
 
+describe("Quitting and coming back", () => {
+  it("does not end the match when the first request fails only after the player is back", async () => {
+    let fail: (error: Error) => void = () => {};
+    const { result, matchRepo } = setup(1, () => new Promise((_, reject) => { fail = reject; }));
+    await act(() => result.current.startMatch("ranked"));
+    await act(async () => result.current.quitToLobby());
+    await act(() => result.current.resumeRanked("m1"));
+    await act(async () => fail(offline()));
+    await act(() => vi.advanceTimersByTimeAsync(2_900));
+    expect(matchRepo.completeMatch).toHaveBeenCalledOnce();
+    expect(result.current.isInMatch).toBe(true);
+  });
+
+  it.each([
+    ["PLAYER_CHANGED", 409],
+    ["MATCH_RESUMED", 409],
+    ["SIGN_IN_AGAIN", 401],
+  ])("does not try again after %s", async (code, status) => {
+    const { result, matchRepo, onToast } = setup(1, async () => {
+      throw new ApiRequestError(status, code, code);
+    });
+    await act(() => result.current.startMatch("ranked"));
+    await act(async () => result.current.quitToLobby());
+    await act(() => vi.advanceTimersByTimeAsync(300_000));
+    expect(matchRepo.completeMatch).toHaveBeenCalledOnce();
+    expect(onToast).not.toHaveBeenCalled();
+  });
+});
+
 describe("Full Time of a Ranked match", () => {
-  const STATUS: RankedStatus = {
+  const STATUS = {
     open: true, weekId: "2026-W53", weekEndsAtIso: "2027-01-04T00:00:00.000Z", rating: 219, division: "sunday_league",
-    bestDivision: "sunday_league", matchesUsed: 15, matchesLeft: 0, weeklyScore: 350, countedScores: [350], openMatchId: null,
-  };
+    bestDivision: "sunday_league", matchesUsed: 15, matchesLeft: 0, weeklyScore: 350, countedScores: [350], openMatchId: null, news: null,
+  } as const;
   function card(summary: MatchSummary, rankedStatus: RankedStatus | null = STATUS) {
     const calls = { onPlayAgain: vi.fn(), onPlayCasual: vi.fn(), onOpenLeaderboard: vi.fn() };
     render(
@@ -148,7 +204,11 @@ describe("Full Time of a Ranked match", () => {
     expect(onPlayCasual).toHaveBeenCalledOnce();
     expect(screen.getByTestId("full-time-place").textContent).toContain("12 of 1,340");
     screen.getByTestId("full-time-place").click();
-    expect(onOpenLeaderboard).toHaveBeenCalledOnce();
+    expect(onOpenLeaderboard).toHaveBeenCalledExactlyOnceWith("weekly");
+  });
+
+  it("believes the result when the lobby numbers are older", () => {
+    expect(card(SUMMARY, { ...STATUS, matchesUsed: 14, matchesLeft: 1 }).button.textContent).toBe("Play Casual");
   });
 
   it("speaks of last week after Monday 00:00 UTC and offers the next match", () => {
@@ -177,6 +237,14 @@ describe("the server's clock", () => {
     expect(noteServerClock(clock, new Date(server + 1_010).toISOString(), 1_000, 1_040)).toBeCloseTo(server - 10, -2);
     const offset = noteServerClock(clock, new Date(server + 5_020).toISOString(), 5_000, 9_000)!;
     expect(Math.abs(offset - server)).toBeLessThanOrEqual(30);
+  });
+
+  it("takes no seconds from the player after one slow first answer", () => {
+    const server = Date.parse("2026-12-29T10:00:00.000Z");
+    // The request needed eight seconds to get there: the true offset is `server`.
+    const offset = noteServerClock({ current: null }, new Date(server + 8_000).toISOString(), 0, 8_010)!;
+    expect(offset - server).toBeLessThanOrEqual(500);
+    expect(offset - server).toBeGreaterThanOrEqual(-10);
   });
 
   it("starts again when the device slept", () => {

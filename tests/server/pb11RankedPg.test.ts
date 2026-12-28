@@ -707,6 +707,7 @@ describePg("PB11: Server-authoritative Ranked (PostgreSQL)", () => {
       weeklyScore: 0,
       countedScores: [],
       openMatchId: null,
+      news: null,
     });
   });
 
@@ -1442,6 +1443,7 @@ describePg("PB11: Server-authoritative Ranked (PostgreSQL)", () => {
       division: "sunday_league",
       bestDivision: "sunday_league",
       matchesPlayed: 1,
+      badges: [],
     });
   });
 

@@ -38,7 +38,7 @@ function getBoardQuery(board: LeaderboardId, nowMs: number): BoardQuery {
       // Guests play the same Daily; without a name they have no place.
       entries: sql`
         SELECT m.player_id, m.base_score AS score, m.correct_count AS detail, m.completed_at AS reached_at,
-               (SELECT r.division FROM ranked_players r WHERE r.player_id = m.player_id AND r.matches_finished > 0) AS division
+               NULL::text AS division
         FROM matches m
         JOIN players p ON p.id = m.player_id AND p.user_id IS NOT NULL AND p.display_name IS NOT NULL
         WHERE m.mode = 'daily' AND m.daily_date_utc = ${day} AND m.correct_count IS NOT NULL`,
@@ -59,7 +59,7 @@ function getBoardQuery(board: LeaderboardId, nowMs: number): BoardQuery {
     resetsAtMs: null,
     entries: sql`
       SELECT player_id, rating AS score, matches_finished AS detail, updated_at AS reached_at, division
-      FROM ranked_players WHERE matches_finished >= ${LEADERBOARD_RULES.globalMinMatches}`,
+      FROM ranked_players WHERE matches_finished >= ${sql.raw(String(LEADERBOARD_RULES.globalMinMatches))}`,
   };
 }
 
@@ -91,6 +91,29 @@ function toRow(raw: RawRow, rank: number, viewerId: string | null): LeaderboardR
     detail: Number(raw.detail),
     isMe: raw.player_id === viewerId,
   };
+}
+
+const ANONYMOUS_CACHE_MS = 10_000;
+const anonymousPages = new Map<string, { readonly untilMs: number; readonly page: Promise<LeaderboardPage> }>();
+
+/**
+ * For readers without an account, who all see the same: one question to the database per page and ten
+ * seconds, however often the public address is called.
+ */
+export function loadAnonymousLeaderboardPage(
+  db: ShoozDb,
+  board: LeaderboardId,
+  offset: number,
+  nowMs: number = Date.now()
+): Promise<LeaderboardPage> {
+  const key = `${board}:${getBoardQuery(board, nowMs).period}:${offset}`;
+  const known = anonymousPages.get(key);
+  if (known && known.untilMs > nowMs) return known.page;
+  for (const [old, { untilMs }] of anonymousPages) if (untilMs <= nowMs) anonymousPages.delete(old);
+  const page = loadLeaderboardPage(db, { board, offset, viewerId: null, nowMs });
+  anonymousPages.set(key, { untilMs: nowMs + ANONYMOUS_CACHE_MS, page });
+  page.catch(() => anonymousPages.delete(key));
+  return page;
 }
 
 export interface LoadLeaderboardOptions {

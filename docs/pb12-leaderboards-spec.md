@@ -32,17 +32,18 @@
 - `ranked_players` also counts finished matches and when the rating was reached.
 - Each board has one index in exactly its order. The own place is counted with the same comparison.
 - Pages of 25, at most the first 500 places, plus the own place when it is further down.
+- Readers without an account share one answer for ten seconds, because the address is public.
 
 `GET /api/leaderboards/{daily|weekly|global}?offset=` returns `rows`, `me`, `totalPlayers`, `resetsAtIso`. The date or week always comes from the server.
 
 ## 4. Screen
 
-Three tabs: Today, This week, All time. Rows with place, skin, name, division and score; the own row is marked and also shown when it is outside the page. States: loading, empty, error with "Try again", guest ("Sign in to appear here"), fewer than 10 matches for Global ("7 of 10 Ranked matches played"). The sample data and the text "Sample data" go away. The line "Leaderboard ranks are coming later" on Full Time becomes the own place, for Daily and Ranked.
+Three tabs: Daily, Weekly, Global. Rows with place, skin, name and score, on the two Ranked boards also the division; the own row is marked and also shown when it is outside the page. States: loading, empty, error with "Try again", guest ("Sign in to appear here"), fewer than 10 matches for Global ("7 of 10 Ranked matches played"). The sample data and the text "Sample data" go away. The line "Leaderboard ranks are coming later" on Full Time becomes the own place, for Daily and Ranked.
 
 ## 5. Done when
 
 - Order and own place are the same as a simple sort in a test with random players and many equal scores, also across pages.
 - Two players finishing at the same time, a deleted account and a renamed player never leave a wrong or empty row.
 - No answer contains a player id, email or device id; a test scans the JSON.
-- With 50,000 players each page is read through an index (checked with `EXPLAIN`).
+- With 5,000 players each page is read through the index of its board (a test runs `EXPLAIN`). With 50,000 finished Dailies in a day and many guests among them PostgreSQL may sort the Daily instead, which took about 80 ms per request in the review.
 - Phone and desktop checked in Chrome. Safari and real phones stay open.

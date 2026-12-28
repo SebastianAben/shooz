@@ -48,6 +48,8 @@ export type RankedStatus =
       readonly countedScores: readonly number[];
       /** An unfinished match that can be resumed. */
       readonly openMatchId: string | null;
+      /** Closed weeks the player has not been told about. */
+      readonly news: RankedRewardNews | null;
     };
 
 /** Error codes of `POST /api/matches` for Ranked. `RANKED_IN_PROGRESS` carries `matchId` in its details. */
@@ -58,4 +60,30 @@ export type RankedErrorCode =
 
 export interface RankedRepository {
   getStatus(): Promise<RankedStatus>;
+  /** The player has read the news up to and including this week. */
+  markNewsSeen(weekId: string): Promise<void>;
+}
+
+export const RANKED_REWARD_RULES = {
+  /** Finished matches in the week that are needed for the reward. */
+  minMatches: 5,
+} as const;
+
+/** A closed week as its player sees it. The tickets are already in the wallet. */
+export interface RankedWeekReward {
+  readonly weekId: string;
+  readonly place: number;
+  readonly players: number;
+  readonly weeklyScore: number;
+  readonly division: RankedDivision;
+  /** 0 when fewer than five matches were finished. */
+  readonly tickets: number;
+}
+
+/** What the player has not seen yet. */
+export interface RankedRewardNews {
+  readonly latest: RankedWeekReward;
+  /** Closed weeks since the last visit, the latest one included. */
+  readonly weeks: number;
+  readonly totalTickets: number;
 }

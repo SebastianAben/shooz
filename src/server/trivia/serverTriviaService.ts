@@ -155,6 +155,7 @@ export interface StoredServerMatch {
   readonly rankedRatingAfter?: number | null;
   /** How many prompts were actually shown to the player (Daily/Ranked one-at-a-time). */
   readonly shownPromptCount?: number;
+  readonly resumes?: number;
 }
 
 export interface StoredServerMissingAnswerReport {
@@ -875,6 +876,7 @@ export interface CreateServerMatchResponse {
   readonly dailyNumber: number | null;
   readonly nextResetAtUtcIso: string | null;
   readonly startedAtIso: string;
+  readonly resumes: number;
 }
 
 export interface ResumeServerMatchResponse extends CreateServerMatchResponse {
@@ -1705,6 +1707,7 @@ export function createServerTriviaService(
       dailyNumber: state.dailyNumber ?? null,
       nextResetAtUtcIso: state.nextResetAtUtcIso ?? null,
       startedAtIso: match.startedAtIso,
+      resumes: match.resumes ?? 0,
     };
   }
 
@@ -1849,6 +1852,8 @@ export function createServerTriviaService(
         weeklyScore,
         countedScores,
         openMatchId: openMatch?.matchId ?? null,
+        // Added by the route: closed weeks are not a matter of matches.
+        news: null,
       };
     },
 
@@ -2176,7 +2181,9 @@ export function createServerTriviaService(
       if (!match) return null;
       assertMatchAccess(match, clientId);
       const nowMs = now();
-      if (isRankedMatchOverdue(match, nowMs) && (await closeRankedMatchIfOverdue(matchId, nowMs))) {
+      if (isRankedMatchOverdue(match, nowMs)) {
+        // Read again in any case: another request may have closed it first.
+        await closeRankedMatchIfOverdue(matchId, nowMs);
         match = (await store.getMatch(matchId)) ?? match;
       }
       return toPublicMatchState(match);
@@ -2349,9 +2356,8 @@ export function createServerTriviaService(
         ) {
           match = toNextPrompt(match, nowMs);
         }
-        if (match !== stored) {
-          await tx.saveMatch(match);
-        }
+        match = { ...match, resumes: (stored.resumes ?? 0) + 1 };
+        await tx.saveMatch(match);
 
         return {
           kind: "ok",
@@ -2702,6 +2708,18 @@ export function createServerTriviaService(
         const match = await requireMatch(tx, matchId);
         assertMatchAccess(match, clientId);
         const nowMs = now();
+        if (
+          options.forfeit &&
+          options.resumes !== undefined &&
+          !match.summary &&
+          options.resumes !== (match.resumes ?? 0)
+        ) {
+          throw new TriviaServiceError(
+            409,
+            "MATCH_RESUMED",
+            "This match went on in another tab or on another device."
+          );
+        }
         const forceForfeit =
           options.forfeit === true || isRankedMatchOverdue(match, nowMs);
         return await finishMatchInTx(tx, match, nowMs, forceForfeit);

@@ -43,6 +43,13 @@
       "when": 1798485529934,
       "tag": "0005_leaderboards",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798488667200,
+      "tag": "0006_ranked_weeks_close",
+      "breakpoints": true
     }
   ]
 }

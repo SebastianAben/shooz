@@ -17,11 +17,14 @@ import { formatPoints, formatTimeLeft, getDivisionMeta } from "@/components/rank
 import { ApiRequestError } from "@/repositories/api/apiClient";
 import { ShirtThumbnail, useDevicePixelRatio } from "@/components/tabs/LockerRoomCanvas";
 
+/** The shown time has minutes, so this is often enough. */
+const CLOCK_STEP_MS = 20_000;
+
 const BOARDS: Readonly<Record<LeaderboardId, { readonly label: string; readonly metric: string; readonly empty: string }>> = {
   daily: {
     label: "Daily",
     metric: "Points in today's Daily",
-    empty: "Nobody has finished today's Daily yet. Be the first.",
+    empty: "No signed-in player has a place yet. Be the first.",
   },
   weekly: {
     label: "Weekly",
@@ -71,21 +74,24 @@ function viewerNote(page: Page): string | null {
     return `${page.viewer.rankedMatches} of ${LEADERBOARD_RULES.globalMinMatches} Ranked matches played. Finish the rest to get a place.`;
   }
   if (page.me) return null;
-  return page.board === "daily" ? "Finish today's Daily to get a place." : "Finish a Ranked match this week to get a place.";
+  return page.board === "daily"
+    ? "A place needs a finished Daily with at least one answer."
+    : "Finish a Ranked match this week to get a place.";
 }
 
 export interface LeaderboardPageProps {
   readonly repo: LeaderboardsRepository;
   readonly skins: readonly SkinDefinition[];
+  readonly initialBoard?: LeaderboardId;
   readonly refreshKey?: number;
   /** Undefined on a server without accounts. */
   readonly onSignIn?: () => void;
 }
 
 /** The three rankings: place, name, one number. */
-export function LeaderboardPage({ repo, skins, refreshKey = 0, onSignIn }: LeaderboardPageProps) {
+export function LeaderboardPage({ repo, skins, initialBoard = "daily", refreshKey = 0, onSignIn }: LeaderboardPageProps) {
   const dpr = useDevicePixelRatio();
-  const [board, setBoard] = useState<LeaderboardId>("daily");
+  const [board, setBoard] = useState<LeaderboardId>(initialBoard);
   const [page, setPage] = useState<Page | null>(null);
   const [msLeft, setMsLeft] = useState<number | null>(null);
   const [failed, setFailed] = useState<false | "error" | "off">(false);
@@ -117,6 +123,26 @@ export function LeaderboardPage({ repo, skins, refreshKey = 0, onSignIn }: Leade
     void load(board);
   }, [load, board, refreshKey]);
 
+  // The time left counts down, and a new day or week starts with a new list.
+  const resetsAtIso = page?.resetsAtIso ?? null;
+  useEffect(() => {
+    if (resetsAtIso === null) return;
+    const check = () => {
+      const left = Date.parse(resetsAtIso) - Date.now();
+      setMsLeft(left);
+      if (left <= 0) void load(board);
+    };
+    const timer = window.setInterval(check, CLOCK_STEP_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [resetsAtIso, board, load]);
+
   const loadMore = async () => {
     if (!page || page.nextOffset === null || loadingMore) return;
     const request = ++requestRef.current;
@@ -131,7 +157,10 @@ export function LeaderboardPage({ repo, skins, refreshKey = 0, onSignIn }: Leade
       }
       // Places can move between two pages; a player is then listed once, at the newer place.
       const newer = new Set(answer.rows.map((row) => row.displayName));
-      setPage({ ...answer, rows: [...page.rows.filter((row) => !newer.has(row.displayName)), ...answer.rows] });
+      const kept = page.rows.filter(
+        (row) => !newer.has(row.displayName) && !(row.isMe && row.rank !== answer.me?.rank)
+      );
+      setPage({ ...answer, rows: [...kept, ...answer.rows] });
     } catch {
       if (requestRef.current === request) setFailed("error");
     } finally {
@@ -145,8 +174,11 @@ export function LeaderboardPage({ repo, skins, refreshKey = 0, onSignIn }: Leade
   const skinById = (id: string) => skins.find((skin) => skin.id === id);
 
   const chooseTab = (next: LeaderboardId) => {
+    if (next === board && !failed) return;
     setFailed(false);
     setBoard(next);
+    // The same tab after an error: the board does not change, so nothing else would ask again.
+    if (next === board) void load(next);
   };
 
   return (
@@ -191,7 +223,7 @@ export function LeaderboardPage({ repo, skins, refreshKey = 0, onSignIn }: Leade
         ))}
       </div>
 
-      <div id="board-panel" role="tabpanel" aria-labelledby={`board-tab-${board}`} aria-busy={!shown && !failed} className="board__panel">
+      <div id="board-panel" role="tabpanel" tabIndex={0} aria-labelledby={`board-tab-${board}`} aria-busy={!shown && !failed} className="board__panel">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 px-1 text-xs font-semibold text-fg-secondary">
           <span>{BOARDS[board].metric}</span>
           {shown ? (
@@ -237,15 +269,15 @@ export function LeaderboardPage({ repo, skins, refreshKey = 0, onSignIn }: Leade
             <span className="btn-face h-11 px-4 text-sm">{loadingMore ? "Loading…" : "Show more"}</span>
           </button>
         ) : null}
+
+        {meBelow ? (
+          <div className="board__me" data-testid="board-me">
+            <Row board={board} row={meBelow} skin={skinById(meBelow.equippedSkinId)} dpr={dpr} />
+          </div>
+        ) : null}
+
+        {note ? <p className="px-1 text-sm text-fg-secondary">{note}</p> : null}
       </div>
-
-      {meBelow ? (
-        <div className="board__me" data-testid="board-me">
-          <Row board={board} row={meBelow} skin={skinById(meBelow.equippedSkinId)} dpr={dpr} />
-        </div>
-      ) : null}
-
-      {note ? <p className="px-1 text-sm text-fg-secondary">{note}</p> : null}
 
       {shown && !shown.viewer.signedIn && onSignIn ? (
         <button type="button" onClick={onSignIn} data-sfx="tap" className="btn btn-secondary w-full">

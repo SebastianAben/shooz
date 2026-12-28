@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShoozShell } from "@/components/shell/ShoozShell";
 import type { AccountProfile, AccountRepository, AccountStatus } from "@/contracts/account";
+import type { RankedStatus } from "@/contracts/ranked";
 import { ApiRequestError, emitIdentityEvent, resetClientIdentityForTesting } from "@/repositories/api";
 import { createLocalDailyProgressRepository } from "@/repositories/local";
 import { createMemoryWallet } from "../helpers/memoryWallet";
@@ -25,7 +26,7 @@ const PROFILE: AccountProfile = {
   bestDailyScore: 3150,
   bestCasualScore: null,
   goals: { tap_in: 64, inside_box: 51, outside_box: 38, screamer: 17, half_field: 5 },
-  ranked: { rating: 1180, division: "semi_pro", bestDivision: "pro", matchesPlayed: 21 },
+  ranked: { rating: 1180, division: "semi_pro", bestDivision: "pro", matchesPlayed: 21, badges: [{ division: "amateur", weeks: 1 }, { division: "pro", weeks: 3 }] },
 };
 const refuse = (status: number, code: string) => new ApiRequestError(status, code, code);
 
@@ -166,6 +167,7 @@ it("shows the profile and changes the name", async () => {
   expect(ranked).toContain("Semi-Pro");
   expect(ranked).toContain("Best: Pro");
   expect(ranked).toContain("1,180");
+  expect(within(page.getByRole("list", { name: "Weekly badges" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Pro: ×3", "Amateur: ×1"]);
   expect(page.getByText("Best Casual").parentElement!.textContent).toContain("–");
   expect(page.getByText("Half Field Shot").parentElement!.textContent).toContain("5");
   press("Change name");
@@ -214,4 +216,49 @@ it("the server's streak replaces the one in the browser", async () => {
   const card = await screen.findByTestId("mode-card-daily");
   await waitFor(() => expect(card.textContent).toMatch(/\b3\b/));
   expect(card.textContent).not.toContain("99");
+});
+
+describe("the message about the last Ranked week", () => {
+  const news = {
+    latest: { weekId: "2026-W52", place: 12, players: 340, weeklyScore: 1350, division: "semi_pro" as const, tickets: 3 },
+    weeks: 1,
+    totalTickets: 3,
+  };
+  const status = (withNews: boolean): RankedStatus => ({
+    open: true, weekId: "2026-W53", weekEndsAtIso: "2027-01-04T00:00:00.000Z", rating: 1180, division: "semi_pro", bestDivision: "pro",
+    matchesUsed: 0, matchesLeft: 15, weeklyScore: 0, countedScores: [], openMatchId: null, news: withNews ? news : null,
+  });
+
+  it("comes once, says the place and the tickets, and tells the server that it was read", async () => {
+    let read = false;
+    const rankedRepo = {
+      getStatus: vi.fn(async () => status(!read)),
+      markNewsSeen: vi.fn(async () => {
+        read = true;
+      }),
+    };
+    mount(PLAYER, { rankedRepo });
+    const message = await screen.findByTestId("weekly-reward");
+    expect(message.textContent).toContain("12 of 340");
+    expect(message.textContent).toContain("+3 Gacha Tickets");
+    press("Later");
+    await waitFor(() => expect(screen.queryByTestId("weekly-reward")).toBeNull());
+    expect(rankedRepo.markNewsSeen).toHaveBeenCalledExactlyOnceWith("2026-W52");
+  });
+
+  it("stays away after it was read, also when the server did not hear it", async () => {
+    const rankedRepo = {
+      getStatus: vi.fn(async () => status(true)),
+      markNewsSeen: vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    };
+    mount(PLAYER, { rankedRepo });
+    await screen.findByTestId("weekly-reward");
+    press("Later");
+    await waitFor(() => expect(screen.queryByTestId("weekly-reward")).toBeNull());
+    fireEvent(document, new Event("visibilitychange"));
+    await waitFor(() => expect(rankedRepo.getStatus).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId("weekly-reward")).toBeNull();
+  });
 });

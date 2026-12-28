@@ -15,7 +15,7 @@ export interface LeaderboardRow {
   readonly rank: number;
   readonly displayName: string;
   readonly equippedSkinId: string;
-  /** Null for a player without a finished Ranked match. */
+  /** Null on the Daily board, which has nothing to do with Ranked. */
   readonly division: RankedDivision | null;
   /** Daily: points. Weekly: best five together. Global: rating. */
   readonly score: number;

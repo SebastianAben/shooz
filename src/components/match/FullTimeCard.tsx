@@ -3,7 +3,7 @@
 import { Flag, Share2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { getDailyNumber } from "@/contracts/daily";
-import type { MatchPlace } from "@/contracts/leaderboards";
+import type { LeaderboardId, MatchPlace } from "@/contracts/leaderboards";
 import type { RankedStatus } from "@/contracts/ranked";
 import type { PostMatchRareExample } from "@/contracts/repositories";
 import type { MatchSummary, TriviaPromptPublic } from "@/contracts/trivia";
@@ -34,7 +34,7 @@ export interface FullTimeCardProps {
   readonly onPlayAgain: () => void;
   /** The own place on the leaderboard, once the server has answered. */
   readonly place?: MatchPlace | null;
-  readonly onOpenLeaderboard?: () => void;
+  readonly onOpenLeaderboard?: (board: LeaderboardId) => void;
   readonly rankedStatus?: RankedStatus | null;
   /** For Ranked when the matches of the week are used up. */
   readonly onPlayCasual?: () => void;
@@ -150,7 +150,13 @@ export function FullTimeCard({
 
   // The match may belong to a week that is over; what can be played next is in the status.
   const rankedNow = rankedStatus?.open ? rankedStatus : null;
-  const rankedUsedUp = summary.mode === "ranked" && (rankedNow ?? summary.ranked)?.matchesLeft === 0;
+  const isPastWeek = rankedNow !== null && summary.ranked !== undefined && rankedNow.weekId !== summary.ranked.weekId;
+  const matchesLeft = Math.min(
+    rankedNow?.matchesLeft ?? Infinity,
+    // Within the week the result is never older than the status.
+    isPastWeek ? Infinity : (summary.ranked?.matchesLeft ?? Infinity)
+  );
+  const rankedUsedUp = summary.mode === "ranked" && matchesLeft === 0;
   const isWaiting = summary.mode === "ranked" && summary.provisional === true;
   const isSampleBuild = prompts.some((p) => p.isSyntheticFixture);
   const dailyHeaderLine =
@@ -294,7 +300,7 @@ export function FullTimeCard({
         <RankedResult
           key={summary.matchId}
           result={summary.ranked}
-          isPastWeek={rankedNow !== null && rankedNow.weekId !== summary.ranked.weekId}
+          isPastWeek={isPastWeek}
           reducedMotion={reducedMotion}
         />
       ) : null}
@@ -307,13 +313,13 @@ export function FullTimeCard({
       {place && onOpenLeaderboard ? (
         <button
           type="button"
-          onClick={onOpenLeaderboard}
+          onClick={() => onOpenLeaderboard(place.board)}
           data-sfx="tap"
           data-testid="full-time-place"
           className="tactile-press flex min-h-12 w-full items-center justify-between gap-3 border border-line bg-raised px-3 text-left"
         >
           <span className="text-sm font-medium text-fg-secondary">
-            {place.board === "daily" ? "Your place today" : "Your place this week"}
+            {place.board === "daily" ? "Your Daily place" : "Your weekly place"}
           </span>
           <span className="tabular text-sm font-semibold text-fg">
             <span className="font-display text-display-1 font-normal text-gold">{place.rank.toLocaleString("en-US")}</span>{" "}

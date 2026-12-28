@@ -32,7 +32,7 @@ export const POST = withSameOrigin(
       }
 
       const resolved = await resolvePlayer(request);
-      const { forfeit } = await parseJsonObject(request, { optional: true });
+      const { forfeit, resumes } = await parseJsonObject(request, { optional: true });
       if (forfeit !== undefined && typeof forfeit !== "boolean") {
         throw new TriviaServiceError(
           400,
@@ -41,10 +41,14 @@ export const POST = withSameOrigin(
         );
       }
 
+      if (resumes !== undefined && !Number.isInteger(resumes)) {
+        throw new TriviaServiceError(400, "INVALID_RESUMES", "resumes must be an integer.");
+      }
+
       const completed = await runWithResolvedPlayer(resolved, () =>
         getServerTriviaService().completeMatch(
           trimmedId,
-          { forfeit },
+          { forfeit, resumes: resumes as number | undefined },
           resolved.playerId
         )
       );

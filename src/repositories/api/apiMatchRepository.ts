@@ -49,6 +49,7 @@ interface CreateMatchApiResponse {
   readonly dailyNumber: number | null;
   readonly nextResetAtUtcIso: string | null;
   readonly startedAtIso: string;
+  readonly resumes?: number;
 }
 
 interface ResumeMatchApiResponse extends CreateMatchApiResponse {
@@ -131,6 +132,7 @@ export function createApiMatchRepository(
       startedAtIso: started.startedAtIso,
       promptStartedAtIso: started.startedAtIso,
       completedAtIso: null,
+      resumes: started.resumes,
     };
     bridge.matchesById.set(started.matchId, matchState);
     forgetOldMatches(bridge);

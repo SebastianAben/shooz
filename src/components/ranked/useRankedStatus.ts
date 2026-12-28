@@ -6,6 +6,7 @@ import type { RankedRepository, RankedStatus } from "@/contracts/ranked";
 const ACCOUNTS_OFF: RankedStatus = { open: false, reason: "accounts_off" };
 const SIGN_IN: RankedStatus = { open: false, reason: "sign_in" };
 const AFTER_RESET_MS = 15_000;
+const MAX_AFTER_RESET_MS = 60 * 60_000;
 const MAX_RETRY_MS = 5 * 60_000;
 /** setTimeout cannot wait longer than this. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
@@ -23,6 +24,7 @@ export function useRankedStatus({ repo, accountsEnabled, signedIn }: UseRankedSt
   /** Counts failed requests in a row; each one plans the next try. */
   const [failures, setFailures] = useState(0);
   const requestRef = useRef(0);
+  const askedAfterResetRef = useRef(0);
   const asks = accountsEnabled && signedIn === true;
 
   const refresh = useCallback((): Promise<void> => {
@@ -66,10 +68,10 @@ export function useRankedStatus({ repo, accountsEnabled, signedIn }: UseRankedSt
       if (document.visibilityState === "visible") void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
-    // On a clock that runs fast the old week comes back once more; then ask again shortly after.
-    const untilReset = loaded?.open
-      ? Math.max(AFTER_RESET_MS, Date.parse(loaded.weekEndsAtIso) - Date.now() + 1000)
-      : Infinity;
+    // On a clock that runs fast the old week comes back; then ask again, each time a little later.
+    const left = loaded?.open ? Date.parse(loaded.weekEndsAtIso) - Date.now() + 1000 : Infinity;
+    if (left > 0) askedAfterResetRef.current = 0;
+    const untilReset = left > 0 ? left : Math.min(MAX_AFTER_RESET_MS, AFTER_RESET_MS * 2 ** askedAfterResetRef.current++);
     const timer = untilReset < MAX_TIMEOUT_MS ? window.setTimeout(() => void refresh(), untilReset) : undefined;
     return () => {
       document.removeEventListener("visibilitychange", onVisible);

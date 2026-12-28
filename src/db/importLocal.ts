@@ -389,6 +389,7 @@ export async function importLocalToDatabase(
                 leftEarly: row.leftEarly,
                 coinsPending: row.coinsPending,
                 allPromptsAnswered: row.allPromptsAnswered,
+                correctCount: row.correctCount,
                 state: row.state,
               })
               .where(eq(matches.id, row.id));

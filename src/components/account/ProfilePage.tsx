@@ -80,6 +80,7 @@ export function ProfilePage({
     }
   };
 
+  const badges = [...(profile?.ranked?.badges ?? [])].sort((a, b) => (isHigherDivision(a.division, b.division) ? -1 : 1));
   const rarity = SKIN_RARITY_TOKENS[equippedSkin.rarity];
   const owns = (skin: SkinDefinition) => ownedSkinIds?.includes(skin.id) ?? false;
   const collection = [...skins.filter(owns), ...skins.filter((skin) => !owns(skin))];
@@ -166,6 +167,17 @@ export function ProfilePage({
                 <span className="tabular block font-display text-display-2 font-normal text-gold">{amount(profile.ranked.rating)}</span>
               </p>
             </div>
+            {badges.length > 0 ? (
+              <ul aria-label="Weekly badges" className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3">
+                {badges.map(({ division, weeks }) => (
+                  <li key={division} title={getDivisionMeta(division).label} className="flex items-center gap-1.5">
+                    <DivisionBadge division={division} size={32} />
+                    <span className="sr-only">{getDivisionMeta(division).label}: </span>
+                    <span className="tabular text-sm font-semibold text-fg">×{amount(weeks)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 

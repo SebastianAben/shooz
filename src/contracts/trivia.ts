@@ -121,6 +121,8 @@ export interface MatchState {
   readonly startedAtIso: string;
   readonly promptStartedAtIso: string | null;
   readonly completedAtIso: string | null;
+  /** How often the match was taken up again, in any tab and on any device. */
+  readonly resumes?: number;
 }
 
 export interface MatchSummary {

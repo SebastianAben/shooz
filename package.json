@@ -17,7 +17,8 @@
     "db:push": "drizzle-kit push",
     "db:import-local": "node scripts/db-import-local.mjs",
     "db:clean-guests": "node scripts/db-clean-guests.mjs",
-    "account:rename": "node scripts/account-rename.mjs"
+    "account:rename": "node scripts/account-rename.mjs",
+    "ranked:close-weeks": "node scripts/ranked-close-weeks.mjs"
   },
   "dependencies": {
     "better-auth": "1.7.32",

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { LeaderboardId, LeaderboardRow } from "@/contracts/leaderboards";
 import { authUsers, matches, players, rankedPlayers, rankedWeeks, wallets } from "@/db";
 import { RANKED_DIVISIONS } from "@/contracts/leaderboard";
-import { loadLeaderboardPage } from "@/server/leaderboards";
+import { loadAnonymousLeaderboardPage, loadLeaderboardPage } from "@/server/leaderboards";
 import { createServerTriviaService, type StoredServerMatch } from "@/server/trivia/serverTriviaService";
 import { createPgTriviaStore } from "@/server/trivia/pgTriviaStore";
 import { loadCuratedDataset } from "@/server/trivia/datasetLoader";
@@ -151,6 +151,18 @@ describePg("PB12: leaderboards (PostgreSQL)", () => {
     expect((await at("global", "2027-01-04T00:00:00.000Z")).rows.length).toBeGreaterThan(0);
   });
 
+  it("asks the database once in ten seconds for readers without an account", async () => {
+    const [a, b] = await addAccounts(2);
+    const read = (nowMs: number) => loadAnonymousLeaderboardPage(pg.db, "daily", 0, nowMs);
+    await addDaily({ ...a!, score: 10, detail: 1, atMs: NOW });
+    const [first, second] = await Promise.all([read(NOW), read(NOW)]);
+    expect(second).toBe(first);
+    await addDaily({ ...b!, score: 20, detail: 1, atMs: NOW });
+    expect((await read(NOW + 9_999)).totalPlayers).toBe(1);
+    expect((await read(NOW + 10_000)).rows.map((r) => r.displayName)).toEqual([b!.name, a!.name]);
+    expect((await read(NOW + 86_400_000)).totalPlayers).toBe(0);
+  });
+
   it("never sends an id or an email, follows a new name, and drops a deleted account", async () => {
     const entries = randomEntries(await addAccounts(4), 3);
     await fill(entries);
@@ -204,6 +216,38 @@ describePg("PB12: leaderboards (PostgreSQL)", () => {
       expect(page.nextOffset).toBeNull();
       expect(plans[0], board).toContain(indexes[board]);
     }
+  });
+
+  it("gives a real Daily a place only when something was answered", async () => {
+    const accounts = await addAccounts(2);
+    let clock = NOW;
+    const dataset = loadCuratedDataset();
+    const service = createServerTriviaService({ dataset, store: createPgTriviaStore({ db: pg.db }), now: () => clock });
+    for (const [index, { id }] of accounts.entries()) {
+      const match = await service.createMatch({ mode: "daily", clientId: id });
+      for (let i = 0; i < 7; i += 1) {
+        clock += 4_000;
+        if (index === 0 && i === 0) {
+          const { answers } = dataset.prompts.find((p) => p.id === match.prompts[0]!.id)!;
+          await service.evaluateAnswer(match.matchId, { promptId: match.prompts[0]!.id, rawInput: answers[0]!.canonicalName }, id);
+        } else clock += 30_000;
+        if (i < 6) await service.advancePrompt(match.matchId, id);
+      }
+      await service.completeMatch(match.matchId, {}, id);
+    }
+    const page = await loadLeaderboardPage(pg.db, { board: "daily", offset: 0, viewerId: accounts[1]!.id, nowMs: NOW });
+    expect(page.rows.map((r) => [r.displayName, r.detail])).toEqual([["P_0", 1]]);
+    expect(page.me).toBeNull();
+  });
+
+  it("keeps the time of a rating that a match did not change", async () => {
+    const [a] = await addAccounts(1);
+    await pg.db.insert(rankedPlayers).values({ playerId: a!.id, rating: 3, division: "sunday_league", bestDivision: "sunday_league", matchesFinished: 10, updatedAt: new Date(NOW - 86_400_000) });
+    const service = createServerTriviaService({ dataset: loadCuratedDataset(), store: createPgTriviaStore({ db: pg.db }), now: () => NOW });
+    const match = await service.createMatch({ mode: "ranked", clientId: a!.id, callerKind: "account" });
+    // 3 + round((0 - 3) / 8) = 3
+    await service.completeMatch(match.matchId, { forfeit: true }, a!.id);
+    expect((await pg.db.select().from(rankedPlayers))[0]).toMatchObject({ rating: 3, matchesFinished: 11, updatedAt: new Date(NOW - 86_400_000) });
   });
 
   it("is written with every finished Ranked match", async () => {

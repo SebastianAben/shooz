@@ -55,6 +55,41 @@ describe("Leaderboard page", () => {
     expect(screen.queryByText("Show more")).toBeNull();
   });
 
+  it("shows the new own place when somebody passed the player between two pages", async () => {
+    await open(async (board, offset = 0) =>
+      offset === 0
+        ? page(board, { rows: [row(1, { displayName: "Me", isMe: true }), row(2)], me: row(1, { displayName: "Me", isMe: true }), nextOffset: 2 })
+        : page(board, { rows: [row(3), row(4)], me: row(2, { displayName: "Me", isMe: true }) })
+    );
+    await act(async () => fireEvent.click(screen.getByText("Show more")));
+    expect(names().some((text) => text!.includes("Me"))).toBe(false);
+    expect(screen.getByTestId("board-me").textContent).toMatch(/^2.*Me/);
+  });
+
+  it("goes over to the new day by itself, also with a clock that is a little fast", async () => {
+    vi.useFakeTimers();
+    const midnight = Date.parse("2026-12-30T00:00:00.000Z");
+    vi.setSystemTime(midnight - 90_000);
+    const getPage = vi.fn(async (board: LeaderboardId) =>
+      Date.now() - 30_000 < midnight
+        ? page(board, { resetsAtIso: "2026-12-30T00:00:00.000Z" })
+        : page(board, { period: "2026-12-30", resetsAtIso: "2026-12-31T00:00:00.000Z", rows: [row(1, { displayName: "New_day" })] })
+    );
+    await open(getPage);
+    expect(screen.getByTestId("board-count").textContent).toContain("2m left");
+    for (let i = 0; i < 9; i += 1) await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(names()[0]).toContain("New_day");
+    expect(screen.getByTestId("board-count").textContent).toMatch(/2[34]h/);
+    vi.useRealTimers();
+  });
+
+  it("opens with the ranking that was asked for", async () => {
+    const getPage = vi.fn(async (board: LeaderboardId) => page(board));
+    render(<LeaderboardPage repo={{ getPage }} skins={[]} initialBoard="weekly" />);
+    await act(async () => {});
+    expect(getPage).toHaveBeenCalledExactlyOnceWith("weekly");
+  });
+
   it("starts again when a new day began before the next page", async () => {
     const getPage = vi.fn(async (board: LeaderboardId, offset = 0) =>
       offset > 0 || getPage.mock.calls.length > 1
@@ -106,7 +141,8 @@ describe("Leaderboard page", () => {
     });
     expect(screen.getByRole("alert")).toBeTruthy();
     broken = false;
-    await act(async () => fireEvent.click(screen.getByText("Try again")));
+    // The tab that is open already is a second way to try again.
+    await act(async () => fireEvent.click(screen.getByText("Daily")));
     expect(screen.getByText(/Be the first/)).toBeTruthy();
   });
 });

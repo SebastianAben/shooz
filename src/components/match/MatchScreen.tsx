@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react"
 import { MATCH_CONFIG, type GameMode } from "@/contracts/game";
 import type { DailyEntry } from "@/contracts/repositories";
 import type { SkinDefinition } from "@/contracts/skins";
-import type { MatchPlace } from "@/contracts/leaderboards";
+import type { LeaderboardId, MatchPlace } from "@/contracts/leaderboards";
 import type { RankedStatus } from "@/contracts/ranked";
 import { AnswerCombobox } from "./AnswerCombobox";
 import { CountdownBar } from "./CountdownBar";
@@ -44,7 +44,7 @@ export interface MatchScreenProps {
   readonly rankedStatus?: RankedStatus | null;
   readonly onRankedSignIn?: () => void;
   readonly matchPlace?: MatchPlace | null;
-  readonly onOpenLeaderboard?: () => void;
+  readonly onOpenLeaderboard?: (board: LeaderboardId) => void;
   readonly onPlayCasualFromDaily?: () => void;
   readonly onShareDailyResult?: () => void;
   readonly reducedMotion: boolean;

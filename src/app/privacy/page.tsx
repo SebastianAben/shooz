@@ -43,7 +43,7 @@ export default function PrivacyPage() {
             <li>We do not ask Google for your name or photo, and we do not keep them.</li>
             <li>Your email is used to recognise your account. Other players never see it, and we do not send it to anyone.</li>
             <li>You choose your own player name. Other players see it on the leaderboards, so do not use your real name if you want to stay unknown.</li>
-            <li>The leaderboards show your player name, your skin, your division and your scores to everybody.</li>
+            <li>The leaderboards show your player name, your skin, your division and the numbers of your matches, such as points and correct answers, to everybody.</li>
           </ul>
         </Part>
 

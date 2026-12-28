@@ -56,6 +56,8 @@ export interface AccountProfileRanked {
   readonly division: RankedDivision;
   readonly bestDivision: RankedDivision;
   readonly matchesPlayed: number;
+  /** Rewarded weeks per division. */
+  readonly badges: readonly { readonly division: RankedDivision; readonly weeks: number }[];
 }
 
 /** The numbers on the player's own profile. All of them are counted by the server. */

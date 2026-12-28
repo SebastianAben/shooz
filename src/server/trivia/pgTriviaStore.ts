@@ -1155,7 +1155,11 @@ export function createPgTriviaStore(
                 division: divisionAfter,
                 bestDivision,
                 matchesFinished: sql`${rankedPlayers.matchesFinished} + 1`,
-                updatedAt: new Date(params.completedAtMs),
+                // Among equal ratings the one who reached it first stays ahead.
+                updatedAt:
+                  ratingAfter === ratingBefore
+                    ? sql`${rankedPlayers.updatedAt}`
+                    : new Date(params.completedAtMs),
               },
             });
 

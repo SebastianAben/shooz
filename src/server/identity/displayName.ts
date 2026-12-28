@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
+import { DISPLAY_NAME_PATTERN } from "@/contracts/account";
 import { TriviaServiceError } from "@/server/wallet/serviceError";
 
-export const DISPLAY_NAME_PATTERN = /^[A-Za-z0-9_]{3,16}$/;
+export { DISPLAY_NAME_PATTERN };
 export const DISPLAY_NAME_CHANGE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**

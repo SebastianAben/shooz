@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
+import { getDb } from "@/db";
 import {
   applyIdentityCookies,
+  loadDailyStreak,
   resolvePlayer,
   runWithResolvedPlayer,
 } from "@/server/identity";
@@ -14,7 +16,13 @@ export async function GET(request: NextRequest) {
     const status = await runWithResolvedPlayer(resolved, () =>
       getServerTriviaService().getDailyStatus(resolved.playerId)
     );
-    return applyIdentityCookies(jsonNoStore(status), resolved);
+    const db = getDb();
+    const streak =
+      db && resolved.playerId ? await loadDailyStreak(db, resolved.playerId) : undefined;
+    return applyIdentityCookies(
+      jsonNoStore(streak ? { ...status, streak } : status),
+      resolved
+    );
   } catch (error) {
     return handleRouteError(error);
   }

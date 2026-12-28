@@ -26,8 +26,10 @@ import {
   type ThemeId,
 } from "@/contracts/game";
 import type {
+  DailyEntry,
   DailyProgress,
   DailyProgressRepository,
+  DailyStreakRecord,
   MatchRepository,
   TriviaRepository,
   UserPreferencesRepository,
@@ -38,6 +40,7 @@ import {
   type WalletRepository,
   type WalletView,
 } from "@/contracts/gacha";
+import type { AccountRepository, AccountStatus } from "@/contracts/account";
 import type { SkinDefinition } from "@/contracts/skins";
 import {
   INITIAL_STAGE_STATE,
@@ -69,6 +72,10 @@ import {
   PixelStadiumStage,
   type PixelStadiumStageHandle,
 } from "@/components/stage/PixelStadiumStage";
+import { AccountButton } from "@/components/account/AccountButton";
+import { AccountSheets } from "@/components/account/AccountSheets";
+import { ProfilePage } from "@/components/account/ProfilePage";
+import { useAccount, type AccountReturn } from "@/components/account/useAccount";
 import { GachaPage } from "@/components/tabs/GachaPage";
 import { celebrationName } from "@/components/tabs/gachaText";
 import { LeaderboardPreview } from "@/components/tabs/LeaderboardPreview";
@@ -94,6 +101,7 @@ import { useExitPresence } from "@/components/match/FloatingPanel";
 import type { StageAnimationEvent } from "@/engine/stage/stadiumStageController";
 import {
   createApiRepositories,
+  createApiAccountRepository,
   fetchEntityCatalog,
   WALLET_CACHE_STORAGE_KEY,
   createApiWalletRepository,
@@ -104,6 +112,7 @@ import {
   LOCAL_PREFERENCES_STORAGE_KEY,
   ALL_STAR_MIX,
   SKIN_ROSTER,
+  applyDailyCompletion,
   createLocalDailyProgressRepository,
   createLocalUserPreferencesRepository,
   resolveStreakForDisplay,
@@ -120,6 +129,8 @@ import { StageDebugDrawer } from "./StageDebugDrawer";
 import { KrillIcon } from "./KrillIcon";
 
 type NavTabId = "play" | "locker_room" | "gacha" | "leaderboard";
+/** The profile is opened from the top bar, so it has no tab of its own. */
+type PageId = NavTabId | "profile";
 
 const NAV_TABS: readonly {
   readonly id: NavTabId;
@@ -153,6 +164,10 @@ export interface FootballKrillionShellProps {
   };
   readonly matchRepo?: MatchRepository;
   readonly nowFn?: () => number;
+  /** False on a server without Google sign-in: no button and no questions. */
+  readonly accountsEnabled?: boolean;
+  readonly accountRepo?: AccountRepository;
+  readonly navigate?: (url: string) => void;
 }
 
 /** The goal before a celebration that was asked for in the Locker Room. */
@@ -169,6 +184,10 @@ const EMPTY_DAILY_PROGRESS: DailyProgress = {
   completedByDateUtc: {},
 };
 
+function goToUrl(url: string): void {
+  window.location.assign(url);
+}
+
 function subscribeSystemReducedMotion(onStoreChange: () => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return () => {};
@@ -176,6 +195,20 @@ function subscribeSystemReducedMotion(onStoreChange: () => void): () => void {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
   mq.addEventListener("change", onStoreChange);
   return () => mq.removeEventListener("change", onStoreChange);
+}
+
+/**
+ * The server counts the streak. A Daily that just ended is added here until the server's next answer.
+ * Without a database there is only the browser's own count.
+ */
+function withServerStreak(
+  progress: DailyProgress,
+  streak: DailyStreakRecord | null,
+  entry: DailyEntry | null
+): DailyProgress {
+  if (!streak) return progress;
+  const counted: DailyProgress = { ...EMPTY_DAILY_PROGRESS, ...streak };
+  return entry ? applyDailyCompletion(counted, entry) : counted;
 }
 
 function getSystemReducedMotionSnapshot(): boolean {
@@ -200,6 +233,9 @@ export function FootballKrillionShell({
   triviaRepo: providedTriviaRepo,
   matchRepo: providedMatchRepo,
   nowFn = Date.now,
+  accountsEnabled = false,
+  accountRepo: providedAccountRepo,
+  navigate = goToUrl,
 }: FootballKrillionShellProps) {
   const shellRootRef = useRef<HTMLDivElement | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
@@ -220,6 +256,11 @@ export function FootballKrillionShell({
   const defaultApiRepos = useMemo(() => createApiRepositories(), []);
   const triviaRepo = providedTriviaRepo ?? defaultApiRepos.triviaRepo;
   const matchRepo = providedMatchRepo ?? defaultApiRepos.matchRepo;
+  const defaultAccountRepo = useMemo(
+    () => createApiAccountRepository({ bridge: defaultApiRepos.bridge }),
+    [defaultApiRepos]
+  );
+  const accountRepo = providedAccountRepo ?? defaultAccountRepo;
   const soundEngine = useMemo(
     () => providedSoundEngine ?? getGameSoundEngine(),
     [providedSoundEngine]
@@ -248,7 +289,7 @@ export function FootballKrillionShell({
   const [prefsHydrated, setPrefsHydrated] = useState(false);
   const soundPreferenceChangedRef = useRef(false);
 
-  const [activeTab, setActiveTab] = useState<NavTabId>("play");
+  const [activeTab, setActiveTab] = useState<PageId>("play");
   const [mode, setMode] = useState<GameMode>("casual");
   const [selectedSkinId, setSelectedSkinId] = useState<string>(
     GACHA_ECONOMY.starterSkinId
@@ -349,19 +390,48 @@ export function FootballKrillionShell({
     serverDailyStatus?.serverDailyDateUtc === activeDailyDateUtc &&
     serverDailyStatus.attempt?.summary === null;
 
+  const serverStreak = serverDailyStatus?.streak ?? null;
   const dailyStreak = useMemo(
-    () => resolveStreakForDisplay(dailyProgress, activeDailyDateUtc),
-    [dailyProgress, activeDailyDateUtc]
+    () => resolveStreakForDisplay(
+      withServerStreak(dailyProgress, serverStreak, todayDailyEntry),
+      activeDailyDateUtc
+    ),
+    [dailyProgress, serverStreak, todayDailyEntry, activeDailyDateUtc]
   );
 
-  const showToast = useCallback((text: string) => {
+  const showToast = useCallback((text: string, atTop = false) => {
     toastSeqRef.current += 1;
-    setToast({ id: toastSeqRef.current, text });
+    setToast({ id: toastSeqRef.current, text, atTop });
   }, []);
+  const showPlainToast = useCallback((text: string) => showToast(text), [showToast]);
 
   const dismissToast = useCallback(() => {
     setToast(null);
   }, []);
+
+  const handleAccountReturn = (reason: AccountReturn, status: AccountStatus | null) => {
+    if (reason === "signed-out" || reason === "deleted") {
+      if (!status?.signedIn) {
+        showToast(reason === "deleted" ? "Your account is deleted." : "You are signed out.", true);
+      }
+      return;
+    }
+    if (!status?.signedIn || status.setupNeeded) return;
+    if (reason === "signed-in") showToast(`Welcome back, ${status.displayName ?? "player"}`, true);
+    else if (reason === "confirm-delete") {
+      setActiveTab("profile");
+      account.openSheet("delete");
+    }
+  };
+  const account = useAccount({
+    enabled: accountsEnabled,
+    repo: accountRepo,
+    navigate,
+    onReturn: handleAccountReturn,
+    // The guest's things are gone from the browser after "Start fresh".
+    onStarted: () => showToast("Your collection is saved.", true),
+  });
+  const accountReady = account.ready;
 
   const stageDispatch = useCallback((command: StageCommand) => {
     stageRef.current?.dispatch(command);
@@ -473,12 +543,13 @@ export function FootballKrillionShell({
       const entry = summaryToDailyEntry(summary, fallbackDateUtc);
       const nextProgress = await dailyProgressRepo.recordCompletion(entry);
       setDailyProgress(nextProgress);
+      const before = withServerStreak(prevProgress, serverStreak, null);
+      const after = withServerStreak(nextProgress, serverStreak, entry);
       setLastDailyNewBest(
-        nextProgress.bestStreak > prevProgress.bestStreak &&
-          nextProgress.currentStreak === nextProgress.bestStreak
+        after.bestStreak > before.bestStreak && after.currentStreak === after.bestStreak
       );
     },
-    [dailyProgressRepo]
+    [dailyProgressRepo, serverStreak]
   );
 
   const handleMatchCompleted = useCallback(
@@ -649,18 +720,18 @@ export function FootballKrillionShell({
     return () => {
       cancelled = true;
     };
-  }, [dailyProgressRepo]);
+  }, [dailyProgressRepo, accountReady]);
 
   // The wallet: the last known copy at once, then the server's.
   useEffect(() => {
     void (async () => {
       const cached = walletRepo.getCachedWallet?.() ?? null;
       if (cached) applyWallet(cached);
-      await refreshWallet();
+      if (accountReady) await refreshWallet();
     })().catch(() => {
       // The Gacha page offers another try; everything else works with the last copy.
     });
-  }, [walletRepo, applyWallet, refreshWallet]);
+  }, [walletRepo, applyWallet, refreshWallet, accountReady]);
 
   // Another tab changed the coins, the Daily result or the sound setting.
   useEffect(() => {
@@ -685,10 +756,10 @@ export function FootballKrillionShell({
 
   // Fetch on mount and after midnight on the server-aligned clock.
   useEffect(() => {
-    if (activeDailyDateUtc !== lastDailyStatusDateRef.current) {
+    if (accountReady && activeDailyDateUtc !== lastDailyStatusDateRef.current) {
       void refreshDailyStatus(activeDailyDateUtc);
     }
-  }, [activeDailyDateUtc, refreshDailyStatus]);
+  }, [activeDailyDateUtc, refreshDailyStatus, accountReady]);
 
   // Smooth 600ms tick-up of top-bar Krill Coins after match completion (instant on reducedMotion)
   useEffect(() => {
@@ -795,7 +866,8 @@ export function FootballKrillionShell({
     return () => {
       cancelled = true;
     };
-  }, [prefsRepo]);
+    // After "Start fresh" the guest's shard goal is gone.
+  }, [prefsRepo, accountReady]);
 
   useEffect(() => {
     return () => {
@@ -934,13 +1006,22 @@ export function FootballKrillionShell({
     setTrySkinId(skin.id);
     setCelebrating(skin);
   }, []);
-  const openTab = useCallback((tab: NavTabId) => {
+  const openTab = useCallback((tab: PageId) => {
     if (celebrating) endCelebration();
     if (tab !== "locker_room") setTrySkinId(null);
     setActiveTab(tab);
     // Coins from a match that could not be paid at once arrive when the wallet is read.
-    if (tab === "gacha" || tab === "locker_room") void refreshWallet().catch(() => {});
+    if (tab !== "play" && tab !== "leaderboard") void refreshWallet().catch(() => {});
   }, [celebrating, endCelebration, refreshWallet]);
+
+  const handleAccountPress = async () => {
+    // Without an answer from the server we do not know yet who this is.
+    const status = account.status ?? (await account.load());
+    if (status?.signedIn) {
+      if (!status.setupNeeded) openTab("profile");
+    } else if (status) account.openSheet("sign-in");
+    else showToast("The server could not be reached. Try again.", true);
+  };
 
   const receiveMatchStageEvent = flow.handleStageAnimationEvent;
   const handleStageAnimationEvent = useCallback(
@@ -1197,6 +1278,16 @@ export function FootballKrillionShell({
                   Motion: {MOTION_LABELS[motionPref]}
                 </span>
               </button>
+
+              {accountsEnabled ? (
+                <AccountButton
+                  signedIn={account.isSignedIn}
+                  displayName={account.displayName}
+                  skin={equippedSkin}
+                  isCurrent={activeTab === "profile"}
+                  onPress={() => void handleAccountPress()}
+                />
+              ) : null}
             </div>
           </div>
         )}
@@ -1269,6 +1360,20 @@ export function FootballKrillionShell({
               onBack={() => openTab("play")}
               theme={theme}
               reducedMotion={effectiveReducedMotion}
+            />
+          </div>
+        ) : activeTab === "profile" ? (
+          <div key="profile" className="shell-page">
+            <ProfilePage
+              account={account}
+              getProfile={accountRepo.getProfile}
+              skins={SKIN_ROSTER}
+              equippedSkin={equippedSkin}
+              ownedSkinIds={wallet?.ownedSkinIds ?? null}
+              theme={theme}
+              reducedMotion={effectiveReducedMotion}
+              onBack={() => openTab("play")}
+              onToast={showPlainToast}
             />
           </div>
         ) : activeTab === "gacha" ? (
@@ -1369,6 +1474,8 @@ export function FootballKrillionShell({
           </div>
         </nav>
       ) : null}
+
+      <AccountSheets account={account} skins={SKIN_ROSTER} />
 
       {/* ---------- Global Single Toaster ---------- */}
       <Toast

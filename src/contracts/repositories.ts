@@ -95,6 +95,15 @@ export interface DailyStatus {
   readonly dailyNumber: number;
   readonly nextResetAtUtcIso: string;
   readonly attempt: { readonly matchId: string; readonly summary: MatchSummary | null } | null;
+  /** Counted by the server from finished Dailies. Missing when it runs without a database. */
+  readonly streak?: DailyStreakRecord;
+}
+
+/** A streak as it stood on its last day. Whether it is still alive depends on today. */
+export interface DailyStreakRecord {
+  readonly currentStreak: number;
+  readonly bestStreak: number;
+  readonly lastCompletedDateUtc: string | null;
 }
 
 export interface DailyDateRolledDetails {

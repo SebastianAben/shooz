@@ -175,7 +175,7 @@ Syarat sebuah PBI berstatus `done`:
 ## 4. Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards
 
 ### `PB10` — Lightweight Authentication & Guest-to-Account Migration
-- **Status:** `in_progress` — 27 Desember 2026: D1–D10 di `docs/pb10-accounts-spec.md` disetujui pemilik; uji coba library login lulus dengan Google tiruan. Langkah 1–5 selesai (28 Desember 2026): PostgreSQL, service async, salinan `.data/`, login Google di server dengan Google tiruan, pindah tamu, nama, keluar, hapus akun. Gambar layar disetujui pemilik (28 Desember 2026); berikutnya langkah 6: membangun layarnya. Login dengan Google asli wajib diuji sebelum `done`; pemilik menyiapkan kredensialnya belakangan.
+- **Status:** `in_progress` — 27 Desember 2026: D1–D10 di `docs/pb10-accounts-spec.md` disetujui pemilik; uji coba library login lulus dengan Google tiruan. Langkah 1–7 selesai (28 Desember 2026): PostgreSQL, service async, salinan `.data/`, login Google di server dengan Google tiruan, pindah tamu, nama, keluar, hapus akun, layar yang disetujui pemilik, profil, dan streak dari server. Berikutnya langkah 8: uji Google asli dan cek terakhir. Login dengan Google asli wajib diuji sebelum `done`; pemilik menyiapkan kredensialnya belakangan.
 - **Dependency:** `PB03`, `PB08`
 - **Skill Prioritas:** `auth-implementation-patterns`, `nextjs-app-router-patterns`, `postgres-best-practices`.
 - **Deliverable:** Login ringan (Google/Email/Username), migrasi progres & koleksi guest dari `localStorage` ke akun, dan profil pemain.

@@ -1,0 +1,212 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { FootballKrillionShell } from "@/components/shell/FootballKrillionShell";
+import type { AccountProfile, AccountRepository, AccountStatus } from "@/contracts/account";
+import { ApiRequestError, emitIdentityEvent, resetClientIdentityForTesting } from "@/repositories/api";
+import { createLocalDailyProgressRepository } from "@/repositories/local";
+import { createMemoryWallet } from "../helpers/memoryWallet";
+
+vi.mock("@/components/stage/PixelStadiumStage", () => ({ PixelStadiumStage: () => null }));
+
+const TODAY = "2026-12-28";
+const GUEST: AccountStatus = { accountsEnabled: true, signedIn: false };
+const PLAYER: AccountStatus = {
+  accountsEnabled: true, signedIn: true, setupNeeded: false, displayName: "Nutmeg_77", nextNameChangeAtIso: null,
+};
+const SETUP: AccountStatus = {
+  accountsEnabled: true, signedIn: true, setupNeeded: true, suggestedDisplayName: "Volley123",
+  guest: { krillCoins: 1240, gachaTickets: 1, jerseyShards: 180, ownedSkinIds: ["skin-penguin", "skin-samba-star"], equippedSkinId: "skin-penguin" },
+};
+const PROFILE: AccountProfile = {
+  playingSinceIso: "2026-12-01T10:00:00.000Z",
+  streak: { current: 6, best: 11 },
+  matchesPlayed: 48,
+  bestDailyScore: 3150,
+  bestCasualScore: null,
+  goals: { tap_in: 64, inside_box: 51, outside_box: 38, screamer: 17, half_field: 5 },
+};
+const refuse = (status: number, code: string) => new ApiRequestError(status, code, code);
+
+function mount(status: AccountStatus | Error, props: Partial<Parameters<typeof FootballKrillionShell>[0]> = {}) {
+  const wallet = createMemoryWallet({ krillCoins: 1240 });
+  const navigate = vi.fn();
+  const accountRepo = {
+    getAccount: vi.fn<AccountRepository["getAccount"]>(async () => {
+      if (status instanceof Error) throw status;
+      return status;
+    }),
+    getProfile: vi.fn<AccountRepository["getProfile"]>(async () => PROFILE),
+    startGoogleSignIn: vi.fn<AccountRepository["startGoogleSignIn"]>(async () => "https://accounts.google.com/x"),
+    start: vi.fn<AccountRepository["start"]>(async ({ choice, displayName }) => ({ ok: true, choice, displayName })),
+    changeName: vi.fn<AccountRepository["changeName"]>(async (displayName) => ({ ok: true, displayName, nextNameChangeAtIso: "2027-01-27T00:00:00.000Z" })),
+    signOut: vi.fn<AccountRepository["signOut"]>(async () => {}),
+    signOutEverywhere: vi.fn<AccountRepository["signOutEverywhere"]>(async () => {}),
+    deleteAccount: vi.fn<AccountRepository["deleteAccount"]>(async () => {}),
+  };
+  render(
+    <FootballKrillionShell
+      initialTheme="matchday" initialMotionPreference="reduce" accountsEnabled
+      accountRepo={accountRepo} walletRepo={wallet.repo} navigate={navigate}
+      nowFn={() => Date.parse(`${TODAY}T12:00:00.000Z`)} {...props}
+    />
+  );
+  return { accountRepo, wallet, navigate };
+}
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+
+beforeEach(() => {
+  resetClientIdentityForTesting();
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "offline" }, { status: 503 })));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it("asks nothing and shows no button on a server without accounts", async () => {
+  const { accountRepo, wallet } = mount(GUEST, { accountsEnabled: false });
+  await waitFor(() => expect(wallet.repo.getWallet).toHaveBeenCalled());
+  expect(accountRepo.getAccount).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("header-account")).toBeNull();
+});
+
+it("a guest signs in from the top bar and can go on without it", async () => {
+  const { navigate, wallet } = mount(GUEST);
+  await waitFor(() => expect(wallet.repo.getWallet).toHaveBeenCalled());
+  press("Sign in");
+  press("Not now");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  press("Sign in");
+  press("Continue with Google");
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith("https://accounts.google.com/x"));
+});
+
+it("a new account chooses before the wallet is asked for", async () => {
+  const { accountRepo, wallet } = mount(SETUP);
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByTestId("setup-collection").textContent).toContain("1,240");
+  // The keyboard of a phone would cover the choice.
+  expect(document.activeElement?.tagName).not.toBe("INPUT");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(wallet.repo.getWallet).not.toHaveBeenCalled();
+
+  accountRepo.start.mockRejectedValueOnce(refuse(409, "NAME_TAKEN"));
+  press("Bring it");
+  expect((await dialog.findByRole("alert")).textContent).toMatch(/taken/);
+  expect(wallet.repo.getWallet).not.toHaveBeenCalled();
+
+  fireEvent.change(dialog.getByLabelText("Your player name"), { target: { value: "Nutmeg_77" } });
+  press("Bring it");
+  await waitFor(() => expect(wallet.repo.getWallet).toHaveBeenCalled());
+  expect(accountRepo.start).toHaveBeenLastCalledWith({ choice: "bring", displayName: "Nutmeg_77" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Your profile: Nutmeg_77" })).toBeTruthy();
+});
+
+it("a wrong name never reaches the server, and a device without progress only asks for a name", async () => {
+  const { accountRepo } = mount({ ...SETUP, guest: null } as AccountStatus);
+  const field = await screen.findByLabelText("Your player name");
+  expect(screen.queryByRole("button", { name: "Bring it" })).toBeNull();
+  fireEvent.change(field, { target: { value: "no spaces!" } });
+  press("Start playing");
+  expect((await screen.findByRole("alert")).textContent).toMatch(/3 to 16/);
+  expect(accountRepo.start).not.toHaveBeenCalled();
+  fireEvent.change(field, { target: { value: "Volley123" } });
+  press("Start playing");
+  await waitFor(() => expect(accountRepo.start).toHaveBeenCalledWith({ choice: "fresh", displayName: "Volley123" }));
+});
+
+it("an ended session asks to sign in again instead of playing on as a guest", async () => {
+  const { accountRepo, navigate, wallet } = mount(refuse(401, "SIGN_IN_AGAIN"));
+  await screen.findByText("Sign in again");
+  await settle();
+  expect(wallet.repo.getWallet).not.toHaveBeenCalled();
+  accountRepo.signOut.mockRejectedValueOnce(new TypeError("offline"));
+  press("Play as a guest");
+  expect((await screen.findByRole("alert")).textContent).toMatch(/could not be reached/);
+  expect(navigate).not.toHaveBeenCalled();
+  press("Play as a guest");
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/?account=signed-out"));
+});
+
+it("says so when another tab changed the player", async () => {
+  const { navigate } = mount(PLAYER);
+  await screen.findByRole("button", { name: "Your profile: Nutmeg_77" });
+  act(() => emitIdentityEvent({ code: "PLAYER_CHANGED" }));
+  press("Continue");
+  expect(navigate).toHaveBeenCalledWith("/");
+});
+
+it("without a connection the game goes on with the last copy", async () => {
+  const { wallet } = mount(new TypeError("offline"));
+  await waitFor(() => expect(wallet.repo.getWallet).toHaveBeenCalled());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("explains why Google sent the player back, once", async () => {
+  window.history.replaceState(null, "", "/?debug=0&error=email_not_found");
+  mount(GUEST);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/did not send an email/);
+  expect(window.location.search).toBe("?debug=0");
+});
+
+it("shows the profile and changes the name", async () => {
+  const { accountRepo } = mount(PLAYER);
+  fireEvent.click(await screen.findByRole("button", { name: "Your profile: Nutmeg_77" }));
+  await screen.findByText("Playing since 1 Dec 2026");
+  const page = within(screen.getByRole("region", { name: "Nutmeg_77" }));
+  expect(page.getByText("Best Daily").parentElement!.textContent).toContain("3,150");
+  expect(page.getByText("Best Casual").parentElement!.textContent).toContain("–");
+  expect(page.getByText("Half Field Shot").parentElement!.textContent).toContain("5");
+  press("Change name");
+  fireEvent.change(screen.getByLabelText("New name"), { target: { value: "Libero_9" } });
+  press("Save name");
+  await screen.findByRole("region", { name: "Libero_9" });
+  expect(accountRepo.changeName).toHaveBeenCalledWith("Libero_9");
+  press("Change name");
+  expect(screen.getByRole("dialog").textContent).toContain("27 Jan 2027");
+});
+
+it("deletes only after the name is typed, and asks for a new sign-in when the last one is old", async () => {
+  const { accountRepo, navigate } = mount(PLAYER);
+  fireEvent.click(await screen.findByRole("button", { name: "Your profile: Nutmeg_77" }));
+  press("Delete account");
+  const dialog = within(screen.getByRole("dialog"));
+  const remove = dialog.getByRole<HTMLButtonElement>("button", { name: "Delete account" });
+  expect(remove.disabled).toBe(true);
+  fireEvent.change(dialog.getByLabelText("Type Nutmeg_77 to confirm"), { target: { value: "nutmeg_77" } });
+  accountRepo.deleteAccount.mockRejectedValueOnce(refuse(403, "RECENT_SIGN_IN_NEEDED"));
+  fireEvent.click(remove);
+  await screen.findByText("Sign in again first");
+  press("Continue with Google");
+  await waitFor(() => expect(accountRepo.startGoogleSignIn).toHaveBeenCalledWith("/?account=confirm-delete"));
+  expect(navigate).not.toHaveBeenCalledWith("/?account=deleted");
+});
+
+it("comes back to the delete question after that sign-in", async () => {
+  window.history.replaceState(null, "", "/?account=confirm-delete");
+  const { navigate } = mount(PLAYER);
+  fireEvent.change(await screen.findByLabelText("Type Nutmeg_77 to confirm"), { target: { value: "Nutmeg_77" } });
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete account" }));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/?account=deleted"));
+});
+
+it("the server's streak replaces the one in the browser", async () => {
+  const daily = createLocalDailyProgressRepository();
+  localStorage.setItem("football_krillion:daily_progress:v1", JSON.stringify({
+    version: 1, currentStreak: 99, bestStreak: 99, lastCompletedDateUtc: "2026-12-27", recentCasualPromptIds: [], completedByDateUtc: {},
+  }));
+  const getDailyStatus = async () => ({
+    serverDailyDateUtc: TODAY, dailyNumber: 28, nextResetAtUtcIso: "2026-12-29T00:00:00.000Z", attempt: null,
+    streak: { currentStreak: 3, bestStreak: 5, lastCompletedDateUtc: "2026-12-27" },
+  });
+  mount(GUEST, { dailyProgressRepo: daily, triviaRepo: { getDailyStatus } as never });
+  const card = await screen.findByTestId("mode-card-daily");
+  await waitFor(() => expect(card.textContent).toMatch(/\b3\b/));
+  expect(card.textContent).not.toContain("99");
+});

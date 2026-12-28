@@ -144,9 +144,12 @@ export function LockerRoomCanvas({
 export function ShirtThumbnail({
   skin,
   dpr,
+  size = 2,
 }: {
   readonly skin: SkinDefinition;
   readonly dpr: number;
+  /** CSS pixels per art pixel, rounded down to whole device pixels. */
+  readonly size?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -162,7 +165,7 @@ export function ShirtThumbnail({
       console.warn("Shirt thumbnail unavailable", error);
       return;
     }
-    const scale = shirtScale(dpr);
+    const scale = size === 2 ? shirtScale(dpr) : Math.max(1, Math.floor(size * dpr));
     canvas.width = art.width * scale;
     canvas.height = art.height * scale;
     canvas.style.width = `${canvas.width / dpr}px`;
@@ -185,7 +188,7 @@ export function ShirtThumbnail({
     snap();
     window.addEventListener("resize", snap);
     return () => window.removeEventListener("resize", snap);
-  }, [skin, dpr]);
+  }, [skin, dpr, size]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className="locker-card__shirt" />;
 }

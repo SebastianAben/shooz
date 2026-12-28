@@ -102,6 +102,21 @@ One database transaction, or nothing at all:
 - **Old guests:** `pnpm db:clean-guests` (dry run) and `--apply`. Running it regularly is part of PB16.
 - **For the screens (step 6):** call `getAccount()` before the wallet is loaded, and listen with `subscribeIdentityEvents`. The goal skin is only in the browser, so it does not come along to a second browser.
 
+### Screens, as built (28 Dec 2026)
+
+- **On or off:** `src/app/page.tsx` tells the game whether accounts are on. When they are off there is no button and `/api/account` is not asked.
+- **Order:** `useAccount` asks who is playing first. The wallet and the Daily wait for that answer (`ready`), so a guest's things are never asked for with an account that has not chosen yet.
+- **Sheets** (`src/components/account/AccountSheets.tsx`): sign in, bring or fresh, sign in again, player changed in another tab, change name, delete. "Bring", "sign in again" and "player changed" have no X, because the game cannot go on without an answer; "Not now, sign out" and "Play as a guest" are the ways out.
+- **Coming back from Google:** `/?account=signed-in`, `/?account=confirm-delete` and `/?error=...`. The game removes them from the address as soon as they are read. Closing Google's page is not shown as an error.
+- **Signing out, deleting and "player changed"** load the page again, so nothing of the old player stays in memory.
+- **Privacy page:** `/privacy`. The owner still has to read it before the game goes public.
+
+### Streak and profile numbers, as built (28 Dec 2026)
+
+- `GET /api/account/profile` returns the numbers of the signed-in player only (`src/server/identity/playerProfile.ts`). Matches that were left early do not count.
+- `GET /api/matches/daily-status` also returns the streak when there is a database, for guests too. The lobby and Full Time then use it instead of the browser's own count. A Daily without a single answer does not count.
+- Without `DATABASE_URL` the browser's count is still used.
+
 ## 5. Profile (D9)
 
 - Display name, and the equipped skin as the picture.
@@ -136,8 +151,8 @@ Google's 100 test users and 7-day limit do not apply to an app that only asks fo
 3. A script that copies `.data/` into the database once. The files stay as they are. *Done, 27 Dec 2026: `pnpm db:import-local`.*
 4. Sessions, the one identity function, D5, and the address checks. *Done with a simulated Google, 28 Dec 2026.*
 5. Moving a guest, signing out, deleting, tests first. *Done, 28 Dec 2026, with the names of D7.*
-6. Pictures for the owner, then the screens.
-7. Server streak and profile numbers.
+6. Pictures for the owner, then the screens. *Pictures approved and screens built with a simulated Google, 28 Dec 2026.*
+7. Server streak and profile numbers. *Done, 28 Dec 2026.*
 8. Full tests, typecheck, lint, build in the copy, all screen sizes, documents.
 
 Steps 2, 4 and 5 are critical engineering and go to Gemini 4 Neon; the screens go to Claude Opus 5.6 (`rules.md` §9). The PM checks everything. Existing clips, sheets in `public/` and golden values do not change.

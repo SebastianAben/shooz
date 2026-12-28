@@ -6,6 +6,8 @@ import { MATCH_UI_TIMING } from "@/components/match/timing";
 export interface ToastMessage {
   readonly id: number;
   readonly text: string;
+  /** The lobby has its big button at the bottom, so a greeting goes under the top bar. */
+  readonly atTop?: boolean;
 }
 
 export interface ToastProps {
@@ -67,7 +69,7 @@ export function Toast({ toast, isInMatch, onDismiss }: ToastProps) {
           ? "translate-y-0 opacity-100"
           : "translate-y-2 opacity-0"
       }`}
-      style={isInMatch ? {
+      style={isInMatch || toast?.atTop ? {
         top: "calc(var(--fk-hud-bottom-now) + 8px)",
         transform: "translateY(var(--fk-vv-top))",
       } : { bottom: "calc(76px + env(safe-area-inset-bottom))" }}

@@ -1,3 +1,5 @@
+import type { GoalTier } from "./game";
+
 export const PLAYER_TAG_HEADER = "x-fk-player-tag" as const;
 
 export type IdentityEventCode =
@@ -43,6 +45,21 @@ export type AccountStatus =
       readonly nextNameChangeAtIso: string | null;
     };
 
+/** The form of a player name. The server also refuses rude and reserved words. */
+export const DISPLAY_NAME_PATTERN = /^[A-Za-z0-9_]{3,16}$/;
+export const DISPLAY_NAME_MAX_LENGTH = 16;
+
+/** The numbers on the player's own profile. All of them are counted by the server. */
+export interface AccountProfile {
+  readonly playingSinceIso: string;
+  readonly streak: { readonly current: number; readonly best: number };
+  readonly matchesPlayed: number;
+  /** Null until the first finished match of that mode. */
+  readonly bestDailyScore: number | null;
+  readonly bestCasualScore: number | null;
+  readonly goals: Readonly<Record<GoalTier, number>>;
+}
+
 export type AccountStartChoice = "bring" | "fresh";
 
 export interface StartAccountInput {
@@ -68,6 +85,7 @@ export interface DeleteAccountInput {
 
 export interface AccountRepository {
   getAccount(): Promise<AccountStatus>;
+  getProfile(): Promise<AccountProfile>;
   startGoogleSignIn(returnPath?: string): Promise<string>;
   start(input: StartAccountInput): Promise<StartAccountResult>;
   changeName(displayName: string): Promise<ChangeDisplayNameResult>;

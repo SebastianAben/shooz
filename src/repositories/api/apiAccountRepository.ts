@@ -1,5 +1,6 @@
 import {
   PLAYER_TAG_HEADER,
+  type AccountProfile,
   type AccountRepository,
   type AccountStatus,
   type ChangeDisplayNameResult,
@@ -80,6 +81,14 @@ export function createApiAccountRepository(
       }
 
       return status;
+    },
+
+    async getProfile(): Promise<AccountProfile> {
+      return await apiRequest<AccountProfile>(
+        "/api/account/profile",
+        { method: "GET" },
+        options
+      );
     },
 
     async startGoogleSignIn(returnPath = "/"): Promise<string> {

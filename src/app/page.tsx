@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { FootballKrillionShell } from "@/components/shell/FootballKrillionShell";
+import { getAuthConfig } from "@/server/auth/config";
 import {
   MOTION_COOKIE_NAME,
   THEME_COOKIE_NAME,
@@ -23,6 +24,7 @@ export default async function HomePage() {
       initialTheme={initialTheme}
       initialMotionPreference={initialMotionPreference}
       initialUtcNowMs={requestTime.getTime()}
+      accountsEnabled={getAuthConfig().enabled}
     />
   );
 }

@@ -19,6 +19,7 @@ import {
   cloneWallet,
   isValidStoredWallet,
   type StoredWallet,
+  type UpdateWalletOptions,
   type WalletStore,
   type WalletUpdateResult,
 } from "./walletStore";
@@ -155,7 +156,8 @@ export function createPgWalletStore(
 
     async updateWallet<T>(
       deviceId: string,
-      mutator: (current: StoredWallet | null) => WalletUpdateResult<T>
+      mutator: (current: StoredWallet | null) => WalletUpdateResult<T>,
+      { existingPlayerOnly = false }: UpdateWalletOptions = {}
     ): Promise<T> {
       const playerId = deviceId.toLowerCase();
       const enforceGuestUnclaimed = getActiveGuestGuardPlayerId() === playerId;
@@ -197,6 +199,15 @@ export function createPgWalletStore(
                 "This device's progress has been moved to an account. Please sign in or start a new guest session."
               );
             }
+          }
+
+          if (existingPlayerOnly) {
+            const [lockedPlayer] = await tx
+              .select({ id: players.id })
+              .from(players)
+              .where(eq(players.id, playerId))
+              .for("update");
+            if (!lockedPlayer) throw accountGoneError();
           }
 
           const [row] = await tx

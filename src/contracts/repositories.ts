@@ -1,11 +1,5 @@
 import type { GameMode, GoalOutcome, GoalTier, ThemeId } from "./game";
 import type {
-  DailyLeaderboardEntry,
-  GlobalLeaderboardEntry,
-  WeeklyRankedEntry,
-  WeeklyResetWindow,
-} from "./leaderboard";
-import type {
   AnswerEvaluationResult,
   AnswerSubmission,
   MatchState,
@@ -160,22 +154,4 @@ export interface MatchRepository {
   ): Promise<MatchState>;
   completeMatch(matchId: string, options?: CompleteMatchOptions): Promise<MatchSummary>;
   listRecentMatches(limit?: number): Promise<readonly MatchSummary[]>;
-}
-
-export interface LeaderboardRepository {
-  getDailyLeaderboard(
-    dailyDateUtc: string,
-    limit?: number,
-    offset?: number
-  ): Promise<readonly DailyLeaderboardEntry[]>;
-  getWeeklyRankedLeaderboard(
-    weekId: string,
-    limit?: number,
-    offset?: number
-  ): Promise<readonly WeeklyRankedEntry[]>;
-  getGlobalLeaderboard(
-    limit?: number,
-    offset?: number
-  ): Promise<readonly GlobalLeaderboardEntry[]>;
-  getCurrentWeeklyResetWindow(nowUtc?: Date): Promise<WeeklyResetWindow>;
 }

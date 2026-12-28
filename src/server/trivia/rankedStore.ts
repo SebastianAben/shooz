@@ -1,7 +1,7 @@
 import type { RankedDivision } from "@/contracts/leaderboard";
 import type { RankedMatchResult } from "@/contracts/ranked";
 import type { PendingCoinMatch } from "../wallet/walletService";
-import type { ServerTriviaStore, StoredServerMatch } from "./serverTriviaService";
+import type { StoredServerMatch } from "./serverTriviaService";
 
 export interface RankedPromptHistoryEntry {
   readonly promptId: string;
@@ -54,20 +54,6 @@ export interface ClosedRankedCoinItem extends PendingCoinMatch {
   readonly clientId: string;
 }
 
-export interface CloseOverdueRankedBatchParams {
-  readonly cutoffMs: number;
-  readonly batchSize: number;
-  readonly closeMatch: (
-    txStore: ServerTriviaStore,
-    match: StoredServerMatch
-  ) => Promise<ClosedRankedCoinItem | null>;
-}
-
-export interface CloseOverdueRankedBatchResult {
-  readonly closedCount: number;
-  readonly pendingCoins: readonly ClosedRankedCoinItem[];
-}
-
 /**
  * Small Ranked persistence interface implemented by the PostgreSQL store.
  * File/memory stores omit `ranked` on `ServerTriviaStore` and report Ranked unavailable.
@@ -87,10 +73,12 @@ export interface RankedStore {
     weekId: string,
     fn: (tx: CreateRankedMatchTxContext) => Promise<T>
   ): Promise<T>;
-  /** Must run on a transactional store (inside `withMatch` or `closeOverdueRankedBatch`). */
+  /** Must run on a transactional store (inside `withMatch`). */
   applyRankedFinish(params: RankedFinishTxParams): Promise<RankedFinishTxResult>;
-  /** Closes up to `batchSize` overdue Ranked matches using FOR UPDATE SKIP LOCKED. */
-  closeOverdueRankedBatch(
-    params: CloseOverdueRankedBatchParams
-  ): Promise<CloseOverdueRankedBatchResult>;
+  /** Ids of open matches started at or before `cutoffMs`, in the order of their ids, after `afterId`. */
+  listOverdueRankedMatchIds(
+    cutoffMs: number,
+    afterId: string | null,
+    limit: number
+  ): Promise<readonly string[]>;
 }

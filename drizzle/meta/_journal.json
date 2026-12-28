@@ -36,6 +36,13 @@
       "when": 1798482127331,
       "tag": "0004_ranked_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798485529934,
+      "tag": "0005_leaderboards",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,8 @@ import type { RankedRepository, RankedStatus } from "@/contracts/ranked";
 
 const ACCOUNTS_OFF: RankedStatus = { open: false, reason: "accounts_off" };
 const SIGN_IN: RankedStatus = { open: false, reason: "sign_in" };
+const AFTER_RESET_MS = 15_000;
+const MAX_RETRY_MS = 5 * 60_000;
 /** setTimeout cannot wait longer than this. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
@@ -18,6 +20,8 @@ export interface UseRankedStatusOptions {
 /** The player's Ranked numbers from the server. Null until they are known. */
 export function useRankedStatus({ repo, accountsEnabled, signedIn }: UseRankedStatusOptions) {
   const [loaded, setLoaded] = useState<RankedStatus | null>(null);
+  /** Counts failed requests in a row; each one plans the next try. */
+  const [failures, setFailures] = useState(0);
   const requestRef = useRef(0);
   const asks = accountsEnabled && signedIn === true;
 
@@ -26,10 +30,13 @@ export function useRankedStatus({ repo, accountsEnabled, signedIn }: UseRankedSt
     const request = ++requestRef.current;
     return repo.getStatus().then(
       (next) => {
-        if (requestRef.current === request) setLoaded(next);
+        if (requestRef.current !== request) return;
+        setLoaded(next);
+        setFailures(0);
       },
       () => {
         // The last numbers stay. The server checks every start again anyway.
+        if (requestRef.current === request) setFailures((count) => count + 1);
       }
     );
   }, [asks, repo]);
@@ -41,24 +48,34 @@ export function useRankedStatus({ repo, accountsEnabled, signedIn }: UseRankedSt
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (!asks || failures === 0) return;
+    const again = () => void refresh();
+    const timer = window.setTimeout(again, Math.min(MAX_RETRY_MS, 5_000 * 2 ** (failures - 1)));
+    window.addEventListener("online", again);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", again);
+    };
+  }, [asks, failures, refresh]);
+
   // Another device may have played, or a new week may have begun.
-  const weekEndsAtIso = loaded?.open ? loaded.weekEndsAtIso : null;
   useEffect(() => {
     if (!asks) return;
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
-    const untilReset = weekEndsAtIso === null ? null : Date.parse(weekEndsAtIso) - Date.now() + 1000;
-    const timer =
-      untilReset !== null && untilReset > 0 && untilReset < MAX_TIMEOUT_MS
-        ? window.setTimeout(() => void refresh(), untilReset)
-        : undefined;
+    // On a clock that runs fast the old week comes back once more; then ask again shortly after.
+    const untilReset = loaded?.open
+      ? Math.max(AFTER_RESET_MS, Date.parse(loaded.weekEndsAtIso) - Date.now() + 1000)
+      : Infinity;
+    const timer = untilReset < MAX_TIMEOUT_MS ? window.setTimeout(() => void refresh(), untilReset) : undefined;
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.clearTimeout(timer);
     };
-  }, [asks, refresh, weekEndsAtIso]);
+  }, [asks, refresh, loaded]);
 
   const status = !accountsEnabled ? ACCOUNTS_OFF : signedIn === false ? SIGN_IN : asks ? loaded : null;
   return { status, refresh };

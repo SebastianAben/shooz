@@ -79,9 +79,11 @@ import { ProfilePage } from "@/components/account/ProfilePage";
 import { useAccount, type AccountReturn } from "@/components/account/useAccount";
 import { useRankedStatus } from "@/components/ranked/useRankedStatus";
 import type { RankedRepository } from "@/contracts/ranked";
+import type { LeaderboardsRepository, MatchPlace } from "@/contracts/leaderboards";
 import { GachaPage } from "@/components/tabs/GachaPage";
 import { celebrationName } from "@/components/tabs/gachaText";
-import { LeaderboardPreview } from "@/components/tabs/LeaderboardPreview";
+import { LeaderboardPage } from "@/components/leaderboard/LeaderboardPage";
+import { RecentMatches } from "@/components/leaderboard/RecentMatches";
 import { LockerRoomPreview, type LockerFilter } from "@/components/tabs/LockerRoomPreview";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
 import {
@@ -107,6 +109,7 @@ import {
   createApiAccountRepository,
   fetchEntityCatalog,
   WALLET_CACHE_STORAGE_KEY,
+  createApiLeaderboardsRepository,
   createApiRankedRepository,
   createApiWalletRepository,
   type ApiDailyStatus,
@@ -172,6 +175,7 @@ export interface ShoozShellProps {
   readonly accountsEnabled?: boolean;
   readonly accountRepo?: AccountRepository;
   readonly rankedRepo?: RankedRepository;
+  readonly leaderboardsRepo?: LeaderboardsRepository;
   readonly navigate?: (url: string) => void;
 }
 
@@ -241,6 +245,7 @@ export function ShoozShell({
   accountsEnabled = false,
   accountRepo: providedAccountRepo,
   rankedRepo: providedRankedRepo,
+  leaderboardsRepo: providedLeaderboardsRepo,
   navigate = goToUrl,
 }: ShoozShellProps) {
   const shellRootRef = useRef<HTMLDivElement | null>(null);
@@ -269,6 +274,8 @@ export function ShoozShell({
   const accountRepo = providedAccountRepo ?? defaultAccountRepo;
   const defaultRankedRepo = useMemo(() => createApiRankedRepository(), []);
   const rankedRepo = providedRankedRepo ?? defaultRankedRepo;
+  const defaultLeaderboardsRepo = useMemo(() => createApiLeaderboardsRepository(), []);
+  const leaderboardsRepo = providedLeaderboardsRepo ?? defaultLeaderboardsRepo;
   const soundEngine = useMemo(
     () => providedSoundEngine ?? getGameSoundEngine(),
     [providedSoundEngine]
@@ -327,6 +334,7 @@ export function ShoozShell({
   const [lastDailyNewBest, setLastDailyNewBest] = useState(false);
 
   const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
+  const [matchPlace, setMatchPlace] = useState<(MatchPlace & { readonly matchId: string }) | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastSeqRef = useRef(0);
 
@@ -440,6 +448,7 @@ export function ShoozShell({
     onStarted: () => showToast("Your collection is saved.", true),
   });
   const accountReady = account.ready;
+  const signedIn = account.isSignedIn;
   const { status: rankedStatus, refresh: refreshRanked } = useRankedStatus({
     repo: rankedRepo,
     accountsEnabled,
@@ -569,6 +578,17 @@ export function ShoozShell({
     (summary: MatchSummary, promptIds: readonly string[]) => {
       setLeaderboardRefreshKey((k) => k + 1);
       if (summary.mode === "ranked") void refreshRanked();
+      if (summary.mode !== "casual" && !summary.provisional && signedIn) {
+        const board = summary.mode === "daily" ? "daily" : "weekly";
+        void leaderboardsRepo.getPage(board).then(
+          ({ me, totalPlayers }) => {
+            if (me) setMatchPlace({ matchId: summary.matchId, board, rank: me.rank, totalPlayers });
+          },
+          () => {
+            // Full Time then has no line about the place.
+          }
+        );
+      }
 
       // The server pays a match when it completes it; the browser only asks for the new balance.
       if (!summary.provisional) void refreshWallet().catch(() => {});
@@ -587,6 +607,8 @@ export function ShoozShell({
       }
     },
     [
+      signedIn,
+      leaderboardsRepo,
       refreshRanked,
       refreshWallet,
       recordDailySummary,
@@ -649,7 +671,7 @@ export function ShoozShell({
     recentCasualPromptIds: dailyProgress.recentCasualPromptIds,
     onDailyAlreadyPlayed: handleDailyAlreadyPlayed,
     onDailyDateRolled: handleDailyDateRolled,
-    onRankedRefused: () => void refreshRanked(),
+    onRankedChanged: () => void refreshRanked(),
     triviaRepo,
     matchRepo,
     entityCatalog,
@@ -1346,6 +1368,8 @@ export function ShoozShell({
             dailyNotice={dailyNotice}
             rankedStatus={rankedStatus}
             onRankedSignIn={() => account.openSheet("sign-in")}
+            matchPlace={matchPlace && matchPlace.matchId === flow.engine.summary?.matchId ? matchPlace : null}
+            onOpenLeaderboard={() => openTab("leaderboard")}
             onPlayCasualFromDaily={handlePlayCasualFromDaily}
             onShareDailyResult={handleShareDailyResult}
             reducedMotion={effectiveReducedMotion}
@@ -1417,7 +1441,13 @@ export function ShoozShell({
         ) : (
           <div className="shell-page">
             <div className="mx-auto w-full max-w-[720px] lg:max-w-[1200px]">
-              <LeaderboardPreview matchRepo={matchRepo} refreshKey={leaderboardRefreshKey} />
+              <LeaderboardPage
+                repo={leaderboardsRepo}
+                skins={SKIN_ROSTER}
+                refreshKey={leaderboardRefreshKey}
+                onSignIn={accountsEnabled ? () => account.openSheet("sign-in") : undefined}
+              />
+              <RecentMatches matchRepo={matchRepo} refreshKey={leaderboardRefreshKey} />
             </div>
           </div>
         )}

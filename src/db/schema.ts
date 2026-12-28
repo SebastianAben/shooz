@@ -291,6 +291,8 @@ export const matches = pgTable(
     leftEarly: boolean("left_early").default(false).notNull(),
     coinsPending: boolean("coins_pending").default(false).notNull(),
     allPromptsAnswered: boolean("all_prompts_answered").default(false).notNull(),
+    /** Set when the match is finished and an answer was submitted; without it a Daily has no place on the board. */
+    correctCount: integer("correct_count"),
     rankedWeek: text("ranked_week"),
     rankedRatingBefore: integer("ranked_rating_before"),
     rankedRatingAfter: integer("ranked_rating_after"),
@@ -336,9 +338,16 @@ export const matches = pgTable(
       table.completedAt,
       table.totalScore
     ),
-    index("matches_daily_date_score_idx")
-      .on(table.dailyDateUtc, table.baseScore)
-      .where(sql`${table.mode} = 'daily' AND ${table.completedAt} IS NOT NULL`),
+    // Exactly the order of the Daily leaderboard.
+    index("matches_daily_board_idx")
+      .on(
+        table.dailyDateUtc,
+        table.baseScore.desc(),
+        table.correctCount.desc(),
+        table.completedAt,
+        table.playerId
+      )
+      .where(sql`${table.mode} = 'daily' AND ${table.correctCount} IS NOT NULL`),
   ]
 );
 
@@ -358,12 +367,52 @@ export const rankedPlayers = pgTable(
       .$type<RankedDivision>()
       .default("sunday_league")
       .notNull(),
+    matchesFinished: integer("matches_finished").default(0).notNull(),
+    /** When the last match changed the rating. */
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (table) => [
     check("ranked_players_rating_non_negative", sql`${table.rating} >= 0`),
+    // Exactly the order of the Global leaderboard.
+    index("ranked_players_board_idx").on(
+      table.rating.desc(),
+      table.updatedAt,
+      table.playerId
+    ),
+  ]
+);
+
+/**
+ * One row per player and Ranked week, written together with every finished match,
+ * so the weekly leaderboard never adds up single matches.
+ */
+export const rankedWeeks = pgTable(
+  "ranked_weeks",
+  {
+    weekId: text("week_id").notNull(),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    weeklyScore: integer("weekly_score").notNull(),
+    bestScore: integer("best_score").notNull(),
+    matchesFinished: integer("matches_finished").notNull(),
+    /** After the last match of this week. */
+    division: text("division").$type<RankedDivision>().notNull(),
+    /** When `weeklyScore` became what it is. */
+    reachedAt: timestamp("reached_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ name: "ranked_weeks_pk", columns: [table.playerId, table.weekId] }),
+    // Exactly the order of the weekly leaderboard.
+    index("ranked_weeks_board_idx").on(
+      table.weekId,
+      table.weeklyScore.desc(),
+      table.bestScore.desc(),
+      table.reachedAt,
+      table.playerId
+    ),
   ]
 );
 
@@ -504,6 +553,7 @@ export type MatchRow = InferSelectModel<typeof matches>;
 export type NewMatchRow = InferInsertModel<typeof matches>;
 export type RankedPlayerRow = InferSelectModel<typeof rankedPlayers>;
 export type NewRankedPlayerRow = InferInsertModel<typeof rankedPlayers>;
+export type RankedWeekRow = InferSelectModel<typeof rankedWeeks>;
 export type AnswerPickCountRow = InferSelectModel<typeof answerPickCounts>;
 export type NewAnswerPickCountRow = InferInsertModel<typeof answerPickCounts>;
 export type MissingAnswerReportRow = InferSelectModel<typeof missingAnswerReports>;

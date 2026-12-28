@@ -3,6 +3,8 @@
 import { Flag, Share2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { getDailyNumber } from "@/contracts/daily";
+import type { MatchPlace } from "@/contracts/leaderboards";
+import type { RankedStatus } from "@/contracts/ranked";
 import type { PostMatchRareExample } from "@/contracts/repositories";
 import type { MatchSummary, TriviaPromptPublic } from "@/contracts/trivia";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
@@ -30,6 +32,10 @@ export interface FullTimeCardProps {
   readonly dailyStreak?: FullTimeDailyStreak | null;
   readonly onShare: () => void;
   readonly onPlayAgain: () => void;
+  /** The own place on the leaderboard, once the server has answered. */
+  readonly place?: MatchPlace | null;
+  readonly onOpenLeaderboard?: () => void;
+  readonly rankedStatus?: RankedStatus | null;
   /** For Ranked when the matches of the week are used up. */
   readonly onPlayCasual?: () => void;
   readonly onSwitchMode: () => void;
@@ -60,6 +66,9 @@ export function FullTimeCard({
   onShare,
   onPlayAgain,
   onPlayCasual,
+  place,
+  onOpenLeaderboard,
+  rankedStatus,
   onSwitchMode,
   onReport,
   headingRef,
@@ -139,7 +148,10 @@ export function FullTimeCard({
     return idx >= 0 ? idx : null;
   }, [summary.results]);
 
-  const rankedUsedUp = summary.ranked?.matchesLeft === 0;
+  // The match may belong to a week that is over; what can be played next is in the status.
+  const rankedNow = rankedStatus?.open ? rankedStatus : null;
+  const rankedUsedUp = summary.mode === "ranked" && (rankedNow ?? summary.ranked)?.matchesLeft === 0;
+  const isWaiting = summary.mode === "ranked" && summary.provisional === true;
   const isSampleBuild = prompts.some((p) => p.isSyntheticFixture);
   const dailyHeaderLine =
     summary.mode === "daily" && summary.dailyDateUtc
@@ -243,7 +255,7 @@ export function FullTimeCard({
         ) : null}
 
         {/* Rewards Chips */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className={`flex flex-wrap items-center gap-2 pt-1 ${isWaiting ? "hidden" : ""}`}>
           <span
             className="notch-chip tabular inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold"
             style={{
@@ -279,7 +291,36 @@ export function FullTimeCard({
       </div>
 
       {summary.ranked ? (
-        <RankedResult key={summary.matchId} result={summary.ranked} reducedMotion={reducedMotion} />
+        <RankedResult
+          key={summary.matchId}
+          result={summary.ranked}
+          isPastWeek={rankedNow !== null && rankedNow.weekId !== summary.ranked.weekId}
+          reducedMotion={reducedMotion}
+        />
+      ) : null}
+      {isWaiting ? (
+        <p role="status" data-testid="ranked-waiting" className="border border-gold bg-raised p-3 text-sm font-semibold text-fg">
+          No connection. Your answers are safe. Rating and coins follow as soon as the server answers.
+        </p>
+      ) : null}
+
+      {place && onOpenLeaderboard ? (
+        <button
+          type="button"
+          onClick={onOpenLeaderboard}
+          data-sfx="tap"
+          data-testid="full-time-place"
+          className="tactile-press flex min-h-12 w-full items-center justify-between gap-3 border border-line bg-raised px-3 text-left"
+        >
+          <span className="text-sm font-medium text-fg-secondary">
+            {place.board === "daily" ? "Your place today" : "Your place this week"}
+          </span>
+          <span className="tabular text-sm font-semibold text-fg">
+            <span className="font-display text-display-1 font-normal text-gold">{place.rank.toLocaleString("en-US")}</span>{" "}
+            of {place.totalPlayers.toLocaleString("en-US")}
+            <span aria-hidden="true" className="ml-2 text-fg-muted">›</span>
+          </span>
+        </button>
       ) : null}
 
       {/* 7-Cell Shot Strip */}
@@ -345,6 +386,7 @@ export function FullTimeCard({
             <button
               ref={playAgainBtnRef}
               type="button"
+              disabled={isWaiting}
               onClick={rankedUsedUp && onPlayCasual ? onPlayCasual : onPlayAgain}
               data-sfx="none"
               data-testid="play-again-button"
@@ -377,9 +419,6 @@ export function FullTimeCard({
           </>
         )}
 
-        <p className="pt-1 text-center text-xs text-fg-muted">
-          Leaderboard ranks are coming later.
-        </p>
 
         <div className="flex justify-center">
           <button

@@ -279,7 +279,7 @@ describe("PB11 Client: useMatchFlow Ranked & one-at-a-time", () => {
       getMatchTiming?: (matchId: string) => ServerMatchTiming | null;
     };
     readonly triviaRepo: TriviaRepository;
-    readonly onRankedRefused?: (code: "RANKED_ACCOUNT_NEEDED" | "RANKED_LIMIT_REACHED" | "RANKED_IN_PROGRESS") => void;
+    readonly onRankedChanged?: () => void;
     readonly onMatchCompleted?: (summary: MatchSummary, promptIds: readonly string[]) => void;
     readonly onToast?: (msg: string) => void;
   }) {
@@ -294,7 +294,7 @@ describe("PB11 Client: useMatchFlow Ranked & one-at-a-time", () => {
         stageDispatch,
         onSelectMode,
         onToast,
-        onRankedRefused: overrides.onRankedRefused,
+        onRankedChanged: overrides.onRankedChanged,
         onMatchCompleted: overrides.onMatchCompleted,
         matchRepo: overrides.matchRepo,
         triviaRepo: overrides.triviaRepo,
@@ -343,8 +343,8 @@ describe("PB11 Client: useMatchFlow Ranked & one-at-a-time", () => {
   it.each([
     "RANKED_LIMIT_REACHED",
     "RANKED_ACCOUNT_NEEDED",
-  ] as const)("handles %s with START_FAILED and onRankedRefused", async (code) => {
-    const onRankedRefused = vi.fn();
+  ] as const)("says why %s stops the start and asks for new numbers", async (code) => {
+    const onRankedChanged = vi.fn();
     const matchRepo = {
       createMatch: vi.fn(async () => {
         throw new ApiRequestError(
@@ -363,7 +363,7 @@ describe("PB11 Client: useMatchFlow Ranked & one-at-a-time", () => {
     const { result } = setupFlow({
       matchRepo,
       triviaRepo: createLocalTriviaRepository(),
-      onRankedRefused,
+      onRankedChanged,
     });
 
     await act(async () => {
@@ -372,7 +372,7 @@ describe("PB11 Client: useMatchFlow Ranked & one-at-a-time", () => {
 
     expect(result.current.ui.beat).toBe("lobby");
     expect(result.current.ui.startError).toBeTruthy();
-    expect(onRankedRefused).toHaveBeenCalledWith(code);
+    expect(onRankedChanged).toHaveBeenCalledOnce();
   });
 
   it("quitting Ranked with zero answers always sends forfeit and reports summary via onMatchCompleted", async () => {

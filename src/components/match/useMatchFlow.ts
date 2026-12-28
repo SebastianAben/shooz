@@ -17,7 +17,7 @@ import {
   type GoalTier,
   type ThemeId,
 } from "@/contracts/game";
-import { RANKED_RULES, type RankedErrorCode } from "@/contracts/ranked";
+import { RANKED_RULES } from "@/contracts/ranked";
 import type {
   MatchRepository,
   PostMatchRareExample,
@@ -220,6 +220,16 @@ function isOutOfStep(error: unknown): boolean {
   );
 }
 
+/** Waits before each new try to finish a Ranked match, three minutes together. */
+const FINISH_RETRY_DELAYS_MS = [2_000, 4_000, 8_000, 15_000, 30_000, 60_000, 60_000];
+
+function getPlayedInputs(match: MatchState): string[] {
+  return Array.from({ length: match.totalPrompts }, (_, index) => {
+    const played = match.results[index];
+    return played?.matchedCanonicalName ?? played?.normalizedInput ?? "";
+  });
+}
+
 interface ServerTimedMatchRepository extends MatchRepository {
   advancePrompt?: (
     matchId: string,
@@ -234,11 +244,10 @@ interface ServerTimedMatchRepository extends MatchRepository {
 }
 
 /**
- * Always anchors preview and answering deadlines monotonically to response arrival
- * (`performance.now()`) + authoritative durations so client wall-clock skew never
- * skips preview (409 PREVIEW_ACTIVE) or leaves input open past server cutoff.
- * A retried advance returns the deadlines of the first one, so the time the server says
- * has already passed is taken off. Both readings are from the server's own clock.
+ * Puts the server's deadlines on this browser's `performance.now()`, so a wrong wall clock never
+ * skips the preview (409 PREVIEW_ACTIVE) or leaves the input open past the server's cutoff.
+ * `serverOffsetMs` also takes off the time a slow answer was on its way. Without it the server's
+ * own "now" of the answer is used, and without that the full durations.
  */
 function resolvePerfDeadlines(
   timing: ServerMatchTiming | null,
@@ -255,9 +264,11 @@ function resolvePerfDeadlines(
     timing.answerDurationMs > 0
       ? timing.answerDurationMs
       : fallbackAnswerDurationMs;
-  const previewLeftMs = timing?.serverNowIso
-    ? Date.parse(timing.previewEndsAtIso) - Date.parse(timing.serverNowIso)
-    : NaN;
+  const serverNowMs =
+    timing?.serverOffsetMs !== undefined
+      ? nowPerf + timing.serverOffsetMs
+      : Date.parse(timing?.serverNowIso ?? "");
+  const previewLeftMs = timing ? Date.parse(timing.previewEndsAtIso) - serverNowMs : NaN;
   const previewDeadlinePerfMs =
     nowPerf +
     (Number.isFinite(previewLeftMs)
@@ -293,7 +304,8 @@ export interface UseMatchFlowOptions {
     readonly completedHere: boolean;
   }) => void;
   readonly onDailyDateRolled?: (serverDailyDateUtc: string) => void;
-  readonly onRankedRefused?: (code: RankedErrorCode) => void;
+  /** The numbers of the Ranked card are out of date. */
+  readonly onRankedChanged?: () => void;
   readonly triviaRepo?: TriviaRepository;
   readonly matchRepo?: MatchRepository;
   readonly entityCatalog?: readonly AutocompleteEntity[];
@@ -327,6 +339,7 @@ export interface MatchFlowController {
   readonly reportSheetOpen: boolean;
   readonly reportPromptIndex: number | null;
   readonly startMatch: (overrideMode?: GameMode) => Promise<void>;
+  readonly resumeRanked: (matchId: string) => Promise<void>;
   readonly submitRawAnswer: (text: string) => void;
   readonly submitSuggestion: (suggestion: AutocompleteSuggestion) => void;
   readonly retrySubmit: () => void;
@@ -366,7 +379,7 @@ export function useMatchFlow({
   recentCasualPromptIds,
   onDailyAlreadyPlayed,
   onDailyDateRolled,
-  onRankedRefused,
+  onRankedChanged,
   triviaRepo: providedTriviaRepo,
   matchRepo: providedMatchRepo,
   entityCatalog,
@@ -448,7 +461,11 @@ export function useMatchFlow({
   const onCoinsPaidRef = useRef(onCoinsPaid);
   const onDailyAlreadyPlayedRef = useRef(onDailyAlreadyPlayed);
   const onDailyDateRolledRef = useRef(onDailyDateRolled);
-  const onRankedRefusedRef = useRef(onRankedRefused);
+  const onRankedChangedRef = useRef(onRankedChanged);
+  const finishLaterRunRef = useRef(0);
+  const finishRankedLaterRef = useRef<
+    (matchId: string, promptIds: readonly string[], forfeit?: boolean) => void
+  >(() => {});
   const dailyDateUtcRef = useRef(dailyDateUtc);
   const recentCasualPromptIdsRef = useRef(recentCasualPromptIds);
 
@@ -466,7 +483,7 @@ export function useMatchFlow({
     onCoinsPaidRef.current = onCoinsPaid;
     onDailyAlreadyPlayedRef.current = onDailyAlreadyPlayed;
     onDailyDateRolledRef.current = onDailyDateRolled;
-    onRankedRefusedRef.current = onRankedRefused;
+    onRankedChangedRef.current = onRankedChanged;
     dailyDateUtcRef.current = dailyDateUtc;
     recentCasualPromptIdsRef.current = recentCasualPromptIds;
   });
@@ -1240,7 +1257,7 @@ export function useMatchFlow({
           if (sessionRef.current !== session) {
             return;
           }
-          const [persistedSummary, examples] = await Promise.all([
+          const [confirmedSummary, examples] = await Promise.all([
             matchId
               ? matchRepo.completeMatch(matchId).catch(() => null)
               : Promise.resolve(null),
@@ -1251,11 +1268,22 @@ export function useMatchFlow({
           if (sessionRef.current !== session) {
             return;
           }
+          // The rating and the coins exist only once the server has answered.
+          const unconfirmed = !confirmedSummary && hasServerTiming && matchId !== null;
+          const localSummary = engineRef.current.summary;
+          const persistedSummary =
+            confirmedSummary ??
+            (unconfirmed && matchMode === "ranked" && localSummary
+              ? { ...localSummary, provisional: true }
+              : null);
           if (persistedSummary) {
             dispatchEngine({
               type: "SYNC_SUMMARY",
               summary: persistedSummary,
             });
+          }
+          if (unconfirmed && matchMode === "ranked") {
+            finishRankedLaterRef.current(matchId, promptIds);
           }
           setRareExamples(examples);
           dispatchUi({ type: "MATCH_COMPLETED" });
@@ -1334,12 +1362,7 @@ export function useMatchFlow({
       impactFiredRunKeyRef.current = null;
       setRareExamples({});
       setInputValue("");
-      setRawInputs(
-        Array.from({ length: match.totalPrompts }, (_, index) => {
-          const played = match.results[index];
-          return played?.matchedCanonicalName ?? played?.normalizedInput ?? "";
-        })
-      );
+      setRawInputs(getPlayedInputs(match));
       setFrozenMsLeft(null);
       setCheckingSlow(false);
       setAnswerDeadlinePerfMs(null);
@@ -1389,6 +1412,76 @@ export function useMatchFlow({
     [theme, equippedSkin, hasServerTiming, timedMatchRepo, sendToStage]
   );
 
+  /**
+   * A Ranked match whose last request was lost: asks again until the server has it.
+   * Asking twice is safe, the server finishes a match once.
+   */
+  const finishRankedLater = useCallback(
+    (matchId: string, promptIds: readonly string[], forfeit = false) => {
+      const run = ++finishLaterRunRef.current;
+      void (async () => {
+        for (const delayMs of FINISH_RETRY_DELAYS_MS) {
+          await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+          if (finishLaterRunRef.current !== run) return;
+          try {
+            const summary = await matchRepo.completeMatch(matchId, forfeit ? { forfeit } : undefined);
+            if (finishLaterRunRef.current !== run) return;
+            // Does nothing when another match is on the screen by now.
+            dispatchEngine({ type: "SYNC_SUMMARY", summary });
+            onMatchCompletedRef.current?.(summary, promptIds);
+            return;
+          } catch (error) {
+            if (isMatchGone(error)) return;
+          }
+        }
+      })();
+    },
+    [matchRepo]
+  );
+  useEffect(() => {
+    finishRankedLaterRef.current = finishRankedLater;
+  }, [finishRankedLater]);
+  useEffect(
+    () => () => {
+      finishLaterRunRef.current += 1;
+    },
+    []
+  );
+
+  /** Full Time of a match that was finished without this screen. */
+  const showFullTime = useCallback(
+    (match: MatchState, summary: MatchSummary) => {
+      const promptIds = match.prompts.map((prompt) => prompt.id);
+      sendToStage({ type: "RESET_STAGE" });
+      setRawInputs(getPlayedInputs(match));
+      setRareExamples({});
+      dispatchEngine({
+        type: "START_MATCH",
+        matchId: match.matchId,
+        mode: match.mode,
+        theme,
+        prompts: match.prompts,
+        totalPrompts: match.totalPrompts,
+        equippedSkin: SKIN_ROSTER.find((skin) => skin.id === match.equippedSkinId) ?? equippedSkin,
+        nowMs: Date.now(),
+        results: summary.results,
+        currentPromptIndex: match.currentPromptIndex,
+        summary,
+      });
+      dispatchUi({ type: "SUMMARY_SHOWN", totalPrompts: match.totalPrompts });
+      setAnnouncement(`Full time. Total ${summary.totalScore}.`);
+      onMatchCompletedRef.current?.(summary, promptIds);
+      const session = sessionRef.current;
+      void triviaRepo.getPostMatchRareExamples(match.mode, promptIds).then(
+        (examples) => {
+          if (sessionRef.current === session) setRareExamples(examples);
+        },
+        () => {}
+      );
+    },
+    [theme, equippedSkin, sendToStage, triviaRepo]
+  );
+
   /** Clears the match on this screen. The server's copy is left as it is. */
   const leaveMatch = useCallback(() => {
     sessionRef.current += 1;
@@ -1431,21 +1524,17 @@ export function useMatchFlow({
         if (sessionRef.current !== session) {
           return;
         }
-        leaveMatch();
-        if (targetMode === "daily") {
-          onDailyAlreadyPlayedRef.current?.({
-            existingMatchId: matchId,
-            summary,
-            completedHere: true,
-          });
-          onToastRef.current("Full time. Today's Daily is complete.");
-        } else {
-          onMatchCompletedRef.current?.(
-            summary,
-            resumed.prompts.map((p) => p.id)
-          );
-          onToastRef.current("Full time. Your Ranked match is complete.");
+        if (targetMode === "ranked") {
+          showFullTime(resumed, summary);
+          return;
         }
+        leaveMatch();
+        onDailyAlreadyPlayedRef.current?.({
+          existingMatchId: matchId,
+          summary,
+          completedHere: true,
+        });
+        onToastRef.current("Full time. Today's Daily is complete.");
       } catch (error) {
         if (sessionRef.current !== session) {
           return;
@@ -1460,6 +1549,7 @@ export function useMatchFlow({
               : "Couldn't resume your Daily. Try again."
           );
         } else {
+          onRankedChangedRef.current?.();
           onToastRef.current(
             isMatchGone(error)
               ? "That Ranked match has already ended."
@@ -1468,7 +1558,7 @@ export function useMatchFlow({
         }
       }
     },
-    [enterMatch, leaveMatch, matchRepo]
+    [enterMatch, leaveMatch, matchRepo, showFullTime]
   );
 
   useEffect(() => {
@@ -1480,6 +1570,20 @@ export function useMatchFlow({
     };
   }, [resumeServerMatch]);
 
+  /** Goes back into this Ranked match and never starts a new one, also when it has ended meanwhile. */
+  const resumeRanked = useCallback(
+    async (matchId: string) => {
+      if (kickoffRef.current || uiRef.current.beat !== "lobby") return;
+      kickoffRef.current = true;
+      finishLaterRunRef.current += 1;
+      const session = ++sessionRef.current;
+      dispatchUi({ type: "KICK_OFF_REQUESTED" });
+      await resumeServerMatch(matchId, "ranked", session);
+      if (sessionRef.current === session) kickoffRef.current = false;
+    },
+    [resumeServerMatch]
+  );
+
   const startMatch = useCallback(
     async (overrideMode?: GameMode) => {
       const { beat } = uiRef.current;
@@ -1487,6 +1591,7 @@ export function useMatchFlow({
         return;
       }
       kickoffRef.current = true;
+      finishLaterRunRef.current += 1;
       const session = ++sessionRef.current;
       const targetMode = overrideMode ?? mode;
 
@@ -1559,7 +1664,7 @@ export function useMatchFlow({
         if (refusal?.code === "RANKED_LIMIT_REACHED") {
           const message = `You've played all ${RANKED_RULES.matchesPerWeek} Ranked matches this week.`;
           dispatchUi({ type: "START_FAILED", message });
-          onRankedRefusedRef.current?.("RANKED_LIMIT_REACHED");
+          onRankedChangedRef.current?.();
           onToastRef.current(message);
           return;
         }
@@ -1567,7 +1672,7 @@ export function useMatchFlow({
         if (refusal?.code === "RANKED_ACCOUNT_NEEDED") {
           const message = "Sign in to play Ranked.";
           dispatchUi({ type: "START_FAILED", message });
-          onRankedRefusedRef.current?.("RANKED_ACCOUNT_NEEDED");
+          onRankedChangedRef.current?.();
           onToastRef.current(message);
           return;
         }
@@ -1884,10 +1989,14 @@ export function useMatchFlow({
       void matchRepo
         .completeMatch(forfeitMatchId, { forfeit: true })
         .then((summary) => {
-          if (summary.shoozCoinsEarned > 0) onCoinsPaidRef.current?.();
           onMatchCompletedRef.current?.(summary, promptIds);
         })
-        .catch(() => {});
+        .catch((error: unknown) => {
+          onRankedChangedRef.current?.();
+          if (isMatchGone(error)) return;
+          finishRankedLater(forfeitMatchId, promptIds, true);
+          onToastRef.current("No connection. Your Ranked match ends as soon as the server answers.");
+        });
     } else if (leftCasualWithAnswers && activeEngine.matchId) {
       // The server pays the points of the answered prompts. Without a connection only those few coins are lost.
       void matchRepo
@@ -1897,7 +2006,7 @@ export function useMatchFlow({
         })
         .catch(() => {});
     }
-  }, [leaveMatch, matchRepo]);
+  }, [leaveMatch, matchRepo, finishRankedLater]);
 
   useEffect(() => {
     leaveDeadMatchRef.current = () => {
@@ -2042,6 +2151,7 @@ export function useMatchFlow({
       reportSheetOpen,
       reportPromptIndex,
       startMatch,
+      resumeRanked,
       submitRawAnswer,
       submitSuggestion,
       retrySubmit,
@@ -2087,6 +2197,7 @@ export function useMatchFlow({
       reportSheetOpen,
       reportPromptIndex,
       startMatch,
+      resumeRanked,
       submitRawAnswer,
       submitSuggestion,
       retrySubmit,

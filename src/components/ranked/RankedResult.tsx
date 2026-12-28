@@ -14,11 +14,13 @@ type Step = "before" | "moving" | "after";
 
 export interface RankedResultProps {
   readonly result: RankedMatchResult;
+  /** Started before Monday and finished after it: the match counts for the week that is over. */
+  readonly isPastWeek?: boolean;
   readonly reducedMotion: boolean;
 }
 
 /** What a Ranked match changed, on Full Time. */
-export function RankedResult({ result, reducedMotion }: RankedResultProps) {
+export function RankedResult({ result, isPastWeek = false, reducedMotion }: RankedResultProps) {
   const [step, setStep] = useState<Step>("before");
   const shown: Step = reducedMotion ? "after" : step;
 
@@ -92,7 +94,7 @@ export function RankedResult({ result, reducedMotion }: RankedResultProps) {
 
       <dl className="ranked-result__lines tabular">
         <div>
-          <dt>Best {RANKED_RULES.countedMatches} this week</dt>
+          <dt>Best {RANKED_RULES.countedMatches} {isPastWeek ? "last week" : "this week"}</dt>
           <dd data-testid="ranked-result-weekly">
             {formatPoints(weeklyScoreAfter)} pts
             <span className={weeklyGain > 0 ? "text-emerald" : "text-fg-muted"}>
@@ -100,10 +102,12 @@ export function RankedResult({ result, reducedMotion }: RankedResultProps) {
             </span>
           </dd>
         </div>
-        <div>
-          <dt>Matches left this week</dt>
-          <dd data-testid="ranked-result-left">{result.matchesLeft}</dd>
-        </div>
+        {isPastWeek ? null : (
+          <div>
+            <dt>Matches left this week</dt>
+            <dd data-testid="ranked-result-left">{result.matchesLeft}</dd>
+          </div>
+        )}
       </dl>
     </section>
   );

@@ -1,6 +1,6 @@
 # PB11 Spec: Server-Authoritative Ranked Mode
 
-> **Status:** D1 to D9 approved by the owner on 29 Dec 2026, with 15 matches per week instead of the proposed 10. In progress.
+> **Status:** done, 29 Dec 2026, except the owner's look at the screens. D1 to D9 approved by the owner on 29 Dec 2026, with 15 matches per week instead of the proposed 10. Not tested: Safari and real phones.
 > **Sources:** PRD §5.2, §5.3, §6.1, §8, §9 (`F06`); `docs/pb10-accounts-spec.md`; code at `98b14a6`.
 > **Not here:** leaderboard pages (PB12), closing the week, badges and tickets (PB13), new questions (PB03a).
 
@@ -93,6 +93,7 @@ A player who uses only 5 of the 15 has no bad match to drop, and is at a clear d
 - **Start:** needs an account. The limit is counted and the match saved in one transaction with the `players` row locked, so two tabs cannot start a 16th match.
 - **Week:** the Monday 00:00 UTC week in which the match started, also when it ends after the reset. Because of D5 the last match of a week can end at 02:00 UTC, so PB13 closes the week after that.
 - **Questions:** chosen by the server only. `packId` is ignored, and the theme changes the stadium but not the questions. Today's Daily and the player's Ranked questions of this week are excluded. Of the rest, questions this player has not had in any mode come first, then the ones from longest ago.
+- **Leaving early** counts everywhere: matches left, rating, the profile and the recent matches.
 - **Finish:** score, rating and division are saved in the same transaction as the match, once. Sending the request again changes nothing.
 - **Old Ranked matches** stay in the history but do not count for rating or week. They were played with G1 to G6 open.
 - **Tables:** `ranked_players` (rating, division, best division; deleted with the player), and on `matches` the week and the rating before and after. One partial unique index allows only one open Ranked match per player. Migration `0004`; `SERVICE_VERSION` 17.
@@ -119,6 +120,15 @@ A player who uses only 5 of the 15 has no bad match to drop, and is at a clear d
 7. Full tests with and without PostgreSQL, typecheck, lint, build in the copy, a whole Ranked week in Chrome with a simulated Google, documents.
 
 Steps 2 to 4 are critical engineering and go to Gemini 4 Neon; the screens go to Claude Opus 5.6 (`rules.md` §9). The PM checks everything. Golden values, seeds, clips and sheets in `public/` do not change. The bug search by three agents follows after PB13.
+
+## 6a. As built (29 Dec 2026)
+
+- **Closing:** `closeOverdueRankedMatches` takes each match in its own transaction, so a damaged or locked one never holds up the others. PB13 calls it.
+- **Lost connection at the end:** Full Time says that rating and coins follow, and the browser asks again for three minutes. After that, or after a reload, "Resume Ranked" shows the result. The same for quitting.
+- **Resume** only ever goes back into the open match. It never starts a new one.
+- **The clock:** the browser estimates the server's clock from its fastest answers, so a slow answer no longer shows more seconds than the server gives. This helps every mode.
+- **Deleted accounts:** coins are only paid to a player who still exists.
+- **Reviewed** by three agents (Gemini 4 Neon, GPT-6.3 Astra, Claude Opus 5.6). Their findings are fixed; the tests are in `pb11ReviewPg.test.ts`, `pb11ReviewFlow.test.tsx` and `useRankedStatus.test.tsx`.
 
 ## 7. Done when
 

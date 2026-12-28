@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react"
 import { MATCH_CONFIG, type GameMode } from "@/contracts/game";
 import type { DailyEntry } from "@/contracts/repositories";
 import type { SkinDefinition } from "@/contracts/skins";
+import type { MatchPlace } from "@/contracts/leaderboards";
 import type { RankedStatus } from "@/contracts/ranked";
 import { AnswerCombobox } from "./AnswerCombobox";
 import { CountdownBar } from "./CountdownBar";
@@ -42,6 +43,8 @@ export interface MatchScreenProps {
   readonly dailyNotice?: string | null;
   readonly rankedStatus?: RankedStatus | null;
   readonly onRankedSignIn?: () => void;
+  readonly matchPlace?: MatchPlace | null;
+  readonly onOpenLeaderboard?: () => void;
   readonly onPlayCasualFromDaily?: () => void;
   readonly onShareDailyResult?: () => void;
   readonly reducedMotion: boolean;
@@ -87,6 +90,8 @@ export function MatchScreen({
   dailyNotice,
   rankedStatus,
   onRankedSignIn,
+  matchPlace,
+  onOpenLeaderboard,
   onPlayCasualFromDaily,
   onShareDailyResult,
   reducedMotion,
@@ -252,7 +257,10 @@ export function MatchScreen({
             rankedStatus={rankedStatus}
             onRankedSignIn={onRankedSignIn}
             isStarting={ui.beat === "starting"}
-            onKickOff={() => void flow.startMatch()}
+            onKickOff={() => {
+              const openMatchId = selectedMode === "ranked" && rankedStatus?.open ? rankedStatus.openMatchId : null;
+              void (openMatchId ? flow.resumeRanked(openMatchId) : flow.startMatch());
+            }}
             onPlayCasualFromDaily={onPlayCasualFromDaily}
             onShareDailyResult={onShareDailyResult}
             isPracticeBuild={showPracticeBuildNotice}
@@ -380,6 +388,9 @@ export function MatchScreen({
             onShare={() => void flow.shareResult()}
             onPlayAgain={flow.playAgainFromSummary}
             onPlayCasual={onPlayCasualFromDaily}
+            place={matchPlace}
+            rankedStatus={rankedStatus}
+            onOpenLeaderboard={onOpenLeaderboard}
             onSwitchMode={flow.switchModeFromSummary}
             onReport={flow.openReportSheet}
             headingRef={fullTimeHeadingRef}

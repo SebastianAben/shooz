@@ -1,9 +1,4 @@
 import { GOAL_TIER_BASE_POINTS } from "@/contracts/game";
-import type {
-  DailyLeaderboardEntry,
-  GlobalLeaderboardEntry,
-  WeeklyRankedEntry,
-} from "@/contracts/leaderboard";
 import type { TriviaPromptServerRecord } from "@/contracts/trivia";
 
 /**
@@ -398,54 +393,3 @@ export const SYNTHETIC_FIXTURE_PROMPTS: readonly TriviaPromptServerRecord[] = [
     },
   }),
 ];
-
-export const SYNTHETIC_FIXTURE_DAILY_LEADERBOARD: readonly DailyLeaderboardEntry[] =
-  [
-    {
-      rank: 1,
-      playerId: "fixture-player-1",
-      displayName: "FixtureStriker01",
-      equippedSkinId: "fixture-skin-mascot-crossover",
-      dailyDateUtc: "2026-12-10",
-      score: 625,
-      correctCount: 7,
-      halfFieldCount: 4,
-      screamerCount: 3,
-      completedAtIso: "2026-12-10T01:15:00.000Z",
-      isSyntheticFixture: true,
-    },
-  ] as const;
-
-export const SYNTHETIC_FIXTURE_WEEKLY_RANKED: readonly WeeklyRankedEntry[] = [
-  {
-    rank: 1,
-    playerId: "fixture-player-1",
-    displayName: "FixtureStriker01",
-    equippedSkinId: "fixture-skin-team-entity",
-    weekId: "2026-W50",
-    division: "pro",
-    rating: 1480,
-    bestScore: 625,
-    matchesPlayed: 5,
-    averageBaseScore: 540,
-    updatedAtIso: "2026-12-10T01:15:00.000Z",
-    isSyntheticFixture: true,
-  },
-] as const;
-
-export const SYNTHETIC_FIXTURE_GLOBAL_LEADERBOARD: readonly GlobalLeaderboardEntry[] =
-  [
-    {
-      rank: 1,
-      playerId: "fixture-player-1",
-      displayName: "FixtureStriker01",
-      equippedSkinId: "fixture-skin-team-entity",
-      careerRating: 1620,
-      averageRarityScore: 77.1,
-      totalMatches: 24,
-      dailyStreakBest: 7,
-      highestDivision: "pro",
-      updatedAtIso: "2026-12-10T01:15:00.000Z",
-      isSyntheticFixture: true,
-    },
-  ] as const;

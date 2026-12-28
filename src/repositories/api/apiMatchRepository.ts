@@ -19,10 +19,12 @@ import {
   getMatchClientHeaders,
   makeEvaluatedPromptKey,
   makePromptListKey,
+  noteServerClock,
   withGuestMovedRetry,
   type ApiClientOptions,
   type ApiMatchSessionBridge,
   type CompletedMatchBundle,
+  type ServerClock,
   type ServerMatchTiming,
 } from "./apiClient";
 
@@ -70,6 +72,7 @@ export function createApiMatchRepository(
   options: ApiMatchRepositoryOptions = {}
 ): ApiMatchRepository {
   const bridge = options.bridge ?? getDefaultApiSessionBridge();
+  const serverClock: ServerClock = { current: null };
 
   function updatePromptIndex(
     matchId: string,
@@ -93,12 +96,14 @@ export function createApiMatchRepository(
 
   function rememberMatch(
     started: CreateMatchApiResponse,
-    results: readonly AnswerEvaluationResult[]
+    results: readonly AnswerEvaluationResult[],
+    serverOffsetMs: number | undefined
   ): MatchState {
     updatePromptIndex(started.matchId, started.prompts);
     bridge.timingsByMatchId.set(started.matchId, {
       currentPromptIndex: started.currentPromptIndex,
       serverNowIso: started.serverNowIso,
+      serverOffsetMs,
       previewEndsAtIso: started.previewEndsAtIso,
       answerDeadlineIso: started.answerDeadlineIso,
       answerDurationMs: started.answerDurationMs,
@@ -148,9 +153,11 @@ export function createApiMatchRepository(
         ? ({ sendPlayerTag: false, observePlayerTag: false } as const)
         : undefined;
       let usedClientId: string | undefined;
+      let sentAtMs = performance.now();
       const created = await withGuestMovedRetry(
         async (resolvedId) => {
           usedClientId = resolvedId ?? undefined;
+          sentAtMs = performance.now();
           return await apiRequest<CreateMatchApiResponse>(
             "/api/matches",
             {
@@ -182,10 +189,11 @@ export function createApiMatchRepository(
       if (explicitForeignClient) {
         bridge.explicitClientMatchIds.add(created.matchId);
       }
-      return rememberMatch(created, []);
+      return rememberMatch(created, [], noteServerClock(serverClock, created.serverNowIso, sentAtMs, performance.now()));
     },
 
     async resumeMatch(matchId: string): Promise<MatchState> {
+      const sentAtMs = performance.now();
       const resumed = await apiRequest<ResumeMatchApiResponse>(
         `/api/matches/${encodeURIComponent(matchId)}/resume`,
         {
@@ -197,10 +205,11 @@ export function createApiMatchRepository(
         undefined,
         matchTagBehavior(matchId)
       );
+      const serverOffsetMs = noteServerClock(serverClock, resumed.serverNowIso, sentAtMs, performance.now());
       for (const result of resumed.results) {
         bridge.evaluatedPromptKeys.add(makeEvaluatedPromptKey(matchId, result.promptIndex));
       }
-      return rememberMatch(resumed, resumed.results);
+      return rememberMatch(resumed, resumed.results, serverOffsetMs);
     },
 
     async getMatch(matchId: string): Promise<MatchState | null> {
@@ -227,7 +236,8 @@ export function createApiMatchRepository(
       matchId: string,
       fromPromptIndex?: number
     ): Promise<AdvanceMatchPromptResponse> {
-      const advanced = await apiRequest<AdvanceMatchPromptResponse>(
+      const sentAtMs = performance.now();
+      const answer = await apiRequest<AdvanceMatchPromptResponse>(
         `/api/matches/${encodeURIComponent(matchId)}/advance`,
         {
           method: "POST",
@@ -239,9 +249,14 @@ export function createApiMatchRepository(
         matchTagBehavior(matchId)
       );
 
+      const advanced = {
+        ...answer,
+        serverOffsetMs: noteServerClock(serverClock, answer.serverNowIso, sentAtMs, performance.now()),
+      };
       bridge.timingsByMatchId.set(matchId, {
         currentPromptIndex: advanced.currentPromptIndex,
         serverNowIso: advanced.serverNowIso,
+        serverOffsetMs: advanced.serverOffsetMs,
         previewEndsAtIso: advanced.previewEndsAtIso,
         answerDeadlineIso: advanced.answerDeadlineIso,
         answerDurationMs: advanced.answerDurationMs,

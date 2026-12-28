@@ -4,8 +4,9 @@ import {
   applyIdentityCookies,
   loadAccountProfile,
   resolvePlayer,
+  runWithResolvedPlayer,
 } from "@/server/identity";
-import { TriviaServiceError, handleRouteError, jsonNoStore } from "@/server/trivia";
+import { TriviaServiceError, getServerTriviaService, handleRouteError, jsonNoStore } from "@/server/trivia";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,8 @@ export async function GET(request: NextRequest) {
         "Database is temporarily unavailable."
       );
     }
+    // Closes a Ranked match that ran out of time, so the numbers below are the real ones.
+    await runWithResolvedPlayer(resolved, () => getServerTriviaService().getRankedStatus(resolved.playerId));
     return applyIdentityCookies(
       jsonNoStore(await loadAccountProfile(db, resolved.playerId)),
       resolved

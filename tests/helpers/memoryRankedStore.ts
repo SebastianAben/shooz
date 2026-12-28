@@ -209,25 +209,20 @@ export function createMemoryRankedTriviaStore(
       };
     },
 
-    async closeOverdueRankedBatch({ cutoffMs, batchSize, closeMatch }) {
-      const overdue = [...allMatches.values()]
+    async listOverdueRankedMatchIds(cutoffMs, afterId, limit) {
+      return [...allMatches.values()]
         .map((x) => x.match)
         .filter(
           (m) =>
             m.mode === "ranked" &&
             m.rankedWeek &&
             m.completedAtIso === null &&
-            Date.parse(m.startedAtIso) <= cutoffMs
+            Date.parse(m.startedAtIso) <= cutoffMs &&
+            (afterId === null || m.matchId > afterId)
         )
-        .slice(0, batchSize);
-      let closedCount = 0;
-      const pendingCoins = [];
-      for (const match of overdue) {
-        const coin = await closeMatch(wrapped, match);
-        closedCount += 1;
-        if (coin) pendingCoins.push(coin);
-      }
-      return { closedCount, pendingCoins };
+        .map((m) => m.matchId)
+        .sort()
+        .slice(0, limit);
     },
   };
 

@@ -9,3 +9,4 @@ export * from "./celebrations";
 export * from "./repositories";
 export * from "./account";
 export * from "./ranked";
+export * from "./leaderboards";

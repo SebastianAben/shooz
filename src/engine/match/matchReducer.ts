@@ -95,6 +95,8 @@ export type MatchAction =
       /** A resumed match: the prompts already played, in order. */
       readonly results?: readonly AnswerEvaluationResult[];
       readonly currentPromptIndex?: number;
+      /** The match is over already: go straight to its result. */
+      readonly summary?: MatchSummary;
     }
   | {
       readonly type: "BEGIN_ANSWERING";
@@ -295,7 +297,7 @@ export function matchReducer(
           ? action.totalPrompts
           : action.prompts.length;
 
-      return {
+      const started: MatchEngineState = {
         matchId: action.matchId,
         mode: action.mode,
         theme: action.theme,
@@ -332,6 +334,16 @@ export function matchReducer(
           timeRemainingMs: MATCH_CONFIG.previewDurationMs,
         },
         stageCommandSeq: state.stageCommandSeq + 1,
+      };
+      if (!action.summary) return started;
+      return {
+        ...started,
+        phase: "summary",
+        phaseDeadlineAtMs: null,
+        completedAtIso: action.summary.completedAtIso,
+        summary: action.summary,
+        shareText: formatMatchShareText(action.summary),
+        pendingStageCommand: null,
       };
     }
 

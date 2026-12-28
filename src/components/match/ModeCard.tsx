@@ -52,7 +52,7 @@ export const MODE_DISPLAY_META: Readonly<
   ranked: {
     chip: "RANKED",
     title: "Ranked Mode",
-    subtitle: "Pure skill. Weekly ladder, resets Monday 00:00 UTC.",
+    subtitle: "Pure skill. The weekly score resets Monday 00:00 UTC.",
     accentVar: "var(--shooz-tier-outside-box)",
   },
 };

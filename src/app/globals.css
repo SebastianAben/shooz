@@ -1878,10 +1878,56 @@ body {
   to { opacity: 0; box-shadow: -36px -30px var(--shooz-gold), 36px -30px var(--shooz-gold), -36px 30px var(--shooz-gold), 36px 30px var(--shooz-gold); }
 }
 
-:root[data-motion="reduce"] :is(.ranked-stamp > svg, .ranked-stamp::after) { animation: none !important; }
+:root[data-motion="reduce"] .ranked-stamp > svg,
+:root[data-motion="reduce"] .ranked-stamp::after { animation: none !important; }
 :root[data-motion="reduce"] .ranked-bar > i { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) :is(.ranked-stamp > svg, .ranked-stamp::after) { animation: none !important; }
+  :root:not([data-motion="full"]) .ranked-stamp > svg,
+  :root:not([data-motion="full"]) .ranked-stamp::after { animation: none !important; }
   :root:not([data-motion="full"]) .ranked-bar > i { transition: none; }
 }
+
+/* ---------- Leaderboard ---------- */
+.board { display: grid; gap: 10px; width: 100%; max-width: 640px; margin-inline: auto; }
+.board__panel { display: grid; gap: 8px; padding: 8px; border: 1px solid var(--shooz-border-subtle); background: var(--shooz-bg-raised); }
+.board__recent { width: 100%; max-width: 640px; margin: 12px auto 0; }
+.board__message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 8px; color: var(--shooz-text-secondary); font-size: 0.875rem; font-weight: 600; }
+
+.board-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid transparent;
+  background: var(--shooz-bg-surface);
+}
+
+.board-row[data-top] { min-height: 54px; }
+.board-row[data-me] { border-color: var(--shooz-gold); }
+.board-row--empty { opacity: 0.6; }
+
+.board-row__rank {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 34px;
+  height: 28px;
+  padding-inline: 4px;
+  color: var(--shooz-text-secondary);
+  font-size: var(--text-display-1);
+  line-height: 1;
+}
+
+/* The first three stand on a plate; the number says the place, the colour repeats it. */
+.board-row[data-top] .board-row__rank { background: var(--board-plate); color: var(--shooz-bg-base); clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
+.board-row[data-top="1"] { --board-plate: var(--shooz-gold); }
+.board-row[data-top="2"] { --board-plate: #C7D3E3; }
+.board-row[data-top="3"] { --board-plate: #E0935A; }
+
+.board-row__shirt { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 34px; overflow: hidden; }
+.board-row__score { flex-shrink: 0; color: var(--shooz-gold); font-size: var(--text-display-1); line-height: 1; }
+
+/* The own place stays in view while the list scrolls. */
+.board__me { position: sticky; bottom: -12px; z-index: 1; box-shadow: 0 -6px 0 var(--shooz-bg-base); }

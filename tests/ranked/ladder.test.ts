@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { RANKED_DIVISIONS } from "@/contracts/leaderboard";
+import { RANKED_RULES } from "@/contracts/ranked";
 import {
   computeWeeklyScore,
   getNextDivision,
   getNextRating,
   getRankedWeek,
 } from "@/engine/ranked/ladder";
+
+it("keeps the rules the owner approved on 29 December 2026", () => {
+  expect(RANKED_RULES).toEqual({
+    matchesPerWeek: 15,
+    countedMatches: 5,
+    ratingPerPoint: 5,
+    ratingDivisor: 8,
+    demotionBuffer: 100,
+    matchLifetimeMs: 7_200_000,
+  });
+  expect(RANKED_DIVISIONS.map(({ minRating }) => minRating)).toEqual([0, 800, 1100, 1400, 1750, 2100]);
+});
 
 describe("Ranked rating", () => {
   it("moves an eighth of the way to five times the score", () => {
@@ -62,6 +75,11 @@ describe("Ranked week", () => {
   });
 
   it("starts on Monday 00:00 UTC, also across a year", () => {
+    expect(getRankedWeek(Date.parse("2026-12-10T14:30:00.000Z"))).toEqual({
+      weekId: "2026-W50",
+      startsAtMs: Date.parse("2026-12-07T00:00:00.000Z"),
+      endsAtMs: Date.parse("2026-12-14T00:00:00.000Z"),
+    });
     expect(getRankedWeek(Date.parse("2027-01-03T23:59:59.999Z")).weekId).toBe("2026-W53");
     expect(getRankedWeek(Date.parse("2027-01-04T00:00:00.000Z"))).toEqual({
       weekId: "2027-W01",

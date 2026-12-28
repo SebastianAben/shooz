@@ -82,6 +82,8 @@ export type MatchUiAction =
   | { readonly type: "RESUME_HOLD"; readonly nowPerfMs: number }
   | { readonly type: "ADVANCE_REQUESTED"; readonly promptIndex: number }
   | { readonly type: "MATCH_COMPLETED" }
+  /** Full Time of a match that ended without this screen. */
+  | { readonly type: "SUMMARY_SHOWN"; readonly totalPrompts: number }
   | { readonly type: "SET_MENU_OPEN"; readonly open: boolean; readonly nowPerfMs: number }
   | { readonly type: "SET_HINT_LOADING"; readonly loading: boolean }
   | { readonly type: "QUIT_TO_LOBBY" };
@@ -418,6 +420,16 @@ export function matchUiReducer(
         kickoffPlateVisible: false,
         holdStartedAtPerfMs: null,
         holdPaused: false,
+      };
+    }
+
+    case "SUMMARY_SHOWN": {
+      return {
+        ...createInitialMatchUiState(),
+        beat: "summary",
+        promptIndex: Math.max(0, action.totalPrompts - 1),
+        lastResolvedPromptIndex: Math.max(0, action.totalPrompts - 1),
+        totalPrompts: Math.max(1, action.totalPrompts),
       };
     }
 

@@ -922,7 +922,8 @@ export interface CloseOverdueRankedMatchesOptions {
 
 export interface CloseOverdueRankedMatchesResult {
   readonly closedCount: number;
-  readonly batches: number;
+  /** Locked just now, or damaged. The next run tries them again. */
+  readonly failedCount: number;
 }
 
 export interface ServerTriviaService {
@@ -1215,8 +1216,8 @@ export function createServerTriviaService(
     if (
       match.mode !== "ranked" ||
       !match.rankedWeek ||
-      match.completedAtIso !== null ||
-      match.summary !== null
+      match.completedAtIso ||
+      match.summary
     ) {
       return false;
     }
@@ -1338,7 +1339,11 @@ export function createServerTriviaService(
     readonly shownPromptCount: number;
     readonly coinItem: ClosedRankedCoinItem | null;
   }> {
-    let match = initialMatch;
+    // The clock of an open Ranked question ran out by itself: that is an answer missed, not one given up.
+    let match =
+      initialMatch.mode === "ranked" && !initialMatch.summary
+        ? recordExpiredPrompt(initialMatch, nowMs)
+        : initialMatch;
     // Nothing is left to give up once every prompt is answered: that is a finished match.
     const forfeit =
       forceForfeit && match.results.length < match.promptIds.length;
@@ -1504,7 +1509,8 @@ export function createServerTriviaService(
       shownPromptCount,
       ...(rankedRatingBefore !== undefined ? { rankedRatingBefore } : {}),
       ...(rankedRatingAfter !== undefined ? { rankedRatingAfter } : {}),
-      ...(forfeit && match.mode !== "daily" ? { leftEarly: true } : {}),
+      // Leaving a Daily or a Ranked match counts, so it stays among the played ones.
+      ...(forfeit && match.mode === "casual" ? { leftEarly: true } : {}),
       ...(owesCoins ? { coinsPending: true } : {}),
     });
 
@@ -1525,6 +1531,22 @@ export function createServerTriviaService(
     };
   }
 
+  async function closeRankedMatchIfOverdue(
+    matchId: string,
+    referenceNowMs: number
+  ): Promise<boolean> {
+    const closed = await store.withMatch(matchId, async (tx) => {
+      const stored = await tx.getMatch(matchId);
+      if (!stored || !isRankedMatchOverdue(stored, referenceNowMs)) {
+        return null;
+      }
+      return await finishMatchInTx(tx, stored, referenceNowMs, true);
+    });
+    if (!closed) return false;
+    await settleCoinPayment(closed.coinItem);
+    return true;
+  }
+
   async function lazilyCloseOverdueRankedMatch(
     playerId: string,
     referenceNowMs: number
@@ -1536,24 +1558,13 @@ export function createServerTriviaService(
     if (!open || !isRankedOverdueMs(open.startedAtMs, referenceNowMs)) {
       return false;
     }
-    const payment = await store.withMatch<ClosedRankedCoinItem | null>(
-      open.matchId,
-      async (tx) => {
-        const stored = await tx.getMatch(open.matchId);
-        if (!stored || !isRankedMatchOverdue(stored, referenceNowMs)) {
-          return null;
-        }
-        const finished = await finishMatchInTx(tx, stored, referenceNowMs, true);
-        return finished.coinItem;
-      }
-    );
-    await settleCoinPayment(payment);
-    return true;
+    return await closeRankedMatchIfOverdue(open.matchId, referenceNowMs);
   }
 
   function assertMatchAccess(match: StoredServerMatch, clientId?: string): void {
     const activeCtx = getActivePlayerContext();
-    if (match.mode === "ranked" && activeCtx && activeCtx.kind !== "account") {
+    // Before PB11 guests could play Ranked. Those matches have no week and stay theirs.
+    if (match.mode === "ranked" && match.rankedWeek && activeCtx && activeCtx.kind !== "account") {
       throw new TriviaServiceError(
         403,
         "FORBIDDEN",
@@ -1845,51 +1856,32 @@ export function createServerTriviaService(
       options: CloseOverdueRankedMatchesOptions = {}
     ): Promise<CloseOverdueRankedMatchesResult> {
       if (!store.ranked) {
-        return { closedCount: 0, batches: 0 };
+        return { closedCount: 0, failedCount: 0 };
       }
-      const batchSize = Math.max(
-        1,
-        Math.min(500, Math.floor(options.batchSize ?? 50))
-      );
+      const pageSize = Math.max(1, Math.min(500, Math.floor(options.batchSize ?? 50)));
       const referenceNowMs = options.nowMs ?? now();
       const cutoffMs = referenceNowMs - RANKED_RULES.matchLifetimeMs;
-
-      let totalClosed = 0;
-      let batches = 0;
-
-      while (true) {
-        const batch = await store.ranked.closeOverdueRankedBatch({
+      let closedCount = 0;
+      let failedCount = 0;
+      let afterId: string | null = null;
+      for (;;) {
+        const ids: readonly string[] = await store.ranked.listOverdueRankedMatchIds(
           cutoffMs,
-          batchSize,
-          closeMatch: async (txStore, stored) => {
-            if (!isRankedMatchOverdue(stored, referenceNowMs)) {
-              return null;
-            }
-            const finished = await finishMatchInTx(
-              txStore,
-              stored,
-              referenceNowMs,
-              true
-            );
-            return finished.coinItem;
-          },
-        });
-
-        for (const coinItem of batch.pendingCoins) {
-          await settleCoinPayment(coinItem);
+          afterId,
+          pageSize
+        );
+        // Each match in its own transaction: a damaged or locked one never holds up the others.
+        for (const matchId of ids) {
+          try {
+            if (await closeRankedMatchIfOverdue(matchId, referenceNowMs)) closedCount += 1;
+          } catch (error) {
+            failedCount += 1;
+            console.error(`Ranked match ${matchId} could not be closed`, error);
+          }
         }
-
-        if (batch.closedCount === 0) {
-          break;
-        }
-        totalClosed += batch.closedCount;
-        batches += 1;
-        if (batch.closedCount < batchSize) {
-          break;
-        }
+        if (ids.length < pageSize) return { closedCount, failedCount };
+        afterId = ids[ids.length - 1]!;
       }
-
-      return { closedCount: totalClosed, batches };
     },
 
     getPromptById(promptId: string): TriviaPromptPublic | null {
@@ -2180,9 +2172,13 @@ export function createServerTriviaService(
     },
 
     async getMatchPublicState(matchId, clientId): Promise<MatchState | null> {
-      const match = await store.getMatch(matchId);
+      let match = await store.getMatch(matchId);
       if (!match) return null;
       assertMatchAccess(match, clientId);
+      const nowMs = now();
+      if (isRankedMatchOverdue(match, nowMs) && (await closeRankedMatchIfOverdue(matchId, nowMs))) {
+        match = (await store.getMatch(matchId)) ?? match;
+      }
       return toPublicMatchState(match);
     },
 

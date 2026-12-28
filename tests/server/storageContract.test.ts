@@ -31,6 +31,7 @@ import {
 } from "@/server/trivia/serverTriviaService";
 import { createPgWalletStore } from "@/server/wallet/pgWalletStore";
 import {
+  createDefaultWallet,
   createLocalWalletStore,
   createWalletService,
   setServerWalletServiceForTesting,
@@ -382,6 +383,8 @@ for (const backend of BACKENDS) {
       const wallet = createWalletService({ store: harness.walletStore });
       const playerId = randomUUID();
       const payKey = `match-${randomUUID()}`;
+      // Only a player who exists is paid: his match cannot exist without him.
+      await harness.walletStore.updateWallet(playerId, () => ({ wallet: createDefaultWallet(), value: null }));
 
       const results = await Promise.all(
         Array.from({ length: 20 }, () => wallet.creditMatchCoins(playerId, payKey, 50))
@@ -847,8 +850,8 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
 
     // Real mutation + match creates player, wallet, match; playerId is read from column, not JSONB state; cascade removes owned rows.
     const realPlayer = randomUUID();
-    await wallet.creditMatchCoins(realPlayer, "m-1", 10);
     const match = await service.createMatch({ mode: "daily", clientId: realPlayer });
+    await wallet.creditMatchCoins(realPlayer, "m-1", 10);
     const [row] = await db.select().from(matches).where(eq(matches.id, match.matchId));
     expect(row?.playerId).toBe(realPlayer);
     expect(row?.state.clientId).toBeNull();

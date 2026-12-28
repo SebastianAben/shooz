@@ -19,6 +19,7 @@ export * from "./apiMatchRepository";
 export * from "./apiWalletRepository";
 export * from "./apiAccountRepository";
 export * from "./apiRankedRepository";
+export * from "./apiLeaderboardsRepository";
 
 export interface ApiRepositoriesBundle {
   readonly triviaRepo: ApiTriviaRepository;

@@ -4,7 +4,6 @@ import {
   DEFAULT_STAGE_VIEWPORT_CONFIG,
   INITIAL_STAGE_STATE,
 } from "@/contracts/stage";
-import { computeUtcWeeklyResetWindow } from "@/repositories/local/localLeaderboardRepository";
 
 describe("leaderboard & stage contracts", () => {
   it("orders all 6 ranked divisions from Sunday League to Shooz Legend", () => {
@@ -22,18 +21,6 @@ describe("leaderboard & stage contracts", () => {
         RANKED_DIVISIONS[i - 1]!.minRating
       );
     }
-  });
-
-  it("anchors weekly ranked reset window strictly to Monday 00:00 UTC", () => {
-    // Thursday 2026-12-10 14:30:00Z -> Monday 2026-12-07 00:00:00Z to Monday 2026-12-14 00:00:00Z
-    const window = computeUtcWeeklyResetWindow(
-      new Date("2026-12-10T14:30:00.000Z")
-    );
-    expect(window.startsAtUtcIso).toBe("2026-12-07T00:00:00.000Z");
-    expect(window.endsAtUtcIso).toBe("2026-12-14T00:00:00.000Z");
-    expect(window.resetDayUtc).toBe("monday");
-    expect(window.resetHourUtc).toBe(0);
-    expect(window.weekId).toBe("2026-W50");
   });
 
   it("locks PixiJS v8 viewport defaults to crisp 640x360 nearest-neighbor 60 FPS config", () => {

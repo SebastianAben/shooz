@@ -176,7 +176,7 @@ export function createWalletService(
         value: { credited: true, wallet: toWalletView(nextWallet) },
         changed: true,
       };
-    });
+    }, { existingPlayerOnly: true });
   }
 
   async function flushPendingCoins(deviceId: string): Promise<void> {

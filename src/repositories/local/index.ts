@@ -8,4 +8,3 @@ export * from "./skinRoster";
 export * from "./gachaBanners";
 export * from "./localTriviaRepository";
 export * from "./localMatchRepository";
-export * from "./localLeaderboardRepository";

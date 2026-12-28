@@ -42,7 +42,8 @@ export default function PrivacyPage() {
             <li>We keep your Google account number, your email address and the times you signed in.</li>
             <li>We do not ask Google for your name or photo, and we do not keep them.</li>
             <li>Your email is used to recognise your account. Other players never see it, and we do not send it to anyone.</li>
-            <li>You choose your own player name. Other players may see it, so do not use your real name if you want to stay unknown.</li>
+            <li>You choose your own player name. Other players see it on the leaderboards, so do not use your real name if you want to stay unknown.</li>
+            <li>The leaderboards show your player name, your skin, your division and your scores to everybody.</li>
           </ul>
         </Part>
 
@@ -55,7 +56,7 @@ export default function PrivacyPage() {
 
         <Part title="Deleting your account">
           <ul className={LIST}>
-            <li>Open your profile and choose Delete account. Your email, Google number, name, skins, coins and results are removed at once.</li>
+            <li>Open your profile and choose Delete account. Your email, Google number, name, skins, coins, results, rating and division are removed at once.</li>
             <li>We keep how often each answer was given by all players together. That count does not say who gave it.</li>
           </ul>
         </Part>

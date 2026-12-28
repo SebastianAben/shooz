@@ -59,11 +59,17 @@ export interface WalletUpdateResult<T> {
   readonly changed?: boolean;
 }
 
+export interface UpdateWalletOptions {
+  /** Refuse instead of making a new player, who may have been deleted a moment ago. */
+  readonly existingPlayerOnly?: boolean;
+}
+
 export interface WalletStore {
   getWallet(deviceId: string): Promise<StoredWallet | null>;
   updateWallet<T>(
     deviceId: string,
-    mutator: (current: StoredWallet | null) => WalletUpdateResult<T>
+    mutator: (current: StoredWallet | null) => WalletUpdateResult<T>,
+    options?: UpdateWalletOptions
   ): Promise<T>;
 }
 

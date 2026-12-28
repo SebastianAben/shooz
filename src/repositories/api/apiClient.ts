@@ -80,6 +80,32 @@ export interface ApiRequestBehavior {
   readonly observePlayerTag?: boolean;
 }
 
+/** The server's clock is somewhere between these two offsets to `performance.now()`. */
+export interface ServerClock {
+  current: { readonly low: number; readonly high: number } | null;
+}
+
+/**
+ * The server read its clock at some moment between sending and receiving. Every answer narrows that
+ * down, so one slow answer does not give the player more seconds than the server does.
+ */
+export function noteServerClock(
+  clock: ServerClock,
+  serverNowIso: string | undefined,
+  sentAtMs: number,
+  receivedAtMs: number
+): number | undefined {
+  const serverNowMs = Date.parse(serverNowIso ?? "");
+  if (!Number.isFinite(serverNowMs)) return undefined;
+  const sample = { low: serverNowMs - receivedAtMs, high: serverNowMs - sentAtMs };
+  const known = clock.current;
+  const low = Math.max(sample.low, known?.low ?? -Infinity);
+  const high = Math.min(sample.high, known?.high ?? Infinity);
+  // They do not meet when one of the clocks jumped, for example while the device slept.
+  clock.current = low <= high ? { low, high } : sample;
+  return (clock.current.low + clock.current.high) / 2;
+}
+
 /** A request that hangs must end in an error, or the match waits without ever offering Retry. */
 export const API_REQUEST_TIMEOUT_MS = 10_000;
 /** The current match and the few before it. Older ones are not read again in this session. */
@@ -91,6 +117,8 @@ export interface ServerMatchTiming {
   readonly currentPromptIndex: number;
   /** Server clock at the moment of the response. A retried advance returns the original, older deadlines. */
   readonly serverNowIso?: string;
+  /** Server time minus this browser's `performance.now()`, from the fastest answers so far. */
+  readonly serverOffsetMs?: number;
   readonly previewEndsAtIso: string;
   readonly answerDeadlineIso: string;
   readonly answerDurationMs: number;

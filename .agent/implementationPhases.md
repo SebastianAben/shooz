@@ -35,9 +35,9 @@ Syarat sebuah PBI berstatus `done`:
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 7 | 1 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
-| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 1 | 1 | 2 | 0 | 4 |
+| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 2 | 1 | 1 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **12** | **2** | **5** | **0** | **19** |
+| **Total PBI** | **13** | **2** | **4** | **0** | **19** |
 
 ---
 
@@ -181,13 +181,13 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Login ringan (Google/Email/Username), migrasi progres & koleksi guest dari `localStorage` ke akun, dan profil pemain.
 
 ### `PB11` — Server-Authoritative Ranked Mode (0 Skin Bonus)
-- **Status:** `in_progress` — 29 Desember 2026: D1–D9 di `docs/pb11-ranked-spec.md` disetujui pemilik (15 match per minggu). Bank soal sudah 204.
+- **Status:** `done` — 29 Desember 2026. D1–D9 di `docs/pb11-ranked-spec.md` disetujui pemilik (15 match per minggu) dan dibangun; diperiksa tiga agent dan temuannya diperbaiki. Pemilik belum melihat layarnya. Belum dites: Safari dan HP fisik.
 - **Dependency:** `PB03a` (minimal Tahap 2), `PB09`, `PB10`
 - **Skill Prioritas:** `game-balance-analysis`, `test-driven-development`, `postgres-best-practices`.
 - **Deliverable:** Ranked Mode yang menampilkan skin pemain secara kosmetik dengan **0 bonus gameplay/skor**, validasi jawaban & batas waktu 25 detik di server (toleransi ±1.5s), dan sistem divisi (*Sunday League* → *Shooz Legend*).
 
 ### `PB12` — Daily, Weekly Ranked & Global Player Leaderboards
-- **Status:** `planned`
+- **Status:** `in_progress` — 29 Desember 2026: dibangun sesuai `docs/pb12-leaderboards-spec.md`; pemeriksaan tiga agent berjalan.
 - **Dependency:** `PB10`, `PB11`
 - **Skill Prioritas:** `postgres-best-practices`, `emil-design-eng`, `game-ui-ux`.
 - **Deliverable:** Halaman Leaderboard dengan tab **Daily**, **Weekly Ranked**, dan **Global Player**; tie-breaker akurat dan pagination cepat.

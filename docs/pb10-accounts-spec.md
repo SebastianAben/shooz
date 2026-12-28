@@ -153,7 +153,7 @@ Google's 100 test users and 7-day limit do not apply to an app that only asks fo
 5. Moving a guest, signing out, deleting, tests first. *Done, 28 Dec 2026, with the names of D7.*
 6. Pictures for the owner, then the screens. *Pictures approved and screens built with a simulated Google, 28 Dec 2026.*
 7. Server streak and profile numbers. *Done, 28 Dec 2026.*
-8. Full tests, typecheck, lint, build in the copy, all screen sizes, documents.
+8. Full tests, typecheck, lint, build in the copy, all screen sizes, documents. *Done, 29 Dec 2026, with a real Google login in Chrome.*
 
 Steps 2, 4 and 5 are critical engineering and go to Gemini 4 Neon; the screens go to Claude Opus 5.6 (`rules.md` §9). The PM checks everything. Existing clips, sheets in `public/` and golden values do not change.
 

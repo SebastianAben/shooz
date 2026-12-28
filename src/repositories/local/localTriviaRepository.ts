@@ -22,6 +22,7 @@ import type {
   TriviaPromptServerRecord,
 } from "@/contracts/trivia";
 import { buildMatchHint } from "@/engine/match/matchHint";
+import { findAnswer } from "@/engine/match/findAnswer";
 import { normalizeFootballText } from "@/engine/match/normalize";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 import { SKIN_ROSTER } from "./skinRoster";
@@ -113,14 +114,7 @@ export function createLocalTriviaRepository(
         };
       }
 
-      const matched = prompt.answers.find((answer) => {
-        if (normalizeFootballText(answer.canonicalName) === normalizedInput) {
-          return true;
-        }
-        return answer.aliases.some(
-          (alias) => normalizeFootballText(alias) === normalizedInput
-        );
-      });
+      const matched = findAnswer(prompt.answers, normalizedInput);
 
       if (!matched) {
         return {

@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 18 Desember 2026 (baris Phase 2 diperbarui 26 Desember 2026, Phase 3 dan total 27 Desember 2026)
+### Rekap Progres — 18 Desember 2026 (baris Phase 2 diperbarui 26 Desember 2026, Phase 3 dan total 29 Desember 2026)
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 6 | 2 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
-| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 0 | 1 | 3 | 0 | 4 |
+| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 1 | 0 | 3 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **10** | **3** | **6** | **0** | **19** |
+| **Total PBI** | **11** | **2** | **6** | **0** | **19** |
 
 ---
 
@@ -175,7 +175,7 @@ Syarat sebuah PBI berstatus `done`:
 ## 4. Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards
 
 ### `PB10` — Lightweight Authentication & Guest-to-Account Migration
-- **Status:** `in_progress` — 27 Desember 2026: D1–D10 di `docs/pb10-accounts-spec.md` disetujui pemilik; uji coba library login lulus dengan Google tiruan. Langkah 1–7 selesai (28 Desember 2026): PostgreSQL, service async, salinan `.data/`, login Google di server dengan Google tiruan, pindah tamu, nama, keluar, hapus akun, layar yang disetujui pemilik, profil, dan streak dari server. Berikutnya langkah 8: uji Google asli dan cek terakhir. Login dengan Google asli wajib diuji sebelum `done`; pemilik menyiapkan kredensialnya belakangan.
+- **Status:** `done` — 29 Desember 2026. D1–D10 di `docs/pb10-accounts-spec.md` disetujui pemilik dan dibangun; login, bawa koleksi, keluar, masuk lagi, dan hapus akun lulus dengan Google asli di Chrome. Belum dites: Safari, HP fisik, dan login lewat Tailscale.
 - **Dependency:** `PB03`, `PB08`
 - **Skill Prioritas:** `auth-implementation-patterns`, `nextjs-app-router-patterns`, `postgres-best-practices`.
 - **Deliverable:** Login ringan (Google/Email/Username), migrasi progres & koleksi guest dari `localStorage` ke akun, dan profil pemain.

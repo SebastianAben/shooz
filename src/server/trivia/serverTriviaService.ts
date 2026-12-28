@@ -54,6 +54,7 @@ import {
   getEffectiveAnswerDurationMs,
   hasAvailableMatchHint,
 } from "@/engine/match/casualBonus";
+import { findAnswer } from "@/engine/match/findAnswer";
 import { buildMatchHint } from "@/engine/match/matchHint";
 import {
   normalizeFootballText,
@@ -98,7 +99,7 @@ export const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 14;
+const SERVICE_VERSION = 15;
 const TRIVIA_STORE_VERSION = 3;
 
 export interface StoredServerMatch {
@@ -1764,14 +1765,7 @@ export function createServerTriviaService(
           return result;
         }
 
-        const matched = prompt.answers.find((answer) => {
-          if (answer.normalizedCanonical === normalizedInput) {
-            return true;
-          }
-          return answer.aliases.some(
-            (alias) => normalizeFootballText(alias) === normalizedInput
-          );
-        });
+        const matched = findAnswer(prompt.answers, normalizedInput);
 
         if (!matched) {
           const { result, nextState } = buildMiss(

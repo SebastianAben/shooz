@@ -231,7 +231,7 @@ export function LeaderboardPreview({
         )}
       </div>
 
-      <RoadmapNote text="Live rankings arrive with accounts in PB10–PB12." />
+      <RoadmapNote text="Live rankings are coming later." />
     </div>
   );
 }

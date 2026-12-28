@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { findAnswer } from "@/engine/match/findAnswer";
 import { isLabelInContext } from "@/engine/match/aliasContext";
 import { normalizeFootballText, rankAutocompleteSuggestions } from "@/engine/match/normalize";
 import {
@@ -43,6 +44,9 @@ describe("contextual aliases", () => {
     ["libertadores-2019-round-of-16", "Atlético Paranaense", false],
     ["copa-do-brasil-winners-1989-2024", "Atlético Paranaense", true],
     ["emperors-cup-winners-1980-2024", "Mitsubishi Heavy Industries", true],
+    ["brazil-2002-final-xi", "Ronaldo", true],
+    ["portugal-euro-2016-final-xi", "RONALDO", true],
+    ["brazil-2002-final-xi", "Cristiano Ronaldo", false],
   ] as const)("Ranked evaluates %s / %s as %s", async (id, rawInput, isCorrect) => {
     const prompt = promptFor(id);
     let now = Date.parse("2026-12-19T12:00:00Z");
@@ -107,5 +111,16 @@ describe("contextual aliases", () => {
       expect(view.context!.eraFrom).toBeLessThanOrEqual(view.context!.eraTo);
       expect(JSON.stringify(view)).not.toMatch(/"(answers|aliases|rarityTier|pickCount|canonicalName)":/);
     }
+  });
+
+  it("counts the shared name Ronaldo for the player who answers, and never tells which one it is", () => {
+    for (const prompt of dataset.prompts) {
+      const owners = prompt.answers.filter((answer) => ["Cristiano Ronaldo", "Ronaldo Nazário"].includes(answer.canonicalName));
+      const found = findAnswer(prompt.answers, normalizeFootballText("Ronaldo"));
+      if (owners.length === 0) expect(found, prompt.id).toBeUndefined();
+      else expect(found!.basePoints, prompt.id).toBe(Math.min(...owners.map((answer) => answer.basePoints)));
+    }
+    const names = suggestions("brazil-2002-final-xi", "Ronaldo").map((row) => row.entity.canonicalName);
+    expect(names).toEqual(expect.arrayContaining(["Cristiano Ronaldo", "Ronaldo Nazário"]));
   });
 });

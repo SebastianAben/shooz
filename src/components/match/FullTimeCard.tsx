@@ -369,7 +369,7 @@ export function FullTimeCard({
         )}
 
         <p className="pt-1 text-center text-xs text-fg-muted">
-          Leaderboard rank arrives with accounts.
+          Leaderboard ranks are coming later.
         </p>
 
         <div className="flex justify-center">

@@ -1,4 +1,5 @@
 export * from "./normalize";
+export * from "./findAnswer";
 export * from "./entityCatalog";
 export * from "./animationSelector";
 export * from "./casualBonus";

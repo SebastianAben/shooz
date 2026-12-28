@@ -412,7 +412,7 @@ On `MATCH_COMPLETED`: the HUD returns to lobby mode (wordmark, Shooz Coins, them
 ├──────────────────────────────────┤
 │ [          SHARE RESULT          ]│   primary plinth
 │ [ PLAY AGAIN ]   [ SWITCH MODE ]  │   secondary pair (Daily: "Play Casual" replaces "Play again")
-│ Leaderboard rank arrives with accounts. │ muted note until PB12
+│ Leaderboard ranks are coming later. │ muted note until PB12
 │ Report missing answer             │   text button
 └──────────────────────────────────┘
 ```
@@ -425,7 +425,7 @@ On `MATCH_COMPLETED`: the HUD returns to lobby mode (wordmark, Shooz Coins, them
 | **Shot strip** | `ShotStrip`: 7 equal cells (mobile `(312 − 6×4)/7 ≈ 41 px` wide, 64 px tall): prompt number (`text-xs`, muted), a heat column (same design as the HUD tracker at 2× size: 12 px wide, steps 5 × 5 px), points (`text-xs` tabular). Each cell is a `<button aria-controls="shot-row-N">` that expands row N and scrolls it into view (`block: "nearest"`, smooth only under full motion). Default expanded row: the **best shot** (highest points; ties → earliest), labelled `Best shot` in its expanded body. |
 | **Shot list** | `ShotList` of 7 `ShotRow` disclosures (`<button aria-expanded>` header, 56 px). Collapsed: `#` · `GoalPips` · tier chip · your answer (ellipsis) · points right (`+75`; Casual adds `+11` in emerald after it). Expanded body: prompt text, era badge, `Your answer: …` (with `Matched: <canonical>` when different), animation label, pick rate (hidden when null), upgrade chip, and on misses a `Report missing answer` link prefilled with this prompt. |
 | Actions | `Share result` (primary, full width) · `Play again` (secondary; same mode, straight to `starting`) · `Switch mode` (secondary; to the lobby with focus on the selected mode card). Daily: `Play again` is replaced by `Play Casual`. |
-| Leaderboard | Until PB12: muted `Leaderboard rank arrives with accounts.` No fake rank. |
+| Leaderboard | Until PB12: muted `Leaderboard ranks are coming later.` No fake rank. |
 
 **Share result** (`ShareResultButton`):
 1. Text = `formatMatchShareText(summary)` from `src/engine/match/shareResult.ts`. That is the **single source**; the UI never builds share text. Required properties (assert in tests): no prompt text, typed input or answer names, because Daily packs are shared by everyone that day; one symbol per shot in order (`GOAL_OUTCOME_SHARE_SYMBOLS`); Casual shows `Base + Skin bonus` separately; Daily/Ranked show `/ 700`. Copy alignment for engineering: use the glossary's sentence case (`Full time`, `Skin bonus`, `Base`). The current strings use `Full Time:` and `Skin Bonus`. Append a `{shareUrl}` line only once the domain is decided (PRD §11.1).
@@ -448,7 +448,7 @@ Every control either works or is visibly disabled with a reason (`aria-disabled`
 | --- | --- | --- |
 | **Locker Room** | 2×2 grid of the 4 `SYNTHETIC_FIXTURE_SKINS` cards (rarity frame per design-system §2.5, glyph + code, clean name, category label, `#10` jersey). Tap = **equip** (real: persists via the preferences repo and the stage swaps rig live). The equipped card shows `Equipped`. Below the grid, the equipped skin's perks: `In Casual: +10% score bonus · +10% Shooz Coins` / `In Daily and Ranked: cosmetic only`. `Sample skins` tag. | `Category filters, 96×128 portraits and animation previews arrive in PB08.` |
 | **Gacha** | `Starter Mix` banner card (fixture). `Target drop rates` table from `SKIN_RARITY_DROP_RATES` (C 55% · R 27% · SR 12% · SSR 5% · UR 1%, labelled `Planned rates`). Pity tracker `Epic or better within 10 pulls: 0/10` and `Legendary within 50 pulls: 0/50` (static). `Pull ×1` / `Pull ×10` buttons disabled with the reason `Pulls open in PB08.` | `Full Gacha with pity, duplicates to Jersey Shards and the Shard Shop arrives in PB08.` (PRD wording; the brief's "crafting" is not a PRD feature.) |
-| **Leaderboard** | Segmented control `Daily` · `Weekly Ranked` · `Global` (`role="tablist"`). Rows from the local repository fixtures (`Sample data` tag; names like `FixtureStriker01` as-is). Rank and score Barlow tabular; the current player is not faked into the list. Below: `Your recent matches (this device)` from `MatchRepository.listRecentMatches(5)`: real data, mode chip + total + date. | `Live rankings arrive with accounts in PB10–PB12.` |
+| **Leaderboard** | Segmented control `Daily` · `Weekly Ranked` · `Global` (`role="tablist"`). Rows from the local repository fixtures (`Sample data` tag; names like `FixtureStriker01` as-is). Rank and score Barlow tabular; the current player is not faked into the list. Below: `Your recent matches (this device)` from `MatchRepository.listRecentMatches(5)`: real data, mode chip + total + date. | `Live rankings are coming later.` |
 
 ---
 
@@ -827,7 +827,7 @@ Unit-test targets (pure): `matchUiReducer` transitions and races (§2.4 interrup
 | Hint | `Hint` · `Hint · Country: {v}` · `Hint · Era: {v}` |
 | Reveal | `— not on the list` · `No answer — time's up` · `+{n} pts` · `+{n} skin bonus` · `Picked by {p}% of players` · `Picked by under 0.1% of players` · `Upgraded from {TIER}` · `Next prompt` · `Full time` |
 | Menu | `Match menu` · `The clock keeps running while this is open.` · `Paused between prompts.` · `Back to match` · `Quit match` · `Quit this match?` · `This match won't be saved.` · `Keep playing` |
-| Summary | `FULL TIME` · `Total` · `Base score` · `Skin bonus` · `Shooz Coins` · `Best shot` · `Share result` · `Play again` · `Play Casual` · `Switch mode` · `Report missing answer` · `Leaderboard rank arrives with accounts.` |
+| Summary | `FULL TIME` · `Total` · `Base score` · `Skin bonus` · `Shooz Coins` · `Best shot` · `Share result` · `Play again` · `Play Casual` · `Switch mode` · `Report missing answer` · `Leaderboard ranks are coming later.` |
 | Share | `Result copied` · sheet `Share result` · `Copy` · `Close` |
 | Report | `Report missing answer` · `Prompt` · `Answer you think should count` · `Note (optional)` · `Send report` · `Cancel` · `Thanks — report saved` · `Reports are saved on this device until reporting goes live.` |
 | Errors | `Couldn't start the match. Try again.` · `Hint unavailable for this prompt.` · `Connection lost — retrying…` · `Couldn't reach the referee. Retry` |

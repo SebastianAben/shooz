@@ -52,13 +52,13 @@ export function createApiTriviaRepository(
 
     async getDailyStatus(clientId) {
       const deviceId = clientId ?? getDeviceId();
-      const query = deviceId === null
-        ? ""
-        : `?${new URLSearchParams({ clientId: deviceId })}`;
       let serverNowMs = NaN;
       const status = await apiRequest<DailyStatus>(
-        `/api/matches/daily-status${query}`,
-        { method: "GET" },
+        "/api/matches/daily-status",
+        {
+          method: "GET",
+          headers: deviceId ? { "x-fk-client-id": deviceId } : undefined,
+        },
         options,
         (response) => {
           serverNowMs = Date.parse(response.headers.get("date") ?? "");

@@ -975,7 +975,9 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
       expect(walletText).not.toMatch(/127\.0\.0\.1|postgresql:\/\/|ECONNREFUSED|SELECT|INSERT/i);
 
       const statusRes = await getDailyStatusRoute(
-        new NextRequest(`http://localhost:3000/api/matches/daily-status?clientId=${playerId}`)
+        new NextRequest("http://localhost:3000/api/matches/daily-status", {
+          headers: { "x-fk-client-id": playerId },
+        })
       );
       expect(statusRes.status).toBe(503);
       const statusText = await statusRes.text();

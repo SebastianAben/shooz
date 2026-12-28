@@ -232,36 +232,6 @@ describe("WalletStore & WalletService", () => {
     expect(equipped.equippedSkinId).toBe("skin-samba-star");
   });
 
-  it("imports legacy inventory once with coin cap, legacy starter equip rule, and works after match coins", async () => {
-    const store = createLocalWalletStore({ persistFilePath: null });
-    const service = createWalletService({ store });
-
-    // Receive match coins FIRST -> wallet exists on disk, still allowed to import once
-    await service.creditMatchCoins(DEVICE_A, "match-1", 40);
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(340);
-
-    // Import 5000 coins -> capped at maxImportedKrillCoins (2000), delta = 2000 - 300 = 1700 -> total 2040
-    const imported = await service.importLegacyWallet(DEVICE_A, { krillCoins: 5000 });
-    expect(imported.krillCoins).toBe(340 + (GACHA_ECONOMY.maxImportedKrillCoins - GACHA_ECONOMY.startingKrillCoins));
-    expect(imported.ownedSkinIds).toContain(GACHA_ECONOMY.starterSkinId);
-    expect(imported.ownedSkinIds).toContain(GACHA_ECONOMY.legacyStarterSkinId);
-    expect(imported.equippedSkinId).toBe(GACHA_ECONOMY.legacyStarterSkinId);
-
-    // Second import does nothing and returns wallet (not an error)
-    const secondImport = await service.importLegacyWallet(DEVICE_A, { krillCoins: 2000 });
-    expect(secondImport).toEqual(imported);
-
-    // If player already equipped another skin before importing, keep their equipped skin
-    await service.runDevAction(DEVICE_B, "add_coins");
-    await service.buyWithShards(DEVICE_B, { skinId: "skin-gorilla", requestId: REQ_1 });
-    await service.equipSkin(DEVICE_B, "skin-gorilla");
-    const importedB = await service.importLegacyWallet(DEVICE_B, { krillCoins: 200 });
-    // krillCoins <= startingKrillCoins -> delta 0
-    expect(importedB.krillCoins).toBe(1300);
-    expect(importedB.ownedSkinIds).toContain(GACHA_ECONOMY.legacyStarterSkinId);
-    expect(importedB.equippedSkinId).toBe("skin-gorilla");
-  });
-
   it("keeps corrupt wallet file untouched, refuses reads and writes with 503 WALLET_UNAVAILABLE, and saves .bak before rename", async () => {
     const dir = makeTempDir();
     const file = join(dir, "wallets.json");

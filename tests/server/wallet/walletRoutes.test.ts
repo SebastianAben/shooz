@@ -4,7 +4,6 @@ import { DEVICE_ID_COOKIE, GACHA_ECONOMY } from "@/contracts/gacha";
 import { ALL_STAR_MIX } from "@/repositories/local/gachaBanners";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { GET as getWalletRoute } from "@/app/api/wallet/route";
-import { POST as importWalletRoute } from "@/app/api/wallet/import/route";
 import { POST as equipWalletRoute } from "@/app/api/wallet/equip/route";
 import { POST as devWalletRoute } from "@/app/api/wallet/dev/route";
 import { POST as gachaPullRoute } from "@/app/api/gacha/pull/route";
@@ -39,7 +38,6 @@ describe("Wallet & Gacha API routes", () => {
     const routes = [
       () => getWalletRoute(new NextRequest("http://localhost:3000/api/wallet")),
       () => getWalletRoute(new NextRequest("http://localhost:3000/api/wallet", { headers: { "x-fk-client-id": "bad-id" } })),
-      () => importWalletRoute(new NextRequest("http://localhost:3000/api/wallet/import", { method: "POST", body: JSON.stringify({ krillCoins: 0 }) })),
       () => equipWalletRoute(new NextRequest("http://localhost:3000/api/wallet/equip", { method: "POST", body: JSON.stringify({ skinId: "skin-penguin" }) })),
       () => gachaPullRoute(new NextRequest("http://localhost:3000/api/gacha/pull", { method: "POST", body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: REQ_1 }) })),
       () => gachaShopRoute(new NextRequest("http://localhost:3000/api/gacha/shop", { method: "POST", body: JSON.stringify({ skinId: "skin-gorilla", requestId: REQ_1 }) })),
@@ -98,37 +96,11 @@ describe("Wallet & Gacha API routes", () => {
     expect((proxiedRes.headers.get("set-cookie") ?? "").toLowerCase()).toContain("secure");
   });
 
-  it("handles import, equip, pull, and shop routes with strict validation", async () => {
+  it("handles equip, pull, and shop routes with strict validation", async () => {
     const headers = {
       "Content-Type": "application/json",
       "x-fk-client-id": DEVICE_A,
     };
-
-    // Import validation: negative or non-integer rejected
-    for (const krillCoins of [-1, 12.5, "100", null]) {
-      const bad = await importWalletRoute(
-        new NextRequest("http://localhost:3000/api/wallet/import", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ krillCoins }),
-        })
-      );
-      expect(bad.status).toBe(400);
-    }
-
-    // Valid import -> 200 WalletResponse
-    const imported = await importWalletRoute(
-      new NextRequest("http://localhost:3000/api/wallet/import", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ krillCoins: 500 }),
-      })
-    );
-    expect(imported.status).toBe(200);
-    const importedBody = await imported.json();
-    expect(importedBody.wallet.krillCoins).toBe(500);
-    expect(importedBody.wallet.equippedSkinId).toBe(GACHA_ECONOMY.legacyStarterSkinId);
-    expect(importedBody.banners).toHaveLength(1);
 
     // Equip validation & 403 for unowned
     const unownedEquip = await equipWalletRoute(
@@ -198,7 +170,7 @@ describe("Wallet & Gacha API routes", () => {
     expect(pullRes.status).toBe(200);
     const pullBody = await pullRes.json();
     expect(pullBody.items).toHaveLength(1);
-    expect(pullBody.wallet.krillCoins).toBe(400);
+    expect(pullBody.wallet.krillCoins).toBe(200);
 
     // Add shards via dev route, then buy from shop
     const addRes = await devWalletRoute(
@@ -209,7 +181,7 @@ describe("Wallet & Gacha API routes", () => {
       })
     );
     expect(addRes.status).toBe(200);
-    expect((await addRes.json()).wallet).toMatchObject({ krillCoins: 1400, jerseyShards: 510 });
+    expect((await addRes.json()).wallet).toMatchObject({ krillCoins: 1200, jerseyShards: 510 });
 
     const shopBadUuid = await gachaShopRoute(
       new NextRequest("http://localhost:3000/api/gacha/shop", {

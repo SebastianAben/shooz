@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 import {
   DB_POOL_DEFAULTS,
   getDb,
@@ -10,6 +10,7 @@ import {
   type FootballKrillionDb,
   type WalletRow,
 } from "@/db";
+import { getActiveGuestGuardPlayerId } from "@/server/identity";
 import { TriviaServiceError, isTriviaServiceError } from "./serviceError";
 import {
   cloneWallet,
@@ -97,8 +98,28 @@ export function createPgWalletStore(
   return {
     async getWallet(deviceId: string): Promise<StoredWallet | null> {
       const playerId = deviceId.toLowerCase();
+      const enforceGuestUnclaimed = getActiveGuestGuardPlayerId() === playerId;
       try {
         const db = requireDb();
+        if (enforceGuestUnclaimed) {
+          const [joined] = await db
+            .select({
+              userId: players.userId,
+              wallet: wallets,
+            })
+            .from(players)
+            .leftJoin(wallets, eq(wallets.playerId, players.id))
+            .where(eq(players.id, playerId))
+            .limit(1);
+          if (joined && joined.userId !== null) {
+            throw new TriviaServiceError(
+              409,
+              "GUEST_MOVED",
+              "This device's progress has been moved to an account. Please sign in or start a new guest session."
+            );
+          }
+          return joined?.wallet ? rowToStoredWallet(joined.wallet) : null;
+        }
         const [row] = await db
           .select()
           .from(wallets)
@@ -115,6 +136,7 @@ export function createPgWalletStore(
       mutator: (current: StoredWallet | null) => WalletUpdateResult<T>
     ): Promise<T> {
       const playerId = deviceId.toLowerCase();
+      const enforceGuestUnclaimed = getActiveGuestGuardPlayerId() === playerId;
       const [lockKeyHi, lockKeyLo] = walletAdvisoryLockKeys(playerId);
 
       try {
@@ -127,6 +149,21 @@ export function createPgWalletStore(
           await tx.execute(
             sql`SELECT pg_advisory_xact_lock(${lockKeyHi}::int, ${lockKeyLo}::int)`
           );
+
+          if (enforceGuestUnclaimed) {
+            const [lockedPlayer] = await tx
+              .select({ userId: players.userId })
+              .from(players)
+              .where(eq(players.id, playerId))
+              .for("update");
+            if (lockedPlayer && lockedPlayer.userId !== null) {
+              throw new TriviaServiceError(
+                409,
+                "GUEST_MOVED",
+                "This device's progress has been moved to an account. Please sign in or start a new guest session."
+              );
+            }
+          }
 
           const [row] = await tx
             .select()
@@ -148,13 +185,32 @@ export function createPgWalletStore(
             );
           }
 
-          await tx
-            .insert(players)
-            .values({ id: playerId })
-            .onConflictDoUpdate({
-              target: players.id,
-              set: { lastSeenAt: sql`now()` },
-            });
+          if (enforceGuestUnclaimed) {
+            const upserted = await tx
+              .insert(players)
+              .values({ id: playerId })
+              .onConflictDoUpdate({
+                target: players.id,
+                set: { lastSeenAt: sql`now()` },
+                setWhere: isNull(players.userId),
+              })
+              .returning({ id: players.id });
+            if (upserted.length === 0) {
+              throw new TriviaServiceError(
+                409,
+                "GUEST_MOVED",
+                "This device's progress has been moved to an account. Please sign in or start a new guest session."
+              );
+            }
+          } else {
+            await tx
+              .insert(players)
+              .values({ id: playerId })
+              .onConflictDoUpdate({
+                target: players.id,
+                set: { lastSeenAt: sql`now()` },
+              });
+          }
 
           await tx
             .insert(wallets)

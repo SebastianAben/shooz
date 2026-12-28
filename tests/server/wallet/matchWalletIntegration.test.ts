@@ -149,14 +149,18 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     });
     expect(replaced.equippedSkinId).toBe(GACHA_ECONOMY.starterSkinId);
 
-    // Import legacy Playmaker -> now owned & equipped -> kept when requested
-    await wallet.importLegacyWallet(DEVICE_A, { krillCoins: 300 });
+    // Buy and equip a second skin -> now owned -> kept when requested
+    await wallet.runDevAction(DEVICE_A, "add_coins");
+    await wallet.buyWithShards(DEVICE_A, {
+      skinId: "skin-gorilla",
+      requestId: "11111111-1111-4111-8111-111111111111",
+    });
     const owned = await service.createMatch({
       mode: "casual",
       clientId: DEVICE_A,
-      equippedSkinId: GACHA_ECONOMY.legacyStarterSkinId,
+      equippedSkinId: "skin-gorilla",
     });
-    expect(owned.equippedSkinId).toBe(GACHA_ECONOMY.legacyStarterSkinId);
+    expect(owned.equippedSkinId).toBe("skin-gorilla");
 
     // No clientId -> starter skin even if requesting Wildcat
     const anonymous = await service.createMatch({

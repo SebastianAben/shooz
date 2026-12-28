@@ -8,6 +8,13 @@
       "when": 1798338721877,
       "tag": "0000_chunky_hobgoblin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798437692438,
+      "tag": "0001_previous_nico_minoru",
+      "breakpoints": true
     }
   ]
 }

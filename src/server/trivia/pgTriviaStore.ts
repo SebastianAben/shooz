@@ -14,6 +14,7 @@ import {
   type MatchRow,
   type NewMatchRow,
 } from "@/db";
+import { getActiveGuestGuardPlayerId } from "@/server/identity";
 import { TriviaServiceError, isTriviaServiceError } from "../wallet/serviceError";
 import type { PendingCoinMatch } from "../wallet/walletService";
 import {
@@ -120,7 +121,61 @@ function mapPgTriviaError(error: unknown): never {
   );
 }
 
+function guestMovedError(): TriviaServiceError {
+  return new TriviaServiceError(
+    409,
+    "GUEST_MOVED",
+    "This device's progress has been moved to an account. Please sign in or start a new guest session."
+  );
+}
+
+async function assertGuestUnclaimedInTx(
+  executor: PgExecutor,
+  playerId: string
+): Promise<void> {
+  if (getActiveGuestGuardPlayerId() !== playerId) return;
+  const [lockedPlayer] = await executor
+    .select({ userId: players.userId })
+    .from(players)
+    .where(eq(players.id, playerId))
+    .for("update");
+  if (lockedPlayer && lockedPlayer.userId !== null) {
+    throw guestMovedError();
+  }
+}
+
+async function assertGuestUnclaimedRead(
+  executor: PgExecutor,
+  playerId: string
+): Promise<void> {
+  if (getActiveGuestGuardPlayerId() !== playerId) return;
+  const [row] = await executor
+    .select({ userId: players.userId })
+    .from(players)
+    .where(eq(players.id, playerId))
+    .limit(1);
+  if (row && row.userId !== null) {
+    throw guestMovedError();
+  }
+}
+
 async function upsertPlayer(executor: PgExecutor, playerId: string): Promise<void> {
+  if (getActiveGuestGuardPlayerId() === playerId) {
+    await assertGuestUnclaimedInTx(executor, playerId);
+    const upserted = await executor
+      .insert(players)
+      .values({ id: playerId })
+      .onConflictDoUpdate({
+        target: players.id,
+        set: { lastSeenAt: sql`now()` },
+        setWhere: isNull(players.userId),
+      })
+      .returning({ id: players.id });
+    if (upserted.length === 0) {
+      throw guestMovedError();
+    }
+    return;
+  }
   await executor
     .insert(players)
     .values({ id: playerId })
@@ -200,6 +255,31 @@ export function createPgTriviaStore(
           return txContext.cachedMatch;
         }
         try {
+          const guestGuardId = getActiveGuestGuardPlayerId();
+          if (guestGuardId) {
+            const [joined] = await getExecutor()
+              .select({
+                match: matches,
+                playerUserId: players.userId,
+              })
+              .from(matches)
+              .leftJoin(players, eq(players.id, matches.playerId))
+              .where(eq(matches.id, matchId))
+              .limit(1);
+            if (
+              joined &&
+              joined.match.playerId === guestGuardId &&
+              joined.playerUserId !== null
+            ) {
+              throw guestMovedError();
+            }
+            const match = joined ? rowToStoredMatch(joined.match) : null;
+            if (txContext && txContext.matchId === matchId) {
+              txContext.cachedMatch = match;
+              txContext.hasCachedMatch = true;
+            }
+            return match;
+          }
           const [row] = await getExecutor()
             .select()
             .from(matches)
@@ -341,6 +421,9 @@ export function createPgTriviaStore(
               .from(matches)
               .where(eq(matches.id, matchId))
               .for("update");
+            if (lockedRow?.playerId) {
+              await assertGuestUnclaimedInTx(tx, lockedRow.playerId);
+            }
             const txStore = buildStoreOnExecutor(() => tx, {
               matchId,
               cachedMatch: lockedRow ? rowToStoredMatch(lockedRow) : null,
@@ -359,6 +442,7 @@ export function createPgTriviaStore(
       ): Promise<DailyStatus["attempt"]> {
         const playerId = clientId.toLowerCase();
         try {
+          await assertGuestUnclaimedRead(getExecutor(), playerId);
           const [row] = await getExecutor()
             .select({ id: matches.id, state: matches.state })
             .from(matches)
@@ -385,6 +469,7 @@ export function createPgTriviaStore(
         if (safeCount === 0) return [];
         const playerId = clientId.toLowerCase();
         try {
+          await assertGuestUnclaimedRead(getExecutor(), playerId);
           const rows = await getExecutor()
             .select({ state: matches.state })
             .from(matches)
@@ -408,6 +493,7 @@ export function createPgTriviaStore(
         if (safeLimit === 0) return [];
         const playerId = clientId.toLowerCase();
         try {
+          await assertGuestUnclaimedRead(getExecutor(), playerId);
           const rows = await getExecutor()
             .select({ state: matches.state })
             .from(matches)
@@ -517,7 +603,28 @@ export function createPgTriviaStore(
         report: StoredServerMissingAnswerReport
       ): Promise<void> {
         const createdMs = Date.parse(report.createdAtIso);
+        const guestGuardId = getActiveGuestGuardPlayerId();
         try {
+          if (guestGuardId) {
+            const db = requireDb();
+            await db.transaction(async (tx) => {
+              await assertGuestUnclaimedInTx(tx, guestGuardId);
+              await tx
+                .insert(missingAnswerReports)
+                .values({
+                  id: report.id,
+                  matchId: report.matchId,
+                  promptId: report.promptId,
+                  submittedAnswer: report.submittedAnswer,
+                  note: report.note,
+                  createdAt: new Date(
+                    Number.isFinite(createdMs) ? createdMs : Date.now()
+                  ),
+                })
+                .onConflictDoNothing({ target: missingAnswerReports.id });
+            });
+            return;
+          }
           await getExecutor()
             .insert(missingAnswerReports)
             .values({

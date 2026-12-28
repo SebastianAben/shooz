@@ -1473,7 +1473,10 @@ export function createServerTriviaService(
               deviceWallet.ownedSkinIds.includes(equippedSkinId)
                 ? equippedSkinId
                 : deviceWallet.equippedSkinId;
-          } catch {
+          } catch (error) {
+            if (isTriviaServiceError(error) && error.code === "GUEST_MOVED") {
+              throw error;
+            }
             equippedSkinId = GACHA_ECONOMY.starterSkinId;
           }
         }

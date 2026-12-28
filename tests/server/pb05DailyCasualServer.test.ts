@@ -104,7 +104,9 @@ describe("PB05 Daily Challenge", () => {
     let now = BEFORE_MIDNIGHT.getTime();
     const service = createServerTriviaService({ dataset: fixturePool(21), now: () => now });
     setServerTriviaServiceForTesting(service);
-    const statusRequest = new NextRequest(`http://localhost/api/matches/daily-status?clientId=${CLIENT}`);
+    const statusRequest = new NextRequest("http://localhost/api/matches/daily-status", {
+      headers: { "x-fk-client-id": CLIENT },
+    });
     const before = await getDailyStatus(statusRequest);
     expect(before.headers.get("Cache-Control")).toBe("no-store");
     expect(await before.json()).toMatchObject({

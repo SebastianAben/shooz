@@ -4,7 +4,6 @@ import {
   type GachaPullResponse,
   type ShardPurchaseRequest,
   type WalletDevAction,
-  type WalletImportRequest,
   type WalletResponse,
   type WalletView,
 } from "@/contracts/gacha";
@@ -26,7 +25,7 @@ import {
   type WalletStore,
 } from "./walletStore";
 
-const WALLET_SERVICE_VERSION = 4;
+const WALLET_SERVICE_VERSION = 5;
 const WALLET_STORE_VERSION = 2;
 const DEV_ADD_COINS_AMOUNT = 1_000;
 const DEV_ADD_SHARDS_AMOUNT = 500;
@@ -53,14 +52,6 @@ export interface WalletService {
   getActiveBanners(): readonly GachaBanner[];
   getWallet(deviceId: string): Promise<WalletView>;
   getWalletResponse(deviceId: string): Promise<WalletResponse>;
-  importLegacyWallet(
-    deviceId: string,
-    request: WalletImportRequest
-  ): Promise<WalletView>;
-  importLegacyWalletResponse(
-    deviceId: string,
-    request: WalletImportRequest
-  ): Promise<WalletResponse>;
   equipSkin(deviceId: string, skinId: string): Promise<WalletView>;
   equipSkinResponse(deviceId: string, skinId: string): Promise<WalletResponse>;
   pull(deviceId: string, request: GachaPullRequest): Promise<GachaPullResponse>;
@@ -214,66 +205,6 @@ export function createWalletService(
     await flushPendingCoins(deviceId);
     const wallet = (await store.getWallet(deviceId)) ?? createDefaultWallet();
     return toWalletView(wallet);
-  }
-
-  async function importLegacyWallet(
-    rawDeviceId: string,
-    request: WalletImportRequest
-  ): Promise<WalletView> {
-    const deviceId = normalizeDeviceId(rawDeviceId);
-    if (
-      typeof request.krillCoins !== "number" ||
-      !Number.isSafeInteger(request.krillCoins) ||
-      request.krillCoins < 0
-    ) {
-      throw new TriviaServiceError(
-        400,
-        "INVALID_COINS",
-        "krillCoins must be a non-negative integer."
-      );
-    }
-
-    return await store.updateWallet<WalletView>(deviceId, (existing) => {
-      const wallet = existing ?? createDefaultWallet();
-      if (wallet.importedLegacy) {
-        return {
-          wallet,
-          value: toWalletView(wallet),
-          changed: false,
-        };
-      }
-
-      const cappedCoins = Math.min(
-        request.krillCoins,
-        GACHA_ECONOMY.maxImportedKrillCoins
-      );
-      const coinDelta = Math.max(
-        0,
-        cappedCoins - GACHA_ECONOMY.startingKrillCoins
-      );
-      const ownedSkinIds = wallet.ownedSkinIds.includes(
-        GACHA_ECONOMY.legacyStarterSkinId
-      )
-        ? [...wallet.ownedSkinIds]
-        : [...wallet.ownedSkinIds, GACHA_ECONOMY.legacyStarterSkinId];
-      const equippedSkinId =
-        wallet.equippedSkinId === GACHA_ECONOMY.starterSkinId
-          ? GACHA_ECONOMY.legacyStarterSkinId
-          : wallet.equippedSkinId;
-
-      const nextWallet: StoredWallet = {
-        ...wallet,
-        krillCoins: wallet.krillCoins + coinDelta,
-        ownedSkinIds,
-        equippedSkinId,
-        importedLegacy: true,
-      };
-      return {
-        wallet: nextWallet,
-        value: toWalletView(nextWallet),
-        changed: true,
-      };
-    });
   }
 
   async function equipSkin(
@@ -588,9 +519,6 @@ export function createWalletService(
     getActiveBanners,
     getWallet,
     getWalletResponse: async (deviceId) => wrapResponse(await getWallet(deviceId)),
-    importLegacyWallet,
-    importLegacyWalletResponse: async (deviceId, request) =>
-      wrapResponse(await importLegacyWallet(deviceId, request)),
     equipSkin,
     equipSkinResponse: async (deviceId, skinId) =>
       wrapResponse(await equipSkin(deviceId, skinId)),

@@ -1,6 +1,12 @@
 import type { NextRequest } from "next/server";
 import { THEME_IDS, type ThemeId } from "@/contracts/game";
 import {
+  applyIdentityCookies,
+  resolvePlayer,
+  runWithResolvedPlayer,
+} from "@/server/identity";
+import { withSameOrigin } from "@/server/security";
+import {
   TriviaServiceError,
   getServerTriviaService,
   handleRouteError,
@@ -29,16 +35,17 @@ export async function GET(request: NextRequest) {
       limit = parsed;
     }
 
-    const service = getServerTriviaService();
-    const clientId = request.nextUrl.searchParams.get("clientId") ?? undefined;
-    const matches = await service.listRecentMatches(limit, clientId);
-    return jsonNoStore({ matches }, 200);
+    const resolved = await resolvePlayer(request);
+    const matches = await runWithResolvedPlayer(resolved, () =>
+      getServerTriviaService().listRecentMatches(limit, resolved.playerId)
+    );
+    return applyIdentityCookies(jsonNoStore({ matches }, 200), resolved);
   } catch (error) {
     return handleRouteError(error);
   }
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
     const body = await parseJsonObject(request);
 
@@ -49,6 +56,7 @@ export async function POST(request: NextRequest) {
         'mode must be one of "daily", "casual", or "ranked".'
       );
     }
+    const mode = body.mode;
 
     let theme: ThemeId | undefined;
     if (body.theme !== undefined) {
@@ -97,15 +105,23 @@ export async function POST(request: NextRequest) {
 
     const { clientDailyDateUtc, clientId, recentPromptIds } = body;
     if (clientDailyDateUtc != null && typeof clientDailyDateUtc !== "string") {
-      throw new TriviaServiceError(400, "INVALID_DAILY_DATE", "clientDailyDateUtc must be a YYYY-MM-DD string.");
+      throw new TriviaServiceError(
+        400,
+        "INVALID_DAILY_DATE",
+        "clientDailyDateUtc must be a YYYY-MM-DD string."
+      );
     }
-    if (clientId !== undefined && typeof clientId !== "string") {
-      throw new TriviaServiceError(400, "INVALID_CLIENT_ID", "clientId must be a device UUID.");
-    }
-    if (body.mode === "casual" && recentPromptIds !== undefined && (
-      !Array.isArray(recentPromptIds) || !recentPromptIds.every((id) => typeof id === "string")
-    )) {
-      throw new TriviaServiceError(400, "INVALID_RECENT_PROMPTS", "recentPromptIds must be an array of prompt IDs.");
+    if (
+      body.mode === "casual" &&
+      recentPromptIds !== undefined &&
+      (!Array.isArray(recentPromptIds) ||
+        !recentPromptIds.every((id) => typeof id === "string"))
+    ) {
+      throw new TriviaServiceError(
+        400,
+        "INVALID_RECENT_PROMPTS",
+        "recentPromptIds must be an array of prompt IDs."
+      );
     }
 
     let packId: string | undefined;
@@ -120,20 +136,33 @@ export async function POST(request: NextRequest) {
       packId = body.packId;
     }
 
-    const service = getServerTriviaService();
-    const created = await service.createMatch({
-      mode: body.mode,
-      theme,
-      equippedSkinId,
-      dailyDateUtc,
-      clientDailyDateUtc,
-      clientId,
-      recentPromptIds: body.mode === "casual" && Array.isArray(recentPromptIds) ? recentPromptIds : undefined,
-      packId,
-    });
+    // Legacy tabs may send clientId in the body; header wins and accounts ignore both.
+    const fallbackGuestDeviceId =
+      body.mode === "daily" &&
+      typeof clientId === "string" &&
+      clientId.trim() === ""
+        ? undefined
+        : clientId;
+    const resolved = await resolvePlayer(request, { fallbackGuestDeviceId });
 
-    return jsonNoStore(created, 201);
+    const created = await runWithResolvedPlayer(resolved, () =>
+      getServerTriviaService().createMatch({
+        mode,
+        theme,
+        equippedSkinId,
+        dailyDateUtc,
+        clientDailyDateUtc,
+        clientId: resolved.playerId,
+        recentPromptIds:
+          mode === "casual" && Array.isArray(recentPromptIds)
+            ? recentPromptIds
+            : undefined,
+        packId,
+      })
+    );
+
+    return applyIdentityCookies(jsonNoStore(created, 201), resolved);
   } catch (error) {
     return handleRouteError(error);
   }
-}
+});

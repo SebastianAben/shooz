@@ -16,6 +16,8 @@ export default defineConfig({
     globals: false,
     // The pixel scans take seconds each when all files run at once.
     testTimeout: 30_000,
+    // The PostgreSQL test files wait for each other in beforeAll.
+    hookTimeout: 120_000,
     include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
     exclude: ["node_modules", ".next"],
   },

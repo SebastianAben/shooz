@@ -121,11 +121,11 @@ export function createApiMatchRepository(
         "/api/matches",
         {
           method: "POST",
+          headers: clientId ? { "x-fk-client-id": clientId } : undefined,
           body: JSON.stringify({
             mode: input.mode,
             theme: input.theme,
             equippedSkinId: input.equippedSkinId,
-            clientId,
             clientDailyDateUtc: input.mode === "daily"
               ? input.clientDailyDateUtc ?? input.dailyDateUtc
               : undefined,
@@ -328,10 +328,12 @@ export function createApiMatchRepository(
       const safeLimit = Math.max(0, Math.min(50, Math.floor(limit)));
       const query = new URLSearchParams({ limit: String(safeLimit) });
       const clientId = getDeviceId();
-      if (clientId) query.set("clientId", clientId);
       const data = await apiRequest<{ readonly matches: readonly MatchSummary[] }>(
         `/api/matches?${query}`,
-        { method: "GET" },
+        {
+          method: "GET",
+          headers: clientId ? { "x-fk-client-id": clientId } : undefined,
+        },
         options
       );
       return data.matches;

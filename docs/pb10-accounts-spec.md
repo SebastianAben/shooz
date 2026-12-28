@@ -1,6 +1,6 @@
 # PB10 Spec: Accounts, Guest Move and Player Profile
 
-> **Status:** D1 to D10 approved by the owner, 27 Dec 2026. The library trial (§3) passed with a simulated Google. Steps 1 to 3 of §8 are done. The owner sets up the Google client later (28 Dec 2026): steps 4 to 7 are built and tested with a simulated Google, and a login with the real Google is required before PB10 is done (§7).
+> **Status:** D1 to D10 approved by the owner, 27 Dec 2026. The library trial (§3) passed with a simulated Google. Steps 1 to 4 of §8 are done. The owner sets up the Google client later (28 Dec 2026): steps 4 to 7 are built and tested with a simulated Google, and a login with the real Google is required before PB10 is done (§7).
 > **Sources:** PRD §6.2, §8, §11; `docs/pb08-gacha-spec.md` §3; code at `fdca8c5`.
 > **Not here:** Ranked (PB11), leaderboards and public profiles (PB12), putting the game online (PB16).
 
@@ -53,8 +53,8 @@ Settings to keep, with a test for each:
 
 - Ask Google for `openid email` only (`disableDefaultScope`, `includeGrantedScopes: false`), so the name and photo are not requested.
 - Database hooks blank the name, photo, tokens, IP address and browser name on every write; `updateAccountOnSignIn: false`.
-- `disableImplicitLinking: true`. By default the library connects a second Google number to an existing account when the verified email is the same. Only the Google number may decide whose account it is. Read in the library's code, not tried.
-- The library's own `get-session` answer contains the session token, so scripts could read it. The game uses its own endpoint without the token, and the library's is closed. Closing it is not tried yet.
+- `disableImplicitLinking: true`. By default the library connects a second Google number to an existing account when the verified email is the same. Only the Google number may decide whose account it is. Tested in step 4: the second login is refused and returns to `/?error=account_not_linked`.
+- The library's own `get-session` answer contains the session token, so scripts could read it. The game uses its own endpoint without the token, and the library's is closed. Done in step 4: only starting the login, the Google callback and signing out are open, everything else answers 404.
 
 ### Storage, as built (27 Dec 2026)
 
@@ -63,6 +63,17 @@ Settings to keep, with a test for each:
 - A match is locked while it is read, checked and saved (`withMatch`). The wallet is called only after that, with `coinsPending` as the reminder, so coins are paid once even after a crash.
 - A locked match answers 503 `MATCH_BUSY`, not 409: the match screen takes every 4xx as final and would not send the answer again.
 - All finished matches are kept in PostgreSQL. The cap of 500 (G4) is only left in the file version.
+
+### Login, as built (28 Dec 2026)
+
+- **On or off:** accounts work only with `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` all set. Otherwise everybody is a guest and the login answers 503 `ACCOUNTS_OFF`.
+- **Who is playing:** `resolvePlayer` in `src/server/identity/`, used by every route that touches a player's data. An account gets its own `players` row with a random id at first use.
+- **A moved guest's device id** answers 409 `GUEST_MOVED`. Writes check it again inside the database transaction, with the `players` row locked, so a move in between cannot be passed.
+- **Expired or revoked session:** 401 `SIGN_IN_AGAIN`. A second cookie without any id remembers that this browser was signed in, because browsers delete expired cookies by themselves.
+- **Other sites:** `withSameOrigin` wraps every changing route; a test walks through all route files.
+- **Login rate limit is off.** The library counts per IP address; behind the proxy it cannot tell visitors apart and would allow 3 logins per 10 seconds for all players together. Limit at the proxy in PB16.
+- **Tests with a simulated Google:** `scripts/dev/fake-google.mjs`, loaded with `NODE_OPTIONS=--import`. There is no test login in `src/`.
+- **For the screens (step 6):** the game does not yet explain `SIGN_IN_AGAIN`, `GUEST_MOVED` or the `?error=` values of the login.
 
 ## 4. Moving a guest (D3, D4)
 
@@ -112,7 +123,7 @@ Google's 100 test users and 7-day limit do not apply to an app that only asks fo
 1. Google login in a separate test copy, to answer the open checks of §3. *Done with a simulated Google; the real one follows with step 4.*
 2. Database: tables, migrations, both services changed to wait for the database. The same tests run on memory, on files and on PostgreSQL. Players see no difference. *Done, 27 Dec 2026.*
 3. A script that copies `.data/` into the database once. The files stay as they are. *Done, 27 Dec 2026: `pnpm db:import-local`.*
-4. Sessions, the one identity function, D5, and the address checks.
+4. Sessions, the one identity function, D5, and the address checks. *Done with a simulated Google, 28 Dec 2026.*
 5. Moving a guest, signing out, deleting, tests first.
 6. Pictures for the owner, then the screens.
 7. Server streak and profile numbers.

@@ -1,11 +1,16 @@
 import type { NextRequest } from "next/server";
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import {
+  applyIdentityCookies,
+  resolvePlayer,
+  runWithResolvedPlayer,
+} from "@/server/identity";
+import { withSameOrigin } from "@/server/security";
+import {
   TriviaServiceError,
   handleRouteError,
   jsonNoStore,
   parseJsonObject,
-  requireClientId,
 } from "@/server/trivia";
 import { getServerWalletService } from "@/server/wallet";
 
@@ -13,9 +18,9 @@ export const dynamic = "force-dynamic";
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
-export async function POST(request: NextRequest) {
+export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
-    const deviceId = requireClientId(request);
+    const resolved = await resolvePlayer(request, { requirePlayer: true });
     const body = await parseJsonObject(request);
 
     if (typeof body.skinId !== "string" || !ID_PATTERN.test(body.skinId)) {
@@ -37,12 +42,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await getServerWalletService().buyWithShardsResponse(deviceId, {
-      skinId: body.skinId,
-      requestId: body.requestId,
-    });
-    return jsonNoStore(result, 200);
+    const result = await runWithResolvedPlayer(resolved, () =>
+      getServerWalletService().buyWithShardsResponse(resolved.playerId, {
+        skinId: body.skinId as string,
+        requestId: body.requestId as string,
+      })
+    );
+    return applyIdentityCookies(jsonNoStore(result, 200), resolved);
   } catch (error) {
     return handleRouteError(error);
   }
-}
+});

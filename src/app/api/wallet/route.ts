@@ -1,11 +1,16 @@
 import type { NextRequest } from "next/server";
 import { DEVICE_ID_COOKIE } from "@/contracts/gacha";
 import {
+  applyIdentityCookies,
+  resolvePlayer,
+  runWithResolvedPlayer,
+} from "@/server/identity";
+import { isHttpsRequest } from "@/server/security";
+import {
   getServerTriviaService,
   getSharedLocalTriviaStore,
   handleRouteError,
   jsonNoStore,
-  requireClientId,
 } from "@/server/trivia";
 import {
   getServerWalletService,
@@ -16,38 +21,32 @@ export const dynamic = "force-dynamic";
 
 const DEVICE_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
-function isHttpsRequest(request: NextRequest): boolean {
-  const forwardedProto = request.headers.get("x-forwarded-proto");
-  if (forwardedProto) {
-    const firstProto = forwardedProto.split(",")[0]?.trim().toLowerCase();
-    if (firstProto === "https") return true;
-    if (firstProto === "http") return false;
-  }
-  return request.nextUrl.protocol === "https:";
-}
-
 export async function GET(request: NextRequest) {
   try {
-    const deviceId = requireClientId(request);
-    const walletService = getServerWalletService();
-    if (isDefaultServerWalletService(walletService)) {
-      walletService.attachPendingCoinsSource(getSharedLocalTriviaStore());
-      await getServerTriviaService().settlePlayedMatches(deviceId);
-    }
+    const resolved = await resolvePlayer(request, { requirePlayer: true });
+    return await runWithResolvedPlayer(resolved, async () => {
+      const walletService = getServerWalletService();
+      if (isDefaultServerWalletService(walletService)) {
+        walletService.attachPendingCoinsSource(getSharedLocalTriviaStore());
+        await getServerTriviaService().settlePlayedMatches(resolved.playerId);
+      }
 
-    const response = jsonNoStore(
-      await walletService.getWalletResponse(deviceId),
-      200
-    );
-    response.cookies.set(DEVICE_ID_COOKIE, deviceId, {
-      maxAge: DEVICE_COOKIE_MAX_AGE_SECONDS,
-      path: "/",
-      sameSite: "lax",
-      secure: isHttpsRequest(request),
-      // Browser JS reads this cookie back if localStorage is cleared by Safari ITP.
-      httpOnly: false,
+      const response = jsonNoStore(
+        await walletService.getWalletResponse(resolved.playerId),
+        200
+      );
+      if (resolved.kind === "guest") {
+        response.cookies.set(DEVICE_ID_COOKIE, resolved.playerId, {
+          maxAge: DEVICE_COOKIE_MAX_AGE_SECONDS,
+          path: "/",
+          sameSite: "lax",
+          secure: isHttpsRequest(request),
+          // Browser JS reads this cookie back if localStorage is cleared by Safari ITP.
+          httpOnly: false,
+        });
+      }
+      return applyIdentityCookies(response, resolved);
     });
-    return response;
   } catch (error) {
     return handleRouteError(error);
   }

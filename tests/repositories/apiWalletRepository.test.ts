@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEVICE_ID_COOKIE } from "@/contracts/gacha";
 import {
-  OLD_INVENTORY_STORAGE_KEY,
   WALLET_CACHE_STORAGE_KEY,
   createApiWalletRepository,
 } from "@/repositories/api";
 import { DEVICE_ID_STORAGE_KEY, getDeviceId } from "@/repositories/local/deviceId";
 import { LOCAL_PREFERENCES_STORAGE_KEY } from "@/repositories/local/userPreferencesRepository";
+
+const OLD_INVENTORY_KEY = "football_krillion:skin_inventory:v1";
 
 const wallet = {
   ownedSkinIds: ["skin-penguin"], equippedSkinId: "skin-penguin",
@@ -28,33 +29,17 @@ function setup(saved: Readonly<Record<string, string>> = {}, answer = () => Resp
 }
 
 describe("wallet in the browser", () => {
-  it("moves the old coins once, before the first look at the wallet", async () => {
-    const { repo, calls } = setup({ [OLD_INVENTORY_STORAGE_KEY]: JSON.stringify({ krillCoins: 870 }) });
-    await Promise.all([repo.getWallet(), repo.getWallet()]);
-    await repo.getWallet();
-    expect(calls().filter(([url]) => url === "/api/wallet/import")).toEqual([["/api/wallet/import", { krillCoins: 870 }]]);
-    expect(calls()[0]![0]).toBe("/api/wallet/import");
-  });
+  it("loads the wallet directly without calling /api/wallet/import even when old coins remain in localStorage (PB10 D5)", async () => {
+    const withOldCoins = setup({
+      [OLD_INVENTORY_KEY]: JSON.stringify({ krillCoins: 870 }),
+      [LOCAL_PREFERENCES_STORAGE_KEY]: "{}",
+    });
+    await expect(withOldCoins.repo.getWallet()).resolves.toEqual(wallet);
+    expect(withOldCoins.calls()).toEqual([["/api/wallet", null]]);
 
-  it("moves nothing for a new player, but keeps Playmaker for one who only changed a setting", async () => {
     const fresh = setup();
-    await fresh.repo.getWallet();
-    expect(fresh.calls().map(([url]) => url)).toEqual(["/api/wallet"]);
-    const known = setup({ [LOCAL_PREFERENCES_STORAGE_KEY]: "{}" });
-    await known.repo.getWallet();
-    expect(known.calls()[0]).toEqual(["/api/wallet/import", { krillCoins: 0 }]);
-  });
-
-  it("tries the move again when the server did not answer", async () => {
-    let up = false;
-    const { repo, calls } = setup(
-      { [OLD_INVENTORY_STORAGE_KEY]: JSON.stringify({ krillCoins: 500 }) },
-      () => (up ? Response.json({ wallet, banners: [] }) : Response.json({}, { status: 503 })),
-    );
-    await expect(repo.getWallet()).rejects.toThrow();
-    up = true;
-    await expect(repo.getWallet()).resolves.toEqual(wallet);
-    expect(calls().map(([url]) => url)).toEqual(["/api/wallet/import", "/api/wallet/import", "/api/wallet"]);
+    await expect(fresh.repo.getWallet()).resolves.toEqual(wallet);
+    expect(fresh.calls()).toEqual([["/api/wallet", null]]);
   });
 
   it("remembers the last answer, and ignores a damaged copy", async () => {

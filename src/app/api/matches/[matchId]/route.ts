@@ -1,7 +1,11 @@
 import type { NextRequest } from "next/server";
 import {
+  applyIdentityCookies,
+  resolvePlayer,
+  runWithResolvedPlayer,
+} from "@/server/identity";
+import {
   TriviaServiceError,
-  getMatchClientId,
   getServerTriviaService,
   handleRouteError,
   jsonNoStore,
@@ -24,8 +28,10 @@ export async function GET(
       );
     }
 
-    const service = getServerTriviaService();
-    const state = await service.getMatchPublicState(trimmedId, getMatchClientId(request));
+    const resolved = await resolvePlayer(request);
+    const state = await runWithResolvedPlayer(resolved, () =>
+      getServerTriviaService().getMatchPublicState(trimmedId, resolved.playerId)
+    );
     if (!state) {
       throw new TriviaServiceError(
         404,
@@ -34,7 +40,7 @@ export async function GET(
       );
     }
 
-    return jsonNoStore(state, 200);
+    return applyIdentityCookies(jsonNoStore(state, 200), resolved);
   } catch (error) {
     return handleRouteError(error);
   }

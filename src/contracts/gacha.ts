@@ -11,8 +11,6 @@ export const GACHA_ECONOMY = {
   starterSkinId: "skin-penguin",
   /** What everyone wore before PB08. Kept by players who already had it. */
   legacyStarterSkinId: "fixture-skin-direct-player",
-  /** Coins from the browser can be edited, so the one-time move stops here. */
-  maxImportedKrillCoins: 2000,
   dailyFinishedBonusCoins: 80,
   shopPrices: { C: 80, R: 160, SR: 400, SSR: 1000, UR: 2000 },
 } as const satisfies {
@@ -58,11 +56,6 @@ export interface GachaPullResponse {
 export interface ShardPurchaseRequest {
   readonly skinId: string;
   readonly requestId: string;
-}
-
-/** The old browser-only inventory, sent once. */
-export interface WalletImportRequest {
-  readonly krillCoins: number;
 }
 
 export interface WalletResponse {

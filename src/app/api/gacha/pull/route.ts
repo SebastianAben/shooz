@@ -2,11 +2,16 @@ import type { NextRequest } from "next/server";
 import type { GachaPayment } from "@/contracts/gacha";
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import {
+  applyIdentityCookies,
+  resolvePlayer,
+  runWithResolvedPlayer,
+} from "@/server/identity";
+import { withSameOrigin } from "@/server/security";
+import {
   TriviaServiceError,
   handleRouteError,
   jsonNoStore,
   parseJsonObject,
-  requireClientId,
 } from "@/server/trivia";
 import { getServerWalletService } from "@/server/wallet";
 
@@ -14,9 +19,9 @@ export const dynamic = "force-dynamic";
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
-export async function POST(request: NextRequest) {
+export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
-    const deviceId = requireClientId(request);
+    const resolved = await resolvePlayer(request, { requirePlayer: true });
     const body = await parseJsonObject(request);
 
     if (typeof body.bannerId !== "string" || !ID_PATTERN.test(body.bannerId)) {
@@ -54,14 +59,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await getServerWalletService().pull(deviceId, {
-      bannerId: body.bannerId,
-      count: body.count,
-      payWith: body.payWith as GachaPayment,
-      requestId: body.requestId,
-    });
-    return jsonNoStore(result, 200);
+    const result = await runWithResolvedPlayer(resolved, () =>
+      getServerWalletService().pull(resolved.playerId, {
+        bannerId: body.bannerId as string,
+        count: body.count as 1 | 10,
+        payWith: body.payWith as GachaPayment,
+        requestId: body.requestId as string,
+      })
+    );
+    return applyIdentityCookies(jsonNoStore(result, 200), resolved);
   } catch (error) {
     return handleRouteError(error);
   }
-}
+});

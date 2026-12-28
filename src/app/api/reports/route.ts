@@ -1,7 +1,12 @@
 import type { NextRequest } from "next/server";
 import {
+  applyIdentityCookies,
+  resolvePlayer,
+  runWithResolvedPlayer,
+} from "@/server/identity";
+import { withSameOrigin } from "@/server/security";
+import {
   TriviaServiceError,
-  getMatchClientId,
   getServerTriviaService,
   handleRouteError,
   jsonNoStore,
@@ -10,8 +15,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
+    const resolved = await resolvePlayer(request);
     const body = await parseJsonObject(request);
 
     if (typeof body.matchId !== "string" || body.matchId.trim().length === 0) {
@@ -43,19 +49,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const service = getServerTriviaService();
-    await service.reportMissingAnswer(
-      {
-        matchId: body.matchId,
-        promptId: body.promptId,
-        answer: body.answer,
-        note: body.note ?? "",
-      },
-      getMatchClientId(request)
+    await runWithResolvedPlayer(resolved, () =>
+      getServerTriviaService().reportMissingAnswer(
+        {
+          matchId: body.matchId as string,
+          promptId: body.promptId as string,
+          answer: body.answer as string,
+          note: (body.note as string | undefined) ?? "",
+        },
+        resolved.playerId
+      )
     );
 
-    return jsonNoStore({ ok: true as const }, 201);
+    return applyIdentityCookies(jsonNoStore({ ok: true as const }, 201), resolved);
   } catch (error) {
     return handleRouteError(error);
   }
-}
+});

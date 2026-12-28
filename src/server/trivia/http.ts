@@ -14,7 +14,7 @@ export function jsonNoStore<T>(body: T, status = 200): NextResponse<T> {
 }
 
 export function getMatchClientId(request: NextRequest): string | undefined {
-  return request.headers.get("x-fk-client-id") ?? request.nextUrl.searchParams.get("clientId") ?? undefined;
+  return request.headers.get("x-fk-client-id") ?? undefined;
 }
 
 export function requireClientId(request: NextRequest): string {

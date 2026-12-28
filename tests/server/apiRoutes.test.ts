@@ -162,18 +162,21 @@ describe("Next.js App Router API routes & Client API repositories", () => {
 
     expect(await matchRepo.listRecentMatches(1)).toEqual([summary]);
     expect((await matchRepo.getMatch(match.matchId))?.results[0]).toEqual(answer);
-    const otherList = await fetchImpl(`/api/matches?clientId=${OTHER_DEVICE}`);
+    const otherList = await fetchImpl("/api/matches", {
+      headers: { "x-fk-client-id": OTHER_DEVICE },
+    });
     const { matches } = await otherList.json();
     expect(matches.map((item: { matchId: string }) => item.matchId)).toEqual([other.matchId]);
     expect(matches[0].results[0]).toMatchObject({ matchedCanonicalName: null, normalizedInput: "" });
-    for (const query of ["", "?clientId="]) {
+    for (const query of ["", "?clientId=", `?clientId=${OTHER_DEVICE}`]) {
       expect(await (await fetchImpl(`/api/matches${query}`)).json()).toEqual({ matches: [] });
     }
 
     const path = `/api/matches/${match.matchId}`;
-    expect((await fetchImpl(`${path}?clientId=${encodeURIComponent(owner)}`)).status).toBe(200);
+    expect((await fetchImpl(path, { headers: { "x-fk-client-id": owner } })).status).toBe(200);
     for (const response of [
       await fetchImpl(path),
+      await fetchImpl(`${path}?clientId=${encodeURIComponent(owner)}`),
       await fetchImpl(`${path}?clientId=${OTHER_DEVICE}`),
       await fetchImpl(path, { headers: { "x-fk-client-id": OTHER_DEVICE } }),
       await fetchImpl(`${path}/complete`, { method: "POST", headers: { "x-fk-client-id": OTHER_DEVICE } }),

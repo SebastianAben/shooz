@@ -1,11 +1,16 @@
 import type { NextRequest } from "next/server";
 import type { WalletDevAction } from "@/contracts/gacha";
 import {
+  applyIdentityCookies,
+  resolvePlayer,
+  runWithResolvedPlayer,
+} from "@/server/identity";
+import { withSameOrigin } from "@/server/security";
+import {
   TriviaServiceError,
   handleRouteError,
   jsonNoStore,
   parseJsonObject,
-  requireClientId,
 } from "@/server/trivia";
 import { getServerWalletService } from "@/server/wallet";
 
@@ -13,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 const DEV_ACTIONS = new Set<string>(["unlock_all", "add_coins", "reset"]);
 
-export async function POST(request: NextRequest) {
+export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
     if (
       process.env.NODE_ENV === "production" &&
@@ -22,7 +27,7 @@ export async function POST(request: NextRequest) {
       throw new TriviaServiceError(404, "NOT_FOUND", "Not found.");
     }
 
-    const deviceId = requireClientId(request);
+    const resolved = await resolvePlayer(request, { requirePlayer: true });
     const body = await parseJsonObject(request);
 
     if (typeof body.action !== "string" || !DEV_ACTIONS.has(body.action)) {
@@ -33,12 +38,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await getServerWalletService().runDevActionResponse(
-      deviceId,
-      body.action as WalletDevAction
+    const result = await runWithResolvedPlayer(resolved, () =>
+      getServerWalletService().runDevActionResponse(
+        resolved.playerId,
+        body.action as WalletDevAction
+      )
     );
-    return jsonNoStore(result, 200);
+    return applyIdentityCookies(jsonNoStore(result, 200), resolved);
   } catch (error) {
     return handleRouteError(error);
   }
-}
+});

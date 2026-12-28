@@ -123,9 +123,9 @@ describe("goal animation timelines", () => {
     ["screamer_30_yard_thunderbastard", 1000, 50, 0, 117, 0.85, "blaze", "blast", "snowburst"],
     ["screamer_bicycle_scorpion_kick", 1133, 100, 33, 100, 0.85, "blaze", "blast", "snowburst"],
     ["screamer_banana_trivela_rocket", 1250, 50, 0, 117, 0.85, "blaze", "blast", "snowburst"],
-    ["half_field_center_circle_lob", 2067, 67, 0, 150, 1, "krillion_comet", "legend", "aurora_sleigh"],
-    ["half_field_halfway_meteor_strike", 1867, 34, 33, 150, 1, "krillion_comet", "legend", "aurora_sleigh"],
-    ["half_field_no_look_rabona_wonder", 2267, 67, 0, 150, 1, "krillion_comet", "legend", "aurora_sleigh"],
+    ["half_field_center_circle_lob", 2067, 67, 0, 150, 1, "shoozillion_comet", "legend", "aurora_sleigh"],
+    ["half_field_halfway_meteor_strike", 1867, 34, 33, 150, 1, "shoozillion_comet", "legend", "aurora_sleigh"],
+    ["half_field_no_look_rabona_wonder", 2267, 67, 0, 150, 1, "shoozillion_comet", "legend", "aurora_sleigh"],
     ["miss_fingertip_save", 700, 0, 0, 83, 0.3, "grey_ribbon", "brush", "none"],
     ["miss_hit_the_woodwork", 620, 0, 0, 100, 0.5, "chalk_streak", "none", "none"],
     ["miss_skied_over_the_bar", 1000, 0, 0, 0, 0, "chalk_streak", "none", "none"],
@@ -317,7 +317,7 @@ describe("goal animation timelines", () => {
     const { contactTimeMs, netHitTimeMs } = ANIMATION_TIMELINES[id];
     expect(sampleAnimationTimeline(id, contactTimeMs - 1).fxFlags.chargeAura).toBe(true);
     expect(sampleAnimationTimeline(id, (contactTimeMs + netHitTimeMs) / 2).ball)
-      .toMatchObject({ trailStyle: "krillion_comet", hasLightning: true });
+      .toMatchObject({ trailStyle: "shoozillion_comet", hasLightning: true });
     expect(sampleAnimationTimeline(id, netHitTimeMs).fxFlags.fireworks).toBe(true);
   });
 

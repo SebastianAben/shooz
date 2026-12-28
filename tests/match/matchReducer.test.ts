@@ -190,10 +190,10 @@ describe("matchReducer — full 7-prompt lifecycle", () => {
     expect(state.summary?.correctCount).toBe(6);
     expect(state.summary?.maxBaseScore).toBe(700);
     expect(state.summary?.skinBonusActive).toBe(false);
-    expect(state.summary?.krillCoinsEarned).toBeGreaterThan(0);
+    expect(state.summary?.shoozCoinsEarned).toBeGreaterThan(0);
 
     // Share text must be spoiler-free and show Ranked title + Base / 700
-    expect(state.shareText).toContain("Football Krillion — Ranked Mode");
+    expect(state.shareText).toContain("Shooz — Ranked Mode");
     expect(state.shareText).toContain("360 / 700");
     expect(state.shareText).toContain("3 Screamer+");
     expect(state.shareText).toContain("2 Half Field Shots");
@@ -424,14 +424,14 @@ describe("formatMatchShareText", () => {
       maxBaseScore: 700,
       skinBonusActive: false,
       equippedSkinId: null,
-      krillCoinsEarned: 53,
+      shoozCoinsEarned: 53,
       gachaTicketsEarned: 0,
       results,
       dailyDateUtc: "2026-12-10",
       completedAtIso: "2026-12-10T12:10:00.000Z",
     });
 
-    expect(dailyText).toContain("Football Krillion — Daily Challenge (2026-12-10)");
+    expect(dailyText).toContain("Shooz — Daily Challenge (2026-12-10)");
     expect(dailyText).toContain(expectedStrip);
     expect(dailyText).toContain("335 / 700");
     expect(dailyText).toContain("3 Screamer+");
@@ -450,14 +450,14 @@ describe("formatMatchShareText", () => {
       maxBaseScore: 700,
       skinBonusActive: true,
       equippedSkinId: "fixture-skin-mascot-crossover",
-      krillCoinsEarned: 53,
+      shoozCoinsEarned: 53,
       gachaTicketsEarned: 0,
       results,
       dailyDateUtc: null,
       completedAtIso: "2026-12-10T12:10:00.000Z",
     });
 
-    expect(casualText).toContain("Football Krillion — Casual Mode");
+    expect(casualText).toContain("Shooz — Casual Mode");
     expect(casualText).toContain(expectedStrip);
     expect(casualText).toContain("402 pts");
     expect(casualText).toContain("335 Base + 67 Skin bonus");

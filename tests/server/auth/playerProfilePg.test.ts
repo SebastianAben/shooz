@@ -95,7 +95,7 @@ describePg("PB10 step 7: numbers of the profile", () => {
   it("a new player gets zeros, a guest gets nothing", async () => {
     const me = await addPlayer("Nutmeg_77");
     expect(await loadAccountProfile(pg.db, me, NOW)).toMatchObject({ streak: { current: 0, best: 0 }, matchesPlayed: 0, bestDailyScore: null });
-    const response = await profileRoute(new NextRequest("http://localhost:3000/api/account/profile", { headers: { "x-fk-client-id": randomUUID() } }));
+    const response = await profileRoute(new NextRequest("http://localhost:3000/api/account/profile", { headers: { "x-shooz-client-id": randomUUID() } }));
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({ error: { code: "SIGN_IN_NEEDED" } });
   });

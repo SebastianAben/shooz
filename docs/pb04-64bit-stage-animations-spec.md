@@ -451,8 +451,8 @@ The PB02 banner size rule (D6) keeps working off `onFitChange` → `cssW`.
 | `inside_box` | `chalk_streak` | 3 ghost samples every 2 ticks, 1 px line, `pitch_line_chalk` steps 2→0, ≤16 px long |
 | `outside_box` | `cyan_ribbon` | 6 samples, width 2→1 px, Strike Cyan `#38CFE8` (Winter `#5ED6F0`) core, then 2 darker hue-shifted steps. Follows the curl. |
 | `screamer` | `blaze` | 10 samples, width 4→1 px, `floodlight_beam` 4→1 then Blaze `#FF7A2F` tail. 1 px embers (seeded, ≤6) fall 2 px/tick. |
-| `half_field` | `krillion_comet` | 14 samples, width 5→1 px, Krillion Pink `#FF5FC8` with a `#FAFAE0` 2 px core. 3 px plus-shaped sparkles every 6th sample. The meteor adds 1 px lightning strands (2 drawn variants). |
-| `miss` | per shot | Fingertip: `cyan_ribbon`-weight but in `--fk-text-muted` grey. Woodwork / skied: `chalk_streak`. |
+| `half_field` | `shoozillion_comet` | 14 samples, width 5→1 px, Shoozillion Pink `#FF5FC8` with a `#FAFAE0` 2 px core. 3 px plus-shaped sparkles every 6th sample. The meteor adds 1 px lightning strands (2 drawn variants). |
+| `miss` | per shot | Fingertip: `cyan_ribbon`-weight but in `--shooz-text-muted` grey. Woodwork / skied: `chalk_streak`. |
 
 Trail samples are integer-snapped. Width steps are drawn frames or per-sample stamps.
 
@@ -468,7 +468,7 @@ Trail samples are integer-snapped. Width steps are drawn frames or per-sample st
 | `sleigh_silhouette` | Winter, `half_field` | Strike | 56×20 px generic sleigh + 4 reindeer, `xmas_night_sky` step 0 with 1 px `xmas_snowflake` far rim. P0 sky y 22–34 (2 px arc), x 660 → −60, 300 px/s (5 px/tick), whole px. No red nose. |
 | `led_pulse` | Matchday | Impact (screamer, half field) | LED boards flash tier colour text `SCREAMER!` / `HALF FIELD!` twice (2 pulses in 1 s) |
 | `crowd_up` | Both | Impact (all goals) | P2 swaps to the arms-up state for 600 ms (screamer/half: 1200 ms with 2 swaps) |
-| `meteor_fireworks` | Both | Meteor impact +150 ms / +550 ms | Like `fireworks_red_gold`, in Krillion Pink + gold (Matchday) or crimson + gold (Winter) |
+| `meteor_fireworks` | Both | Meteor impact +150 ms / +550 ms | Like `fireworks_red_gold`, in Shoozillion Pink + gold (Matchday) or crimson + gold (Winter) |
 | `impact_frame` | Both | Bicycle, meteor contact | 2 ticks (33 ms) of 2-tone render: scene → `night_sky` step 0, actors + ball → tier colour silhouettes. Counts as **1 flash**. |
 | `post_spark` | Both | Woodwork | 4 frames 8×8, `goal_frame_white` steps 2–3 |
 | `static_burst_<tier>` | Both | Reduce motion replacement | 48×48 tier-coloured burst sprite held 600 ms |
@@ -509,9 +509,9 @@ The **2× punch-in** (rabona only) is an integer nearest upscale of a 320×180 c
 | 10 | `screamer_30_yard_thunderbastard` | 2700 | `dramatic_shake` | 50 | 117 (bar) | 0.85 (6) | `blaze` | `blast` | – | 1000 | `snowburst` + fireworks |
 | 11 | `screamer_bicycle_scorpion_kick` | 2800 | `dramatic_shake` | 33 impact frame + 100 | 100 | 0.85 (6) | `blaze` | `blast` | – | 1133 | `snowburst` + fireworks |
 | 12 | `screamer_banana_trivela_rocket` | 2700 | `dramatic_shake` | 50 | 117 | 0.85 (6) | `blaze` | `blast` | – | 1250 | `snowburst` + fireworks |
-| 13 | `half_field_center_circle_lob` | 3400 | `full_pitch_pan` | 67 | 150 | 1.0 (8) | `krillion_comet` | `legend` | 0.35× for 400 ms | 2067 | `aurora_flash` + `sleigh_silhouette` |
-| 14 | `half_field_halfway_meteor_strike` | 3500 | `full_pitch_pan` | 67 (incl. 33 impact frame) | 150 | 1.0 (8) | `krillion_comet` + lightning | `legend` | 0.35× for 300 ms | 1867 | `aurora_flash` + `sleigh_silhouette` |
-| 15 | `half_field_no_look_rabona_wonder` | 3500 | `full_pitch_pan` | 67 | 150 + 2× punch-in | 1.0 (8) | `krillion_comet` | `legend` | 0.35× for 300 ms | 2267 | `aurora_flash` + `sleigh_silhouette` |
+| 13 | `half_field_center_circle_lob` | 3400 | `full_pitch_pan` | 67 | 150 | 1.0 (8) | `shoozillion_comet` | `legend` | 0.35× for 400 ms | 2067 | `aurora_flash` + `sleigh_silhouette` |
+| 14 | `half_field_halfway_meteor_strike` | 3500 | `full_pitch_pan` | 67 (incl. 33 impact frame) | 150 | 1.0 (8) | `shoozillion_comet` + lightning | `legend` | 0.35× for 300 ms | 1867 | `aurora_flash` + `sleigh_silhouette` |
+| 15 | `half_field_no_look_rabona_wonder` | 3500 | `full_pitch_pan` | 67 | 150 + 2× punch-in | 1.0 (8) | `shoozillion_comet` | `legend` | 0.35× for 300 ms | 2267 | `aurora_flash` + `sleigh_silhouette` |
 | 16 | `miss_fingertip_save` | 1700 | `penalty_arc` | – | 83 (glove) | 0.3 (1) | grey ribbon | `brush` | – | 700 | – (false) |
 | 17 | `miss_hit_the_woodwork` | 1700 | `penalty_arc` | – | 100 (post) | 0.5 (2) | `chalk_streak` | none | – | 620 | – (false) |
 | 18 | `miss_skied_over_the_bar` | 1700 | `penalty_arc` | – | – | 0 (0) | `chalk_streak` | none | – | 1000 | – (false) |
@@ -681,7 +681,7 @@ Set-up cut: camera 1160. Striker wide on the nearside world 1500, **y 344** (scr
 | I | 1250–1367 | Hold | Beaten at full stretch | Hit-stop 117 | Trauma +0.85, net `blast` far-upper |
 | C | 1367–2700 | Arms-out `celebrate`_1 1450 → `celebrate`_2 2000 | `beaten` | Settles | Winter: `snowburst` + fireworks. Matchday: `led_pulse`. `crowd_up` ×2. |
 
-### Tier 5: Half Field Shot (`full_pitch_pan`, trauma 1.0, `krillion_comet`, `legend` net, slow-mo, Winter `aurora_flash` + `sleigh_silhouette`)
+### Tier 5: Half Field Shot (`full_pitch_pan`, trauma 1.0, `shoozillion_comet`, `legend` net, slow-mo, Winter `aurora_flash` + `sleigh_silhouette`)
 
 Pan math: the camera travels 0 → 1280 (1280 px) during F. At 1200–1500 ms that averages 853–1067 px/s (14–18 px/tick), peaking ≈22 px/tick. P0 sky doesn't move. P1 moves ≤ 6 px/tick, P2 ≤ 11. Every plane offset is integer, so the layers stay locked together.
 
@@ -693,7 +693,7 @@ Set-up cut: camera 0. Striker world 200 (screen 200, on the halfway line inside 
 | --- | --- | --- | --- | --- | --- |
 | A | 0–500 | `idle_2` (looks up, spots the keeper) → `windup` 333 | Off-screen | – | Letterbox 16 px in. P6 beams hidden. |
 | S | 500–567 | `strike` (scooped) | – | Hit-stop 67. `squash_h`. | Winter: sleigh enters the sky (x 660) |
-| F | 567–2067 | `strike_follow`, leaves frame | Visible from ≈1500: `rush` reversed (backpedal) 16 px → `dive_high` 1850 (too late) | `lob` world 214 → `M(0.5,0.85)` world (1828, 201), apex **H 190** (screen y 118, over the stands) at 45%. `roll` frames slow down at the apex. | Follow with look-ahead +160 → 1280 (arrives ≈1850). `krillion_comet` (14). |
+| F | 567–2067 | `strike_follow`, leaves frame | Visible from ≈1500: `rush` reversed (backpedal) 16 px → `dive_high` 1850 (too late) | `lob` world 214 → `M(0.5,0.85)` world (1828, 201), apex **H 190** (screen y 118, over the stands) at 45%. `roll` frames slow down at the apex. | Follow with look-ahead +160 → 1280 (arrives ≈1850). `shoozillion_comet` (14). |
 | I | 2067–2217 | – | Stretch | Hit-stop 150 under the bar | Trauma +1.0 (8/6 px). Winter: `aurora_flash`. Matchday: `meteor_fireworks`-style burst in pink-gold. |
 | Slow | 2217–2617 | – | Falls (slowed) | Net bulge at 0.35× | Net `legend` |
 | C | 2617–3400 | Off-screen (no cut back to him): the frame holds at 1280 on the bulging net, keeper and crowd | `beaten` | Drops in the net | `crowd_up` ×2, `led_pulse` (Matchday). Sleigh exits left ≈2900. |
@@ -708,7 +708,7 @@ Set-up cut: camera 0. Striker world 190, ball world 210.
 | --- | --- | --- | --- | --- | --- |
 | A | 0–600 | `aura_charge`: 3 pink aura ring pulses (FX 64×64, 200 ms each, held steps) → `windup_hold` 450 | Off-screen | Ball glows: palette swap to tier pink 1 step at 400 | Letterbox 16 px. Ring pulses are small-area, not flashes. |
 | S | 600–667 | `strike` | – | `impact_frame` 33 + hit-stop 34 (67 total) | Trauma +0.5 |
-| F | 667–1867 | Off-frame quickly | Visible ≈1500, `set` → `dive_high` 1750 | `drive` (meteor: flat, slight rise) world 210 → `M(0.65,0.6)` (553, 225 @1280), ≈1340 px/s | Follow with look-ahead +200, rate 7 (≈22 px/tick peak). `krillion_comet` + lightning strands (2 drawn variants, swap every 4 ticks). |
+| F | 667–1867 | Off-frame quickly | Visible ≈1500, `set` → `dive_high` 1750 | `drive` (meteor: flat, slight rise) world 210 → `M(0.65,0.6)` (553, 225 @1280), ≈1340 px/s | Follow with look-ahead +200, rate 7 (≈22 px/tick peak). `shoozillion_comet` + lightning strands (2 drawn variants, swap every 4 ticks). |
 | I | 1867–2017 | – | Stretch, beaten | Hit-stop 150 | Trauma +1.0. Fireworks at +150 / +550 (`meteor_fireworks`). Winter: `aurora_flash`. |
 | Slow | 2017–2317 | – | Falls | Net bulge 0.35× | Net `legend` + roof shake |
 | C | 2317–3500 | (Off-screen) | `beaten` | Smoke wisp from the net (3-alpha-step puff, 600 ms) | `crowd_up` ×2. `led_pulse`. Sleigh exits. |
@@ -724,7 +724,7 @@ Set-up cut: camera 0. Striker world 196, ball world 220.
 | A | 0–700 | `run`×2 → `rabona`_1 (legs crossed, head turned toward the camera: the no-look) hold 8 ticks | Off-screen | – | Letterbox 16 px |
 | S | 700–767 | `rabona`_2 contact, head still turned away | – | Hit-stop 67 | – |
 | Hold | 767–1067 | **Camera holds on the striker**: he walks off (`run` at 8 fps, back to goal), raising one finger | – | Ball keeps flying (exits the frame right ≈1000) | The gag: he already knows |
-| F | 1067–2267 | Off-screen | `dive_high` 2100 | `lob` (low arc, H 120) → `M(0.85,0.75)` (559, 204 @1280). Total ball flight 767–2267. | Camera catches up: rate 8, look-ahead +160. `krillion_comet`. |
+| F | 1067–2267 | Off-screen | `dive_high` 2100 | `lob` (low arc, H 120) → `M(0.85,0.75)` (559, 204 @1280). Total ball flight 767–2267. | Camera catches up: rate 8, look-ahead +160. `shoozillion_comet`. |
 | I | 2267–2417 | – | Beaten | Hit-stop 150 | **2× punch-in** on the ball + letterbox 24 px. Trauma +1.0. Winter: `aurora_flash`. |
 | Slow | 2417–2717 | – | – | Net bulge 0.35× | Net `legend` |
 | C | 2717–3500 | – | `beaten` | Settles | `crowd_up` ×2, `led_pulse` (legendary banner from PB02 runs over this) |
@@ -819,6 +819,6 @@ The parallel engineering worker created these files while this spec was being wr
 | R-6 | Hit-stop | `freezeFrameMs` 0 for tiers 1–3 and two misses; 45–80 ms for Screamer / Half Field; woodwork 45 | 33 (tap) / 50 (inside) / 50 + 67 (outside) / 50 + 100–117 (screamer) / 67 + 150 (half) / 83–100 (misses) | This spec's ladder follows `game-feel` tiers. Under 50 ms the impact barely registers at 60 Hz (≤3 ticks), so the rarity escalation the PRD sells goes flat. |
 | R-7 | Shake amplitude | `MAX_SHAKE` 12 × 8 px. Trauma e.g. thunderbastard 0.9 → ≈10 px, center-circle lob 0.58 | Max **8 × 6** px (= design-system ±4/±3 at 320, same physical size). Half Field 1.0, Screamer 0.85. | Use 8 × 6, or the Half Field ceiling becomes 1.5× what the design system approved. Ordering also needs fixing: the engineering table shakes a Screamer harder than a Half Field. Rarity must escalate. |
 | R-8 | Camera presets | Focus x: `long_range` 1560 → camera 1240; `dramatic_shake` 1540 → camera 1220. Follow rate 11 for all. | Per-animation start 1180–1200 / 1120–1200, rates 6–10 by preset (§5.9) | Either is workable. This spec's wider starts show the 30-yard run-up. Rate 11 on the full pitch pan may outrun the ball's look-ahead. Check `B-6` visually. |
-| R-9 | Trail vocabulary & mapping | `crisp_streak`, `curve_ribbon`, `fire_comet`, `lightning_meteor`. Finesse = `curve_ribbon`, lob & rabona = `curve_ribbon` | `chalk_streak`, `cyan_ribbon`, `blaze`, `krillion_comet` (+ lightning), one per tier (§5.7) | Map the names 1:1, but keep **one trail per tier**. A Half Field Shot sharing the Outside-Box ribbon breaks the "rarity is heat" pillar (design-system §1.1). |
+| R-9 | Trail vocabulary & mapping | `crisp_streak`, `curve_ribbon`, `fire_comet`, `lightning_meteor`. Finesse = `curve_ribbon`, lob & rabona = `curve_ribbon` | `chalk_streak`, `cyan_ribbon`, `blaze`, `shoozillion_comet` (+ lightning), one per tier (§5.7) | Map the names 1:1, but keep **one trail per tier**. A Half Field Shot sharing the Outside-Box ribbon breaks the "rarity is heat" pillar (design-system §1.1). |
 | R-10 | Christmas FX for `outside_box` | `"none"` | `net_snow_shake` (D-4), because the contract says `supportsChristmasFx: true` | Decide D-4. If "none", change the contract flag to `false` so data and contract agree. |
 | R-11 | Pose vocabulary | Striker 6 poses, keeper 5 poses | Striker ≈28 frames across 15 poses, keeper ≈14 across 9 (§3.3) | The engine's 6/5 match the PM's MVP key-pose list. The 18 storyboards need the superset (sidefoot, chest_control, volley, trivela, rabona, lean_back, header_dive, aura_charge, dejected; keeper set, parry, rush, recover). Extend the union types before the art is packed. |

@@ -16,7 +16,7 @@ import {
   missingAnswerReports,
   players,
   wallets,
-  type FootballKrillionDb,
+  type ShoozDb,
   type WalletRow,
 } from "@/db";
 import { TriviaServiceError, isTriviaServiceError } from "@/server/wallet/serviceError";
@@ -90,7 +90,7 @@ function isUntouchedDefaultWallet(row: WalletRow | undefined): boolean {
   if (!row) return true;
   const def = createDefaultWallet();
   if (
-    row.krillCoins !== def.krillCoins ||
+    row.shoozCoins !== def.shoozCoins ||
     row.gachaTickets !== def.gachaTickets ||
     row.jerseyShards !== def.jerseyShards ||
     row.equippedSkinId !== def.equippedSkinId ||
@@ -110,7 +110,7 @@ function isUntouchedDefaultWallet(row: WalletRow | undefined): boolean {
 }
 
 async function pickFreeSuggestedDisplayName(
-  db: FootballKrillionDb
+  db: ShoozDb
 ): Promise<string> {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const candidate = generateSuggestedDisplayName();
@@ -127,7 +127,7 @@ async function pickFreeSuggestedDisplayName(
 }
 
 async function loadGuestPreview(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   rawGuestId: string | null | undefined
 ): Promise<GuestPreview | null> {
   if (!rawGuestId || !DEVICE_ID_PATTERN.test(rawGuestId)) {
@@ -162,7 +162,7 @@ async function loadGuestPreview(
 
   const def = createDefaultWallet();
   return {
-    krillCoins: walletRow?.krillCoins ?? def.krillCoins,
+    shoozCoins: walletRow?.shoozCoins ?? def.shoozCoins,
     gachaTickets: walletRow?.gachaTickets ?? def.gachaTickets,
     jerseyShards: walletRow?.jerseyShards ?? def.jerseyShards,
     ownedSkinIds: walletRow ? [...walletRow.ownedSkinIds] : [...def.ownedSkinIds],
@@ -171,7 +171,7 @@ async function loadGuestPreview(
 }
 
 export async function getSignedInAccountStatus(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   userId: string,
   guestDeviceId: string | null | undefined
 ): Promise<{
@@ -252,7 +252,7 @@ export interface StartAccountDbResult {
 }
 
 export async function startAccountInDb(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   params: StartAccountParams,
   hooks?: StartAccountTxHooks
 ): Promise<StartAccountDbResult> {
@@ -460,7 +460,7 @@ export async function startAccountInDb(
 }
 
 export async function changeDisplayNameInDb(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   params: {
     readonly playerId: string;
     readonly userId: string;
@@ -587,7 +587,7 @@ export interface DeleteAccountTxHooks {
 }
 
 export async function deleteAccountInDb(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   params: DeleteAccountParams,
   hooks?: DeleteAccountTxHooks
 ): Promise<void> {

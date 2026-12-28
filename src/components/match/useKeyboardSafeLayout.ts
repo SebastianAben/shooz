@@ -63,10 +63,10 @@ export function useKeyboardSafeLayout({
       const minRows = phone || keyboard ? 2 : 3;
       const maxRows = phone ? 4 : 6;
 
-      write("--fk-kb-inset", `${keyboardInset}px`);
-      write("--fk-vv-top", `${top}px`);
-      write("--fk-vv-height", `${height}px`);
-      write("--fk-hud-bottom-now", keyboard ? "var(--fk-hud-compact-bottom)" : "var(--fk-hud-bottom)");
+      write("--shooz-kb-inset", `${keyboardInset}px`);
+      write("--shooz-vv-top", `${top}px`);
+      write("--shooz-vv-height", `${height}px`);
+      write("--shooz-hud-bottom-now", keyboard ? "var(--shooz-hud-compact-bottom)" : "var(--shooz-hud-bottom)");
 
       let liftPx = 0;
       let placement: SuggestionPlacement = "above-card";
@@ -91,7 +91,7 @@ export function useKeyboardSafeLayout({
           : Math.max(minRows, Math.min(maxRows, rows));
       }
 
-      write("--fk-stage-lift", `${liftPx}px`);
+      write("--shooz-stage-lift", `${liftPx}px`);
       // The CSS transform updates every frame. Only the debug readout needs a
       // React update when the lift changes independently of the row budget.
       const reportedLift = reportLift ? liftPx : 0;

@@ -2,7 +2,7 @@ import { DEVICE_ID_COOKIE } from "@/contracts/gacha";
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 
-export const DEVICE_ID_STORAGE_KEY = "football_krillion:device_id:v1";
+export const DEVICE_ID_STORAGE_KEY = "shooz:device_id:v1";
 
 function generateDeviceId(): string | null {
   const crypto = globalThis.crypto;

@@ -568,7 +568,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       new NextRequest(`${ORIGIN}/api/wallet`, {
         headers: {
           cookie: jar2.header(),
-          "x-fk-client-id": randomUUID(),
+          "x-shooz-client-id": randomUUID(),
         },
       })
     );
@@ -601,7 +601,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
               origin: ORIGIN,
               host: "localhost:3000",
               cookie: jar.header(),
-              "x-fk-client-id": decoyDevice,
+              "x-shooz-client-id": decoyDevice,
               "content-type": "application/json",
             },
             body: JSON.stringify({ choice: "fresh", displayName: "Concurrent1" }),
@@ -619,7 +619,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
           new NextRequest(`${ORIGIN}/api/wallet`, {
             headers: {
               cookie: jar.header(),
-              "x-fk-client-id": decoyDevice,
+              "x-shooz-client-id": decoyDevice,
             },
           })
         )
@@ -690,7 +690,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
         headers: {
           origin: ORIGIN,
           host: "localhost:3000",
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
           "content-type": "application/json",
         },
         body: JSON.stringify({ action: "add_coins" }),
@@ -704,7 +704,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
         headers: {
           origin: ORIGIN,
           host: "localhost:3000",
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
           "content-type": "application/json",
         },
         body: JSON.stringify({ mode: "casual", theme: "matchday" }),
@@ -761,7 +761,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
 
     const walletRefused = expect(runWithResolvedPlayer(guestIdentity, () =>
       walletStore.updateWallet(guestId, (current) => ({
-        wallet: { ...current!, krillCoins: current!.krillCoins + 500 },
+        wallet: { ...current!, shoozCoins: current!.shoozCoins + 500 },
         value: true,
       }))
     )).rejects.toMatchObject({ statusCode: 409, code: "GUEST_MOVED" });
@@ -793,7 +793,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       .select()
       .from(wallets)
       .where(eq(wallets.playerId, guestId));
-    expect(walletAfter?.krillCoins).toBe(1300);
+    expect(walletAfter?.shoozCoins).toBe(1300);
 
     const [matchAfter] = await pgHandle.db
       .select()
@@ -804,7 +804,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     // And subsequent HTTP calls with the moved guest device id return 409 GUEST_MOVED
     const movedWalletRes = await getWalletRoute(
       new NextRequest(`${ORIGIN}/api/wallet`, {
-        headers: { "x-fk-client-id": guestId },
+        headers: { "x-shooz-client-id": guestId },
       })
     );
     expect(movedWalletRes.status).toBe(409);
@@ -814,7 +814,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
 
     const movedMatchRes = await getMatchRoute(
       new NextRequest(`${ORIGIN}/api/matches/${matchId}`, {
-        headers: { "x-fk-client-id": guestId },
+        headers: { "x-shooz-client-id": guestId },
       }),
       { params: Promise.resolve({ matchId }) }
     );
@@ -845,7 +845,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       new NextRequest(`${ORIGIN}/api/wallet`, {
         headers: {
           cookie: markerOnlyJar.header(),
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
         },
       })
     );
@@ -863,7 +863,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       new NextRequest(`${ORIGIN}/api/wallet`, {
         headers: {
           cookie: jar.header(),
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
         },
       })
     );
@@ -897,7 +897,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       new NextRequest(`${ORIGIN}/api/wallet`, {
         headers: {
           cookie: jar.header(),
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
         },
       })
     );
@@ -937,7 +937,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
     const deadPort = await getUnusedLocalPort();
     resetAuthForTesting();
     await closeDb();
-    stubAuthEnv(`postgresql://127.0.0.1:${deadPort}/football_krillion_test`);
+    stubAuthEnv(`postgresql://127.0.0.1:${deadPort}/shooz_test`);
     setServerWalletServiceForTesting(undefined);
     setServerTriviaServiceForTesting(undefined);
 
@@ -945,7 +945,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       new NextRequest(`${ORIGIN}/api/wallet`, {
         headers: {
           cookie: jarFresh.header(),
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
         },
       })
     );
@@ -1013,7 +1013,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
           origin: ORIGIN,
           host: "localhost:3000",
           cookie: jarA.header(),
-          ...(spoof ? { "x-fk-client-id": spoof } : {}),
+          ...(spoof ? { "x-shooz-client-id": spoof } : {}),
         }),
       },
       {
@@ -1022,7 +1022,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
           origin: ORIGIN,
           host: "localhost:3000",
           cookie: jarB.header(),
-          ...(spoof ? { "x-fk-client-id": spoof } : {}),
+          ...(spoof ? { "x-shooz-client-id": spoof } : {}),
         }),
       },
       {
@@ -1030,7 +1030,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
         headers: (spoof) => ({
           origin: ORIGIN,
           host: "localhost:3000",
-          "x-fk-client-id": spoof ?? guest1,
+          "x-shooz-client-id": spoof ?? guest1,
         }),
       },
       {
@@ -1038,7 +1038,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
         headers: (spoof) => ({
           origin: ORIGIN,
           host: "localhost:3000",
-          "x-fk-client-id": spoof ?? guest2,
+          "x-shooz-client-id": spoof ?? guest2,
         }),
       },
     ];
@@ -1063,7 +1063,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
         new NextRequest(`${ORIGIN}/api/wallet`, { headers: actor.headers() })
       );
       expect(wRes.status).toBe(200);
-      actor.expectedCoins = ((await wRes.json()) as { wallet: { krillCoins: number } }).wallet.krillCoins;
+      actor.expectedCoins = ((await wRes.json()) as { wallet: { shoozCoins: number } }).wallet.shoozCoins;
       expect(actor.expectedCoins).toBe(300 + (i + 1) * 1000);
 
       const mRes = await createMatchRoute(
@@ -1215,7 +1215,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
           ).status
         ).toBe(403);
 
-        // 2. Account attacker spoofing victim's playerId in x-fk-client-id header still only reads/mutates OWN wallet/matches
+        // 2. Account attacker spoofing victim's playerId in x-shooz-client-id header still only reads/mutates OWN wallet/matches
         if (attacker.name.startsWith("Account")) {
           const spoofHeaders = attacker.headers(victim.playerId);
           const wRes = await getWalletRoute(
@@ -1223,8 +1223,8 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
           );
           expect(wRes.status).toBe(200);
           expect(
-            ((await wRes.json()) as { wallet: { krillCoins: number } }).wallet
-              .krillCoins
+            ((await wRes.json()) as { wallet: { shoozCoins: number } }).wallet
+              .shoozCoins
           ).toBe(attacker.expectedCoins);
 
           const dailyRes = await getDailyStatusRoute(
@@ -1252,7 +1252,7 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
               body: JSON.stringify({
                 bannerId: ALL_STAR_MIX.id,
                 count: 1,
-                payWith: "krill_coins",
+                payWith: "shooz_coins",
                 requestId: randomUUID(),
               }),
             })
@@ -1261,12 +1261,12 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
           attacker.expectedCoins = attacker.expectedCoins! - 100;
         }
 
-        // 3. Guest attacker trying to use an ACCOUNT's playerId in x-fk-client-id -> 409 GUEST_MOVED on wallet & match!
+        // 3. Guest attacker trying to use an ACCOUNT's playerId in x-shooz-client-id -> 409 GUEST_MOVED on wallet & match!
         if (attacker.name.startsWith("Guest") && victim.name.startsWith("Account")) {
           const spoofAccountHeaders = {
             origin: ORIGIN,
             host: "localhost:3000",
-            "x-fk-client-id": victim.playerId!,
+            "x-shooz-client-id": victim.playerId!,
           };
           expect(
             (
@@ -1428,8 +1428,8 @@ describePg("PB10 step 4: PostgreSQL accounts, privacy, identity, and attack test
       );
       expect(wRes.status).toBe(200);
       expect(
-        ((await wRes.json()) as { wallet: { krillCoins: number } }).wallet
-          .krillCoins
+        ((await wRes.json()) as { wallet: { shoozCoins: number } }).wallet
+          .shoozCoins
       ).toBe(actor.expectedCoins);
     }
   });

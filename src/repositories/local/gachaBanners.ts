@@ -9,7 +9,7 @@ export const ALL_STAR_MIX: GachaBanner = {
   description: "Every skin in the game.",
   featuredSkinIds: [],
   poolSkinIds: SKIN_ROSTER.map((skin) => skin.id),
-  costKrillCoins: 100,
+  costShoozCoins: 100,
   costGachaTickets: 1,
   tenPullDiscountPercent: 0,
   isActive: true,

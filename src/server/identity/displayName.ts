@@ -15,8 +15,8 @@ const EXACT_OR_TOKEN_BLOCKLIST = new Set([
   "administrator",
   "mod",
   "moderator",
-  "krillion",
-  "footballkrillion",
+  "shooz",
+  "shoozillion",
   "official",
   "system",
   "support",
@@ -135,12 +135,12 @@ const EXACT_OR_TOKEN_BLOCKLIST = new Set([
 ]);
 
 /**
- * Unambiguous roots refused even inside compound names (e.g. "superfuck", "krillion_fc").
+ * Unambiguous roots refused even inside compound names (e.g. "superfuck").
  * Every entry here is checked against common harmless English, Indonesian, and football names.
  */
 const SUBSTRING_BLOCKLIST: readonly string[] = [
   // Reserved unambiguous
-  "krillion",
+  "shooz",
   "moderator",
   "administrator",
   "helpdesk",

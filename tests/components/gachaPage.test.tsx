@@ -65,12 +65,12 @@ afterEach(() => {
 });
 
 it("spends the ticket first, and never offers a pull the player cannot pay", () => {
-  setup({ krillCoins: 300, gachaTickets: 1 });
+  setup({ shoozCoins: 300, gachaTickets: 1 });
   expect(pullButton(1).textContent).toContain("1 ticket");
   expect(pullButton(1).className).toContain("btn-primary");
   expect(pullButton(10).disabled).toBe(true);
   cleanup();
-  setup({ krillCoins: 60, gachaTickets: 0 });
+  setup({ shoozCoins: 60, gachaTickets: 0 });
   expect(pullButton(1).disabled).toBe(true);
   expect(screen.getByText("40 more coins for a pull. Finish a match to earn some.")).toBeTruthy();
 });
@@ -106,9 +106,9 @@ it("reveals one new skin and equips it from the card", async () => {
 });
 
 it("shows all ten in one picture and adds up the shards", async () => {
-  const { repo, change, onShards } = setup({ krillCoins: 1000, gachaTickets: 0 });
+  const { repo, change, onShards } = setup({ shoozCoins: 1000, gachaTickets: 0 });
   const items = [item("skin-boxer-imp", "SR", true), ...Array.from({ length: 9 }, () => item("skin-penguin", "C", false, 10))];
-  repo.pull.mockImplementation(async () => ({ items, wallet: change({ krillCoins: 0, jerseyShards: 90 }) }));
+  repo.pull.mockImplementation(async () => ({ items, wallet: change({ shoozCoins: 0, jerseyShards: 90 }) }));
   fireEvent.click(pullButton(10));
   const dialog = await screen.findByTestId("gacha-reveal");
   expect(tunnel.scenes.at(-1)).toMatchObject({ kind: "reveal", skin: { id: "skin-boxer-imp" } });
@@ -140,7 +140,7 @@ it("repeats a pull without an answer under the same id, and a refused one under 
 });
 
 it("tries a lost ticket pull again as the same pull, though the ticket is gone and there are no coins", async () => {
-  const { repo, change } = setup({ gachaTickets: 1, krillCoins: 0 });
+  const { repo, change } = setup({ gachaTickets: 1, shoozCoins: 0 });
   repo.pull.mockImplementationOnce(async () => {
     change({ gachaTickets: 0, jerseyShards: 10 });
     throw new ApiRequestError(0, "NETWORK", "lost");
@@ -198,7 +198,7 @@ it("asks before it spends shards, and keeps the goal the player picks", async ()
 });
 
 it("closes the pulls for a player who owns every skin", () => {
-  setup({ ownedSkinIds: SKIN_ROSTER.map((skin) => skin.id), krillCoins: 5000 });
+  setup({ ownedSkinIds: SKIN_ROSTER.map((skin) => skin.id), shoozCoins: 5000 });
   expect(screen.getByTestId("gacha-complete").textContent).toContain("You own all 14 skins");
   expect(screen.queryByRole("button", { name: /^Pull ×/ })).toBeNull();
 });
@@ -211,8 +211,8 @@ it("says so when the wallet cannot be reached, and tries again", async () => {
 });
 
 it("asks again for a pull under the player who made it, before anything else is loaded", async () => {
-  const request = { bannerId: ALL_STAR_MIX.id, count: 1 as const, payWith: "krill_coins" as const, requestId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
+  const request = { bannerId: ALL_STAR_MIX.id, count: 1 as const, payWith: "shooz_coins" as const, requestId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
   writeOpenPull({ request, failed: false }, "pt_guest");
-  const { repo } = setup({ krillCoins: 300 });
+  const { repo } = setup({ shoozCoins: 300 });
   await waitFor(() => expect(repo.pull).toHaveBeenCalledWith(request, "pt_guest"));
 });

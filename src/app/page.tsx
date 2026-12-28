@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { FootballKrillionShell } from "@/components/shell/FootballKrillionShell";
+import { ShoozShell } from "@/components/shell/ShoozShell";
 import { getAuthConfig } from "@/server/auth/config";
 import {
   MOTION_COOKIE_NAME,
@@ -20,7 +20,7 @@ export default async function HomePage() {
   );
 
   return (
-    <FootballKrillionShell
+    <ShoozShell
       initialTheme={initialTheme}
       initialMotionPreference={initialMotionPreference}
       initialUtcNowMs={requestTime.getTime()}

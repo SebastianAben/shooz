@@ -1,6 +1,6 @@
 import type { CasualSkinBonusEffect, ModularSpriteRigSpec, SkinDefinition, SkinRarity } from "@/contracts/skins";
 
-const MORE_COINS: CasualSkinBonusEffect = { type: "krill_coins_percent", value: 10, description: "+10% Krill Coins" };
+const MORE_COINS: CasualSkinBonusEffect = { type: "shooz_coins_percent", value: 10, description: "+10% Shooz Coins" };
 
 /** Casual bonus of each rarity (PRD §5.2). The texts follow "In Casual:". */
 const BONUSES: Readonly<Record<SkinRarity, readonly CasualSkinBonusEffect[]>> = {

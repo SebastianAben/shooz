@@ -1,5 +1,6 @@
 "use client";
 
+import "@/repositories/local/renamedKeys";
 import {
   Gamepad2,
   Shirt,
@@ -126,7 +127,7 @@ import {
 import { GOAL_OUTCOME_TOKENS, readStageLayoutInsets } from "@/ui/tokens";
 import type { TunnelCue } from "@/engine/tunnel/player";
 import { StageDebugDrawer } from "./StageDebugDrawer";
-import { KrillIcon } from "./KrillIcon";
+import { ShoozIcon } from "./ShoozIcon";
 
 type NavTabId = "play" | "locker_room" | "gacha" | "leaderboard";
 /** The profile is opened from the top bar, so it has no tab of its own. */
@@ -151,7 +152,7 @@ const MOTION_LABELS: Readonly<Record<MotionPreference, string>> = {
   full: "Off",
 };
 
-export interface FootballKrillionShellProps {
+export interface ShoozShellProps {
   readonly initialTheme: ThemeId;
   readonly initialMotionPreference: MotionPreference;
   readonly initialUtcNowMs?: number;
@@ -222,7 +223,7 @@ function getSystemReducedMotionServerSnapshot(): boolean {
   return false;
 }
 
-export function FootballKrillionShell({
+export function ShoozShell({
   initialTheme,
   initialMotionPreference,
   initialUtcNowMs,
@@ -236,7 +237,7 @@ export function FootballKrillionShell({
   accountsEnabled = false,
   accountRepo: providedAccountRepo,
   navigate = goToUrl,
-}: FootballKrillionShellProps) {
+}: ShoozShellProps) {
   const shellRootRef = useRef<HTMLDivElement | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<PixelStadiumStageHandle | null>(null);
@@ -296,7 +297,7 @@ export function FootballKrillionShell({
   );
   /** The server's wallet, or the last copy of it. Null for a first visit without a connection. */
   const [wallet, setWallet] = useState<WalletView | null>(null);
-  const krillCoins = wallet?.krillCoins ?? 0;
+  const shoozCoins = wallet?.shoozCoins ?? 0;
   const equipRequestRef = useRef(0);
   const equipsInFlightRef = useRef(0);
   const [goalSkinId, setGoalSkinId] = useState<string | null>(null);
@@ -305,9 +306,9 @@ export function FootballKrillionShell({
   const [celebrating, setCelebrating] = useState<SkinDefinition | null>(null);
   const [trySkinId, setTrySkinId] = useState<string | null>(null);
   const [lockerFilter, setLockerFilter] = useState<LockerFilter>("all");
-  const [displayedKrillCoins, setDisplayedKrillCoins] = useState<number>(0);
+  const [displayedShoozCoins, setDisplayedShoozCoins] = useState<number>(0);
   const walletHydratedRef = useRef(false);
-  const displayedKrillCoinsRef = useRef(0);
+  const displayedShoozCoinsRef = useRef(0);
 
   const [dailyProgress, setDailyProgress] =
     useState<DailyProgress>(EMPTY_DAILY_PROGRESS);
@@ -346,10 +347,10 @@ export function FootballKrillionShell({
     if (root) {
       const { parLeftX, parRightX, ...verticalAnchors } = fit.anchors;
       for (const [row, value] of Object.entries(verticalAnchors)) {
-        root.style.setProperty(`--fk-stage-${row}`, `${value}px`);
+        root.style.setProperty(`--shooz-stage-${row}`, `${value}px`);
       }
-      root.style.setProperty("--fk-stage-par-left", `${parLeftX}px`);
-      root.style.setProperty("--fk-stage-par-right", `${parRightX}px`);
+      root.style.setProperty("--shooz-stage-par-left", `${parLeftX}px`);
+      root.style.setProperty("--shooz-stage-par-right", `${parRightX}px`);
     }
     setFitResult(fit);
   }, []);
@@ -445,8 +446,8 @@ export function FootballKrillionShell({
     if (!walletHydratedRef.current) {
       // The first balance appears at once; only later changes count up.
       walletHydratedRef.current = true;
-      displayedKrillCoinsRef.current = next.krillCoins;
-      setDisplayedKrillCoins(next.krillCoins);
+      displayedShoozCoinsRef.current = next.shoozCoins;
+      setDisplayedShoozCoins(next.shoozCoins);
     }
     setWallet(next);
     // A tap that the server has not answered yet is newer than this wallet.
@@ -761,20 +762,20 @@ export function FootballKrillionShell({
     }
   }, [activeDailyDateUtc, refreshDailyStatus, accountReady]);
 
-  // Smooth 600ms tick-up of top-bar Krill Coins after match completion (instant on reducedMotion)
+  // Smooth 600ms tick-up of top-bar Shooz Coins after match completion (instant on reducedMotion)
   useEffect(() => {
     if (!walletHydratedRef.current) {
       return;
     }
-    const startVal = displayedKrillCoinsRef.current;
-    const targetVal = krillCoins;
+    const startVal = displayedShoozCoinsRef.current;
+    const targetVal = shoozCoins;
     if (startVal === targetVal) {
       return;
     }
     if (effectiveReducedMotion || targetVal < startVal) {
       const snap = window.setTimeout(() => {
-        displayedKrillCoinsRef.current = targetVal;
-        setDisplayedKrillCoins(targetVal);
+        displayedShoozCoinsRef.current = targetVal;
+        setDisplayedShoozCoins(targetVal);
       }, 0);
       return () => window.clearTimeout(snap);
     }
@@ -788,8 +789,8 @@ export function FootballKrillionShell({
       const t = Math.max(0, Math.min(1, (now - startTime) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
       const value = Math.round(startVal + (targetVal - startVal) * eased);
-      displayedKrillCoinsRef.current = value;
-      setDisplayedKrillCoins(value);
+      displayedShoozCoinsRef.current = value;
+      setDisplayedShoozCoins(value);
       if (t < 1) {
         rafId = window.requestAnimationFrame(tick);
       }
@@ -797,7 +798,7 @@ export function FootballKrillionShell({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [krillCoins, effectiveReducedMotion]);
+  }, [shoozCoins, effectiveReducedMotion]);
 
   // Load client-safe curated autocomplete entity catalog from GET /api/entities
   useEffect(() => {
@@ -1046,7 +1047,7 @@ export function FootballKrillionShell({
       // (sim ms vs dispatch time) used to verify SFX stay locked to the stage events.
       if (event.type === "touch" || event.type === "contact") {
         const playback = getStagePlayback();
-        const log = ((window as unknown as { __fkStageEventLog?: unknown[] }).__fkStageEventLog ??= []);
+        const log = ((window as unknown as { __shoozStageEventLog?: unknown[] }).__shoozStageEventLog ??= []);
         log.push({
           type: event.type,
           animationId: event.animationId,
@@ -1164,7 +1165,7 @@ export function FootballKrillionShell({
             skinBonusScore={flow.hudSkinBonusScore}
             skinBonusActive={flow.engine.skinBonusActive}
             compact={keyboardLayout.isKeyboardOpen}
-            krillCoins={krillCoins}
+            shoozCoins={shoozCoins}
             onOpenMenu={openMatchMenu}
             theme={theme}
             isMuted={isMuted}
@@ -1180,7 +1181,7 @@ export function FootballKrillionShell({
             {/* Wordmark (letter-spacing: 0 — never tracking-wide on Jersey 10) */}
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="font-display wordmark-shadow truncate text-display-1 text-gold uppercase lg:text-display-2">
-                FOOTBALL KRILLION
+                SHOOZ
               </span>
             </div>
 
@@ -1212,16 +1213,16 @@ export function FootballKrillionShell({
               })}
             </nav>
 
-            {/* Right HUD Controls: Krill Coins + Theme + Sound + Reduce Motion */}
+            {/* Right HUD Controls: Shooz Coins + Theme + Sound + Reduce Motion */}
             <div className="flex items-center gap-1.5 sm:gap-2">
               <div
                 className="notch-chip inline-flex items-center gap-1 border border-line-strong bg-raised px-1.5 py-0.5"
-                title="Krill Coins"
-                data-testid="header-krill-coins"
+                title="Shooz Coins"
+                data-testid="header-shooz-coins"
               >
-                <KrillIcon className="h-4 w-4 shrink-0" />
-                <span className="tabular font-display text-display-1 text-krill">
-                  {displayedKrillCoins.toLocaleString("en-US")}
+                <ShoozIcon className="h-4 w-4 shrink-0" />
+                <span className="tabular font-display text-display-1 text-coin">
+                  {displayedShoozCoins.toLocaleString("en-US")}
                 </span>
               </div>
 
@@ -1229,8 +1230,8 @@ export function FootballKrillionShell({
                 type="button"
                 onClick={handleToggleTheme}
                 aria-pressed={theme === "christmas"}
-                aria-label={`Winter Krillion theme: ${theme === "christmas" ? "On" : "Off"}`}
-                title="Winter Krillion theme"
+                aria-label={`Winter Shooz theme: ${theme === "christmas" ? "On" : "Off"}`}
+                title="Winter Shooz theme"
                 data-sfx="tap"
                 className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control border px-2.5 text-xs font-semibold ${
                   theme === "christmas"
@@ -1309,7 +1310,7 @@ export function FootballKrillionShell({
             selectedMode={mode}
             onSelectMode={handleSelectMode}
             equippedSkin={equippedSkin}
-            krillCoins={krillCoins}
+            shoozCoins={shoozCoins}
             dailyDateUtc={activeDailyDateUtc}
             dailyNumber={utcClock.dailyNumber}
             dailyResetAtIso={utcClock.nextResetAtUtcIso}
@@ -1430,7 +1431,7 @@ export function FootballKrillionShell({
         open={flow.ui.menuOpen}
         mode={flow.engine.mode}
         clockRunning={clockRunning}
-        krillCoins={krillCoins}
+        shoozCoins={shoozCoins}
         theme={theme}
         isMuted={isMuted}
         motionPref={motionPref}
@@ -1503,14 +1504,14 @@ function StageSafeZones({ fit }: { readonly fit: StageCoverFitResult }) {
         height: anchors.y230 - anchors.y178,
       }} />
       <div className="absolute inset-x-0 border border-frost" style={{
-        top: "calc(var(--fk-hud-bottom) + 8px)",
+        top: "calc(var(--shooz-hud-bottom) + 8px)",
         bottom: `calc(100% - ${anchors.y160 - 4}px)`,
       }} />
       <div className="absolute inset-x-0 bottom-0 border-t border-danger" style={{
-        height: "calc(var(--fk-safe-bottom) + var(--fk-dock-gap) + var(--fk-dock-card-budget))",
+        height: "calc(var(--shooz-safe-bottom) + var(--shooz-dock-gap) + var(--shooz-dock-card-budget))",
       }} />
       <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-danger" style={{
-        height: "calc(var(--fk-safe-bottom) + var(--fk-dock-gap) + var(--fk-pill-h) + 8px)",
+        height: "calc(var(--shooz-safe-bottom) + var(--shooz-dock-gap) + var(--shooz-pill-h) + 8px)",
       }} />
     </div>
   );

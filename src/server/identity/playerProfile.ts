@@ -3,7 +3,7 @@ import type { AccountProfile } from "@/contracts/account";
 import { diffUtcDays, getUtcDateKey } from "@/contracts/daily";
 import { GOAL_TIERS, type GoalTier } from "@/contracts/game";
 import type { DailyStreakRecord } from "@/contracts/repositories";
-import { logDbError, matches, players, type FootballKrillionDb } from "@/db";
+import { logDbError, matches, players, type ShoozDb } from "@/db";
 import { TriviaServiceError, isTriviaServiceError } from "@/server/wallet/serviceError";
 
 function toDbUnavailable(area: string, error: unknown): never {
@@ -31,7 +31,7 @@ export function countDailyStreak(dates: readonly string[]): DailyStreakRecord {
 
 /** A Daily that was left without a single answer does not count for the streak. */
 async function readDailyStreak(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   playerId: string
 ): Promise<DailyStreakRecord> {
   const rows = await db
@@ -51,7 +51,7 @@ async function readDailyStreak(
 }
 
 export async function loadDailyStreak(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   playerId: string
 ): Promise<DailyStreakRecord> {
   try {
@@ -62,7 +62,7 @@ export async function loadDailyStreak(
 }
 
 export async function loadAccountProfile(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   playerId: string,
   nowMs: number = Date.now()
 ): Promise<AccountProfile> {

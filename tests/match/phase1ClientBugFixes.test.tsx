@@ -70,7 +70,7 @@ function makeSummary(mode: GameMode, matchId = `fk-${mode}-1`): MatchSummary {
     maxBaseScore: 700,
     skinBonusActive: false,
     equippedSkinId: null,
-    krillCoinsEarned: 0,
+    shoozCoinsEarned: 0,
     gachaTicketsEarned: 0,
     results: PUBLIC_PROMPTS.map((p, idx) => ({
       promptId: p.id,
@@ -431,7 +431,7 @@ describe("Phase 1 bug fixes — client match flow, reducer & daily helpers", () 
     expect(timeoutQuitSummary).toMatchObject({
       forfeitedWithoutAnswers: true,
       provisional: true,
-      krillCoinsEarned: 0,
+      shoozCoinsEarned: 0,
     });
     expect(summaryToDailyEntry(timeoutQuitSummary, "2026-12-12")).toMatchObject({
       forfeitedWithoutAnswers: true,

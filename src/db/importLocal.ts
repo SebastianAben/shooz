@@ -10,7 +10,7 @@ import {
   missingAnswerReports,
   players,
   wallets,
-  type FootballKrillionDb,
+  type ShoozDb,
 } from "./index";
 import {
   rowToStoredMatch,
@@ -31,7 +31,7 @@ export interface ImportLocalOptions {
   readonly walletsFilePath?: string;
   readonly stateFilePath?: string;
   readonly dryRun?: boolean;
-  readonly db?: FootballKrillionDb;
+  readonly db?: ShoozDb;
 }
 
 export interface ImportLocalResult {
@@ -241,7 +241,7 @@ export async function importLocalToDatabase(
   }
 
   const runImport = async (
-    executor: Pick<FootballKrillionDb, "select" | "insert" | "update">
+    executor: Pick<ShoozDb, "select" | "insert" | "update">
   ): Promise<ImportLocalResult> => {
     let playersInserted = 0;
     let playersSkipped = 0;
@@ -303,7 +303,7 @@ export async function importLocalToDatabase(
       walletsInserted += 1;
       walletRowsToInsert.push({
         playerId,
-        krillCoins: wallet.krillCoins,
+        shoozCoins: wallet.shoozCoins,
         gachaTickets: wallet.gachaTickets,
         jerseyShards: wallet.jerseyShards,
         equippedSkinId: wallet.equippedSkinId,

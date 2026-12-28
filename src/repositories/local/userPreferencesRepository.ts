@@ -7,7 +7,7 @@ import type {
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 
 export const LOCAL_PREFERENCES_STORAGE_KEY =
-  "football_krillion:user_preferences:v1";
+  "shooz:user_preferences:v1";
 
 export const DEFAULT_USER_PREFERENCES: Omit<UserPreferences, "updatedAtIso"> = {
   theme: "matchday",

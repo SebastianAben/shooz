@@ -34,31 +34,31 @@ describe("design tokens (goal tiers, skin rarities & countdown states)", () => {
     ]);
 
     expect(GOAL_TIER_TOKENS.tap_in).toMatchObject({
-      colorVar: "var(--fk-tier-tap-in)",
+      colorVar: "var(--shooz-tier-tap-in)",
       label: "TAP IN!",
       points: 10,
       pips: 1,
     });
     expect(GOAL_TIER_TOKENS.inside_box).toMatchObject({
-      colorVar: "var(--fk-tier-inside-box)",
+      colorVar: "var(--shooz-tier-inside-box)",
       label: "INSIDE THE BOX!",
       points: 25,
       pips: 2,
     });
     expect(GOAL_TIER_TOKENS.outside_box).toMatchObject({
-      colorVar: "var(--fk-tier-outside-box)",
+      colorVar: "var(--shooz-tier-outside-box)",
       label: "OUTSIDE THE BOX!",
       points: 50,
       pips: 3,
     });
     expect(GOAL_TIER_TOKENS.screamer).toMatchObject({
-      colorVar: "var(--fk-tier-screamer)",
+      colorVar: "var(--shooz-tier-screamer)",
       label: "SCREAMER!",
       points: 75,
       pips: 4,
     });
     expect(GOAL_TIER_TOKENS.half_field).toMatchObject({
-      colorVar: "var(--fk-tier-half-field)",
+      colorVar: "var(--shooz-tier-half-field)",
       label: "HALF FIELD SHOT!",
       points: 100,
       pips: 5,
@@ -70,34 +70,34 @@ describe("design tokens (goal tiers, skin rarities & countdown states)", () => {
 
     expect(GOAL_OUTCOME_TOKENS.miss.pips).toBe(0);
     expect(GOAL_OUTCOME_TOKENS.miss.points).toBe(0);
-    expect(GOAL_OUTCOME_TOKENS.miss.colorVar).toBe("var(--fk-text-muted)");
+    expect(GOAL_OUTCOME_TOKENS.miss.colorVar).toBe("var(--shooz-text-muted)");
   });
 
   it("maps all 5 skin rarities with CSS variables, distinct glyphs, and labels", () => {
     expect(SKIN_RARITIES).toEqual(["C", "R", "SR", "SSR", "UR"]);
 
     expect(SKIN_RARITY_TOKENS.C).toMatchObject({
-      colorVar: "var(--fk-rarity-c)",
+      colorVar: "var(--shooz-rarity-c)",
       glyph: "■",
       label: "Common (C)",
     });
     expect(SKIN_RARITY_TOKENS.R).toMatchObject({
-      colorVar: "var(--fk-rarity-r)",
+      colorVar: "var(--shooz-rarity-r)",
       glyph: "◆",
       label: "Rare (R)",
     });
     expect(SKIN_RARITY_TOKENS.SR).toMatchObject({
-      colorVar: "var(--fk-rarity-sr)",
+      colorVar: "var(--shooz-rarity-sr)",
       glyph: "▲",
       label: "Epic (SR)",
     });
     expect(SKIN_RARITY_TOKENS.SSR).toMatchObject({
-      colorVar: "var(--fk-rarity-ssr)",
+      colorVar: "var(--shooz-rarity-ssr)",
       glyph: "★",
       label: "Legendary (SSR)",
     });
     expect(SKIN_RARITY_TOKENS.UR).toMatchObject({
-      colorVar: "var(--fk-rarity-ur)",
+      colorVar: "var(--shooz-rarity-ur)",
       glyph: "✦",
       label: "Mythic (UR)",
       hasGradientFrame: true,
@@ -116,7 +116,7 @@ describe("design tokens (goal tiers, skin rarities & countdown states)", () => {
     expect(countdownState(5_000)).toBe("critical");
     expect(countdownState(0)).toBe("critical");
 
-    expect(COUNTDOWN_TOKENS.safe.colorVar).toBe("var(--fk-clock-safe)");
+    expect(COUNTDOWN_TOKENS.safe.colorVar).toBe("var(--shooz-clock-safe)");
     expect(COUNTDOWN_TOKENS.warning.hasNotches).toBe(true);
     expect(COUNTDOWN_TOKENS.critical.hasHazardStripes).toBe(true);
   });
@@ -135,7 +135,7 @@ describe("theme resolution & persistence", () => {
     expect(resolveInitialTheme("invalid-theme", december)).toBe("christmas");
   });
 
-  it("honors explicit fk_theme cookie overrides in any month", () => {
+  it("honors explicit shooz_theme cookie overrides in any month", () => {
     const december = new Date("2026-12-20T00:00:00.000Z");
     const july = new Date("2026-07-15T12:00:00.000Z");
 
@@ -143,7 +143,7 @@ describe("theme resolution & persistence", () => {
     expect(resolveInitialTheme("christmas", july)).toBe("christmas");
   });
 
-  it("writes fk_theme cookie, updates data-theme attribute, and mirrors to UserPreferencesRepository", async () => {
+  it("writes shooz_theme cookie, updates data-theme attribute, and mirrors to UserPreferencesRepository", async () => {
     const map = new Map<string, string>();
     const memoryStore: KeyValueStore = {
       getItem: (key) => map.get(key) ?? null,

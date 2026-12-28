@@ -4473,7 +4473,7 @@ export class StadiumStageController {
       }
     }
     const flourish = hybridFlourishAllowed(sizePx);
-    const glint = style === "krillion_comet" && flourish
+    const glint = style === "shoozillion_comet" && flourish
       ? hexToNumber(hybridTrailHex("#FAFAE0", theme, sizePx)) : 0;
     let headScreen: { x: number; y: number } | null = null;
     let tailScreen: { x: number; y: number } | null = null;
@@ -4489,7 +4489,7 @@ export class StadiumStageController {
       if (!headScreen) headScreen = { x: proj.screenX, y: proj.screenY };
       tailScreen = { x: proj.screenX, y: proj.screenY };
 
-      if (style === "krillion_comet" && flourish) {
+      if (style === "shoozillion_comet" && flourish) {
         if (stamp.w >= 3) {
           const core = { x: proj.screenX - 1, y: proj.screenY - 1, w: 2, h: 2 };
           if (!zone || !rectsOverlap(core, zone)) targetG.rect(core.x, core.y, 2, 2).fill(glint);
@@ -4542,7 +4542,7 @@ export class StadiumStageController {
         return 7;
       case "blaze":
         return 11;
-      case "krillion_comet":
+      case "shoozillion_comet":
         return 15;
     }
   }

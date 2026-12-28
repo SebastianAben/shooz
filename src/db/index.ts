@@ -2,7 +2,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool, type PoolConfig } from "pg";
 import * as schema from "./schema";
 
-export type FootballKrillionDb = NodePgDatabase<typeof schema>;
+export type ShoozDb = NodePgDatabase<typeof schema>;
 
 export const DB_POOL_DEFAULTS = {
   max: 10,
@@ -23,7 +23,7 @@ export interface CreateDbOptions {
 
 export interface DbHandle {
   readonly pool: Pool;
-  readonly db: FootballKrillionDb;
+  readonly db: ShoozDb;
   readonly close: () => Promise<void>;
 }
 
@@ -97,9 +97,9 @@ export function logDbError(area: string, error: unknown): void {
 }
 
 interface GlobalDbContainer {
-  __fkPgPool?: Pool;
-  __fkPgPoolUrl?: string;
-  __fkDrizzleDb?: FootballKrillionDb;
+  __shoozPgPool?: Pool;
+  __shoozPgPoolUrl?: string;
+  __shoozDrizzleDb?: ShoozDb;
 }
 
 const globalForDb = globalThis as unknown as GlobalDbContainer;
@@ -110,40 +110,40 @@ const globalForDb = globalThis as unknown as GlobalDbContainer;
  */
 export function getDb(
   connectionString: string | undefined = process.env.DATABASE_URL
-): FootballKrillionDb | null {
+): ShoozDb | null {
   const url = connectionString?.trim();
   if (!url) {
     return null;
   }
 
-  if (globalForDb.__fkPgPool && globalForDb.__fkPgPoolUrl !== url) {
-    const stalePool = globalForDb.__fkPgPool;
-    globalForDb.__fkPgPool = undefined;
-    globalForDb.__fkPgPoolUrl = undefined;
-    globalForDb.__fkDrizzleDb = undefined;
+  if (globalForDb.__shoozPgPool && globalForDb.__shoozPgPoolUrl !== url) {
+    const stalePool = globalForDb.__shoozPgPool;
+    globalForDb.__shoozPgPool = undefined;
+    globalForDb.__shoozPgPoolUrl = undefined;
+    globalForDb.__shoozDrizzleDb = undefined;
     void stalePool.end().catch(() => {});
   }
 
-  if (!globalForDb.__fkPgPool) {
+  if (!globalForDb.__shoozPgPool) {
     const pool = new Pool(buildPoolConfig(url));
     pool.on("error", () => {});
-    globalForDb.__fkPgPool = pool;
-    globalForDb.__fkPgPoolUrl = url;
+    globalForDb.__shoozPgPool = pool;
+    globalForDb.__shoozPgPoolUrl = url;
   }
 
-  if (!globalForDb.__fkDrizzleDb) {
-    globalForDb.__fkDrizzleDb = drizzle(globalForDb.__fkPgPool, { schema });
+  if (!globalForDb.__shoozDrizzleDb) {
+    globalForDb.__shoozDrizzleDb = drizzle(globalForDb.__shoozPgPool, { schema });
   }
 
-  return globalForDb.__fkDrizzleDb;
+  return globalForDb.__shoozDrizzleDb;
 }
 
 export async function closeDb(): Promise<void> {
-  if (globalForDb.__fkPgPool) {
-    const pool = globalForDb.__fkPgPool;
-    globalForDb.__fkPgPool = undefined;
-    globalForDb.__fkPgPoolUrl = undefined;
-    globalForDb.__fkDrizzleDb = undefined;
+  if (globalForDb.__shoozPgPool) {
+    const pool = globalForDb.__shoozPgPool;
+    globalForDb.__shoozPgPool = undefined;
+    globalForDb.__shoozPgPoolUrl = undefined;
+    globalForDb.__shoozDrizzleDb = undefined;
     await pool.end();
   }
 }

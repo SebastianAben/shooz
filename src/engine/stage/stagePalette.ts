@@ -127,7 +127,7 @@ export const MATCHDAY_RAMPS = {
 } as const;
 
 /**
- * Theme B: Winter Krillion exact overrides from docs/design-system.md §4.9.
+ * Theme B: Winter Shooz exact overrides from docs/design-system.md §4.9.
  */
 export const CHRISTMAS_RAMPS = {
   backgroundHex: "#05110F",

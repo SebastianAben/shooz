@@ -47,8 +47,8 @@ export function StageBanner({
       <div
         className="notch-panel border px-3 py-1 text-center"
         style={{
-          backgroundColor: "var(--fk-scrim)",
-          borderColor: upgraded ? "var(--fk-rarity-ur)" : token.colorVar,
+          backgroundColor: "var(--shooz-scrim)",
+          borderColor: upgraded ? "var(--shooz-rarity-ur)" : token.colorVar,
         }}
       >
         <div className="flex items-center justify-center gap-2">

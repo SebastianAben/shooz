@@ -7,7 +7,7 @@ import {
 } from "@/repositories/local/storageKeys";
 
 const STORAGE_KEY_LITERAL_PATTERN =
-  /(["'`])((?:football_krillion:|fk_)[a-zA-Z0-9_:-]+)\1/g;
+  /(["'`])((?:shooz:|shooz_(?!coins|legend))[a-zA-Z0-9_:-]+)\1/g;
 
 function walkSourceFiles(dir: string): string[] {
   const results: string[] = [];
@@ -24,7 +24,7 @@ function walkSourceFiles(dir: string): string[] {
 }
 
 describe("Browser storage key classification registry (S5)", () => {
-  it("classifies every football_krillion: and fk_ storage key in src/ as device or player", () => {
+  it("classifies every shooz: and shooz_ storage key in src/ as device or player", () => {
     const srcRoot = join(process.cwd(), "src");
     const files = walkSourceFiles(srcRoot);
     const unclassified: string[] = [];

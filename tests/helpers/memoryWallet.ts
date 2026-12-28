@@ -6,7 +6,7 @@ export function createMemoryWallet(start: Partial<WalletView> = {}) {
   let wallet: WalletView = {
     ownedSkinIds: [GACHA_ECONOMY.starterSkinId],
     equippedSkinId: GACHA_ECONOMY.starterSkinId,
-    krillCoins: GACHA_ECONOMY.startingKrillCoins,
+    shoozCoins: GACHA_ECONOMY.startingShoozCoins,
     gachaTickets: GACHA_ECONOMY.startingGachaTickets,
     jerseyShards: 0,
     pityByBanner: {},

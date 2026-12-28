@@ -34,7 +34,7 @@
 | D3 | **Never bleed sideways. Bleed downward with real pitch.** The sides are always cropped (pillarbox only beyond about 2.6:1). Below row 359, Pixi renders **projected pitch overscan** through the same `projectPitch` path. No DOM colour slabs. | The backdrop is 640 px wide and scaling it is banned. Turf continuing toward the camera reads as a lower broadcast angle. A flat band would be the "black box" the brief rules out, and it would seam against scrolling mowing stripes. |
 | D4 | **Goal-high composition.** The goal sits in the upper part of the screen. The frame is placed so that the dock **plus its minimum suggestion list** stays below the idle goal line. The near-pitch overscan carries the dock. | This keeps the goal mouth and keeper visible while typing on every viewport (PRD §3.2). The trade-off is explicit: while answering, the dock covers the striker's legs on desktop (feet 620 vs dock top 560 at 1280×800), and an open list also covers his back number. During the reveal the dock is gone, so the striker, number and celebration are fully visible. |
 | D5 | **Integer first, sharp second.** Use whole device-pixel scales when they satisfy every constraint. Otherwise use the existing sharp present path (integer prescale k, browser bilinear downsample). At DPR 1 this is a documented, deliberate soft fallback. | Integer mode renders at 1× with CSS `pixelated`: crispest and cheapest. Sharp mode never produces mixels. |
-| D6 | **No backdrop blur.** The HUD, dock and pill use the solid `--fk-scrim` / `--fk-dock-bg` plates with a hard 3 px plinth. | Blurring a canvas that animates at 60 fps recomposites every frame on mobile. It also breaks the brand's "hard plinth, no blurred shadow" rule (design-system §1.3). |
+| D6 | **No backdrop blur.** The HUD, dock and pill use the solid `--shooz-scrim` / `--shooz-dock-bg` plates with a hard 3 px plinth. | Blurring a canvas that animates at 60 fps recomposites every frame on mobile. It also breaks the brand's "hard plinth, no blurred shadow" rule (design-system §1.3). |
 | D7 | **The dock collapses at `reveal_awaiting_impact`, and verdict colour first appears at impact.** The input exits in its neutral locked style. The stage tells the result first, then the pill confirms it. | It keeps the shot as the reveal, and the full pitch is clear for the run-up, NPC gimmicks and celebration (PRD §3.2). |
 | D8 | **Suggestions always open upward** on every breakpoint. Visible rows are capped by the distance from the card top to the idle goal line. If even 2 rows don't fit, a **keyboard lift** (transform only) raises the stage. | The list can never clip off-screen, and the goal mouth stays visible while typing (PRD §3.2). |
 
@@ -48,7 +48,7 @@
 | --- | --- | --- | --- | --- |
 | 0 | `--z-stage` | **Stage layer** (`fixed inset-0`, overflow hidden) | Pixi canvas, pillarbox bezel (32:9 only), interim bezel band (§2.9) | none (canvas is `aria-hidden`; the layer keeps `role="img"`) |
 | 10 | `--z-stage-overlay` | Stage overlays (`fixed inset-0`, `pointer-events: none`) | `StageBanner`, `KickOffPlate`, `EquippedStrikerPlate` (desktop variant, `pointer-events: auto` on itself), debug safe-zone overlay | children opt in |
-| 15 | `--z-page` | Page layer | Locker Room, Gacha, Leaderboard pages (opaque `--fk-bg-base`, own scroll) | auto |
+| 15 | `--z-page` | Page layer | Locker Room, Gacha, Leaderboard pages (opaque `--shooz-bg-base`, own scroll) | auto |
 | 20 | `--z-hud` | Top bar | Match HUD **or** nav bar (same container, §3) | auto |
 | 25 | `--z-dock` | Floating panels | Match dock (prompt + input + upward list), reveal pill, lobby panel, Full Time panel | auto |
 | 40 | `--z-nav` | Mobile bottom tab bar | Out of match only | auto |
@@ -229,7 +229,7 @@ The canvas is **exactly viewport-sized (± one art pixel)**. No negative-margin 
 
 ### 2.9 Interim behaviour until §2.8 lands (designed, not silent)
 
-If the controller does not yet support windowed overscan, the fit still computes `s` and `y0`, but the canvas shows the 640×360 core only. The space below row 359 then becomes a **bezel band**: `--fk-bg-base` with a 1 px `--fk-border-subtle` top line. It is the existing design-system bezel language, read as the cabinet base, and the dock floats on it. This is acceptable for an internal build only. **`F03` is not met until §2.8 ships** (§11, O2).
+If the controller does not yet support windowed overscan, the fit still computes `s` and `y0`, but the canvas shows the 640×360 core only. The space below row 359 then becomes a **bezel band**: `--shooz-bg-base` with a 1 px `--shooz-border-subtle` top line. It is the existing design-system bezel language, read as the cabinet base, and the dock floats on it. This is acceptable for an internal build only. **`F03` is not met until §2.8 ships** (§11, O2).
 
 ### 2.10 Refit triggers
 
@@ -249,7 +249,7 @@ If the controller does not yet support windowed overscan, the fit still computes
 | Top | `env(safe-area-inset-top)` | `safeTop + 12` | `safeTop + 12` | `safeTop + 16` |
 | Side inset | 0 (content `px-3` + `safe-left/right`) | 12 | 12 | 16, `max-width: 1440px`, centred |
 | Height | **48** (40 compact while the soft keyboard is open) | 56 | 56 | 56 |
-| Surface | `--fk-hud-bg` (= `--fk-scrim`, 0.88). 1 px bottom border `--fk-border-subtle`. | **Two elements.** An outer unclipped wrapper carries the position and the hard plinth `filter: var(--fk-plinth-shadow)`. An inner `notch-panel` surface carries the `clip-path`, background and 1 px border. CSS applies `filter` before `clip-path` on the same element, so a shadow on the clipped element itself would be clipped away. | ← | ← |
+| Surface | `--shooz-hud-bg` (= `--shooz-scrim`, 0.88). 1 px bottom border `--shooz-border-subtle`. | **Two elements.** An outer unclipped wrapper carries the position and the hard plinth `filter: var(--shooz-plinth-shadow)`. An inner `notch-panel` surface carries the `clip-path`, background and 1 px border. CSS applies `filter` before `clip-path` on the same element, so a shadow on the clipped element itself would be clipped away. | ← | ← |
 | z | 20 | ← | ← | ← |
 
 The compact switch (48 → 40) is an instant height change with no animation. It never moves the stage, because the stage is not laid out against the HUD.
@@ -259,12 +259,12 @@ The compact switch (48 → 40) is an instant height change with no animation. It
 | Slot | Element | Spec |
 | --- | --- | --- |
 | Left | Menu button | 44×44 icon button (compact 36×44). It opens `MatchMenuSheet`. On md+ it is an icon + `Menu` label at the far right instead. |
-| Left | Wordmark | `FOOTBALL KRILLION`, Jersey 10 display-2, `--fk-gold`, **xl only** (≥1440; also lg ≥1280 when space allows, see the collapse table) |
+| Left | Wordmark | `SHOOZ`, Jersey 10 display-2, `--shooz-gold`, **xl only** (≥1440; also lg ≥1280 when space allows, see the collapse table) |
 | Left | **Mode badge** | `DAILY` / `CASUAL` / `RANKED` chip (existing `MODE_DISPLAY_META`), display-1, 2 px notch, tinted 14% |
 | Centre | **7-pip shot progress** | `HeatColumn` × 7 (`hud` on base, `hudLg` on md+), with `aria-label` per shot (existing `describeShot`) |
 | Centre | Progress text | `3/7` (display-1, base) / `Prompt 3/7` (text-sm, md+) |
-| Right | **Scoreboard** | md+: `Base score` label (text-xs) + value (Jersey display-2, `--fk-gold`, `tabular-nums`). Base: value only (display-1). Casual with an active skin: emerald `+18 Skin bonus` pill (base: `+18` with `aria-label="Skin bonus 18"`). Daily and Ranked never render the pill (PRD §5.5 integrity). |
-| Right | **Krill Coins** | `KrillIcon` 16 px + `tabular` display-1 in `--fk-krill`, notch-chip. The value doesn't change during a match because coins are awarded at Full Time. |
+| Right | **Scoreboard** | md+: `Base score` label (text-xs) + value (Jersey display-2, `--shooz-gold`, `tabular-nums`). Base: value only (display-1). Casual with an active skin: emerald `+18 Skin bonus` pill (base: `+18` with `aria-label="Skin bonus 18"`). Daily and Ranked never render the pill (PRD §5.5 integrity). |
+| Right | **Shooz Coins** | `ShoozIcon` 16 px + `tabular` display-1 in `--shooz-coin`, notch-chip. The value doesn't change during a match because coins are awarded at Full Time. |
 | Right | Theme / Audio / Motion | Existing 44 px toggles (`Snowflake`, `Volume2/VolumeX`, `Wind`) |
 
 ### 3.3 Responsive collapse (dropped first → last; dropped items move into `MatchMenuSheet`)
@@ -275,7 +275,7 @@ The compact switch (48 → 40) is an instant height change with no animation. It
 | 1024–1279 | Wordmark | badge, pips, `Prompt n/7`, Base label + score, bonus, coins, theme, sound, motion, Menu |
 | 768–1023 | + Motion, Theme, Sound (→ menu) | badge, pips, `Prompt n/7`, score (no `Base score` label), bonus, coins, Menu |
 | 420–767 | (base layout) | Menu, badge, pips, `n/7`, score, bonus, coins |
-| 375–419 | + coins (→ menu row "Krill Coins 1,240") | Menu, badge, pips, `n/7`, score, bonus |
+| 375–419 | + coins (→ menu row "Shooz Coins 1,240") | Menu, badge, pips, `n/7`, score, bonus |
 | < 375 | + `n/7` text. The pips still carry progress: the current pip is outlined, and the `<ul aria-label="Shots">` keeps per-shot labels. | Menu, badge, pips, score, bonus |
 
 At 360 px the base row measures about 313 px of 360 (12 + 44 + 8 + badge 70 + 8 + pips 74 + score 28 + 6 + bonus 51 + 12). **Never hidden:** Menu, mode badge, pips, score. `V-FS5` asserts no horizontal overflow at 360/375/390/430/768/1024/1280/1440.
@@ -297,17 +297,17 @@ The HUD re-renders only on `prompt_advanced`, `score_changed` (impact) and `mode
 | | Base | md | lg | xl |
 | --- | --- | --- | --- | --- |
 | Anchor | Outer wrapper `.match-dock`: `position: fixed; left: 50%; transform: translateX(-50%)` (the static transform carries the centring, and the motion translate goes on the inner `.match-dock__motion` element) | ← | ← | ← |
-| Bottom | `calc(max(env(safe-area-inset-bottom), var(--fk-kb-inset)) + 12px)`. The keyboard covers the home-indicator area, so this is `max`, not a sum. | `… + 16px` | `… + 24px` | ← |
+| Bottom | `calc(max(env(safe-area-inset-bottom), var(--shooz-kb-inset)) + 12px)`. The keyboard covers the home-indicator area, so this is `max`, not a sum. | `… + 16px` | `… + 24px` | ← |
 | Width | `calc(100vw − 24px − safe-left − safe-right)` | `min(560px, 100vw − 48px)` | `min(640px, …)` | `min(680px, …)` |
-| Max height | `calc(var(--fk-vv-height) − var(--fk-hud-bottom-now) − 16px)`. `--fk-hud-bottom-now` = `--fk-hud-bottom`, or the compact value (`safeTop + inset + 40px`) while `isKeyboardOpen`, set on the shell root by `useKeyboardSafeLayout`. The prompt text is never truncated, and if the content exceeds this, the prompt section scrolls internally. | ← | ← | ← |
-| Surface | `.match-dock__surface`: `notch-panel`, `--fk-dock-bg` (`color-mix(in srgb, var(--fk-bg-surface) 94%, transparent)`), 1 px `--fk-border-subtle`. The plinth `filter` sits on the unclipped `.match-dock__motion` element (as the HUD). | ← | ← | ← |
+| Max height | `calc(var(--shooz-vv-height) − var(--shooz-hud-bottom-now) − 16px)`. `--shooz-hud-bottom-now` = `--shooz-hud-bottom`, or the compact value (`safeTop + inset + 40px`) while `isKeyboardOpen`, set on the shell root by `useKeyboardSafeLayout`. The prompt text is never truncated, and if the content exceeds this, the prompt section scrolls internally. | ← | ← | ← |
+| Surface | `.match-dock__surface`: `notch-panel`, `--shooz-dock-bg` (`color-mix(in srgb, var(--shooz-bg-surface) 94%, transparent)`), 1 px `--shooz-border-subtle`. The plinth `filter` sits on the unclipped `.match-dock__motion` element (as the HUD). | ← | ← | ← |
 | z | 25 | ← | ← | ← |
 
 **DOM structure.** The list must **not** sit inside the clipped surface, because `clip-path` would cut it away.
 
 ```
 .match-dock                 fixed, centring transform, bottom/width rules   (no clip, no filter)
-└─ .match-dock__motion      data-state transitions (opacity/translate) + filter: var(--fk-plinth-shadow)
+└─ .match-dock__motion      data-state transitions (opacity/translate) + filter: var(--shooz-plinth-shadow)
    ├─ [role=listbox]        upward list: position absolute; bottom: calc(100% + 6px); inset-x: 0
    │                        its own notch-panel surface (clipped by itself only)
    └─ .match-dock__surface  notch-panel (clip-path) + background + border
@@ -336,7 +336,7 @@ The list and the surface are siblings inside the motion element, so they enter a
 | `preview` | **visible**: preview ring, empty bar, input disabled | — | — | Prompt heading (existing pb02 §2.6) |
 | `answering_typing` | visible: countdown, input ready, list opens upward | — | `KickOffPlate` 440 ms at start | Desktop: input auto-focus; coarse: none until tap (existing) |
 | `answering_submitting` | visible: input locked (`Locked in`, neutral border), `Checking…` after 600 ms | — | — | Unchanged; Enter-bleed guard (existing) |
-| **`reveal_awaiting_impact`** | **COLLAPSED**: exit 160 ms (§4.3). `inert`, `aria-hidden`, `pointer-events: none` from the first frame. The list unmounts instantly. **No verdict anywhere during the exit.** `answerSubstate` stays `"locked"` (neutral border, lock icon), `PromptCard` stays in its answering phase with the frozen clock (no ✓ Goal / ✕ No goal), and the HUD score and pips hold their pre-shot values (§8.1 rows 6a–6b). | — | none: pitch 100% clear for run-up, flight, keeper and NPC gimmicks | Coarse: blur input + `scrollTo(0)` (existing). Desktop: focus moves to the hidden focus sink `#fk-shot-sink` (`tabIndex -1`, sr-only "Shot in progress") **before** `inert` applies |
+| **`reveal_awaiting_impact`** | **COLLAPSED**: exit 160 ms (§4.3). `inert`, `aria-hidden`, `pointer-events: none` from the first frame. The list unmounts instantly. **No verdict anywhere during the exit.** `answerSubstate` stays `"locked"` (neutral border, lock icon), `PromptCard` stays in its answering phase with the frozen clock (no ✓ Goal / ✕ No goal), and the HUD score and pips hold their pre-shot values (§8.1 rows 6a–6b). | — | none: pitch 100% clear for run-up, flight, keeper and NPC gimmicks | Coarse: blur input + `scrollTo(0)` (existing). Desktop: focus moves to the hidden focus sink `#shooz-shot-sink` (`tabIndex -1`, sr-only "Shot in progress") **before** `inert` applies |
 | `reveal_playing` (impact) | collapsed | **enters** 120 ms after impact (§4.3); points count up; hold bar empty. The HUD score and current pip update **now** (displayed values release at `STAGE_IMPACT`). | `StageBanner` at impact (existing) | `Next` button (existing) |
 | `reveal_holding` | collapsed | Hold bar fills linearly over the remaining 2000 ms; paused while the menu is open or the tab is hidden (existing hold slice) | Banner held | `Next` |
 | `reveal_*` → `preview` (advance) | **enters** with the next prompt (§4.3) | exits 140 ms | Banner exits 160 ms (existing) | Prompt heading |
@@ -354,7 +354,7 @@ The dock stays **mounted** while collapsed, which keeps state and measurements s
 | Kickoff (`lobby → preview`) | Lobby panel | Support (leaving) | 0 | 160 ms | opacity 1→0 + translate 12 px toward its own edge (desktop right, mobile down). Leaves layout immediately. | `--ease-out` | Together with the bar crossfade |
 | | Top bar contents | Decoration | 0 | 160 ms | opacity crossfade only | `ease` | Together |
 | | **Dock** | Lead | 80 ms | 220 ms | opacity 0→1 + `translateY(16px → 0)` | `--ease-out` | Overlaps the panel exit, total 300 ms |
-| Lock-in → `reveal_awaiting_impact` | **Dock** | Lead (leaving) | 0 (beat change) | 160 ms | opacity 1→0 + `translateY(0 → 16px)`; `--fk-kb-inset` is **frozen** at its current value for the exit so it doesn't chase the closing keyboard | `--ease-out` | Fully gone before the run-up's contact frame (≥ 600 ms in every clip) |
+| Lock-in → `reveal_awaiting_impact` | **Dock** | Lead (leaving) | 0 (beat change) | 160 ms | opacity 1→0 + `translateY(0 → 16px)`; `--shooz-kb-inset` is **frozen** at its current value for the exit so it doesn't chase the closing keyboard | `--ease-out` | Fully gone before the run-up's contact frame (≥ 600 ms in every clip) |
 | Impact → `reveal_playing` | Banner | Lead UI | impact | 220 ms | existing: scale .94→1 + opacity | `--ease-out` | Synced to the impact frame |
 | | **Reveal pill** | Support | impact + 120 ms | 200 ms | opacity 0→1 + `translateY(8px → 0)` | `--ease-out` | Overlaps the banner. The banner lands first, then the pill. |
 | | Points count-up | Support | pill start | 400 ms | numeric, `tabular-nums` (existing) | — | — |
@@ -398,8 +398,8 @@ The dock stays **mounted** while collapsed, which keeps state and measurements s
 | Left, line 1 (20 px) | `GoalPips` sm · tier chip (display-1, tier colour, 14% tint; misses use muted) · `+80` (display-1, tabular) · Casual `+12 skin bonus` chip | same + UR `✦ Upgraded from …` chip (Casual) |
 | Left, line 2 (16 px, text-xs → md+ text-sm, truncates with `title`) | Goal: `Mbappé · Picked by 2.1% of players` (pick rate **omitted** when null). Wrong: `"Mbape" — not on the list`. Timeout: `Time's up`. Base puts the UR chip text at the start of this line. | same |
 | Right | `Next prompt` / `Full time` button, `btn-primary`, 44 px tall, min-width 112 | 48 px, min-width 160, label + `⏎` hint glyph on fine pointers |
-| Hold progress | **3 px bar on the pill's bottom edge** (inside the notch), `--fk-gold`, `scaleX` linear from the existing `holdStartScale`. It replaces the 2 px underline inside the button and matches the countdown bar on the prompt card's edge. | same |
-| Border | 1 px in the **outcome colour** (`GOAL_OUTCOME_TOKENS`), `--fk-border-strong` for a miss, the same colour language as the banner | same |
+| Hold progress | **3 px bar on the pill's bottom edge** (inside the notch), `--shooz-gold`, `scaleX` linear from the existing `holdStartScale`. It replaces the 2 px underline inside the button and matches the countdown bar on the prompt card's edge. | same |
+| Border | 1 px in the **outcome colour** (`GOAL_OUTCOME_TOKENS`), `--shooz-border-strong` for a miss, the same colour language as the banner | same |
 | Placement | Bottom anchor = dock anchor. Its top must be ≥ CSS y of row 356 (P1 guarantees it: e.g. 712 vs 666 at 1280×800, 772 vs 391 at 390×844). | — |
 
 Copy, ARIA and the anti-spoiler rules are unchanged from pb02 §3.4 and pb05 §1.5. The pill is a `role="group"` with `aria-label="Shot result"`. `MatchAnnouncer` still announces the verdict at impact.
@@ -414,7 +414,7 @@ The list always opens **upward**, on desktop and mobile. `placement: "below"` is
 
 ### 5.2 Visual
 
-- `notch-panel`, `--fk-scrim` background (existing upward style), 1 px `--fk-border-strong`, `p-1`.
+- `notch-panel`, `--shooz-scrim` background (existing upward style), 1 px `--shooz-border-strong`, `p-1`.
 - 44 px rows, `max-height = rows × 44 + 8`, `overflow-y: auto`, `overscroll-behavior: contain`.
 - First open per prompt only: opacity + `translateY(4px → 0)` 160 ms `--ease-out`, `transform-origin: bottom` (existing `.motion-move`).
 
@@ -422,16 +422,16 @@ The list always opens **upward**, on desktop and mobile. `placement: "below"` is
 
 | Variable | Formula | Used by |
 | --- | --- | --- |
-| `--fk-kb-inset` | `max(0, innerHeight − (vv.offsetTop + vv.height))`: the distance from the layout-viewport bottom to the visual-viewport bottom, when `isKeyboardOpen`, else 0 | Dock and pill `bottom` (with `max()` against the safe area, §4.1) |
-| `--fk-vv-top` | `vv.offsetTop` (iOS pans the visual viewport to reveal a focused input) | `translateY(var(--fk-vv-top))` on the **top bar** and the in-match **toast**, and folded into the stage transform below |
-| `--fk-vv-height` | `vv.height` | Dock max-height |
-| `--fk-hud-bottom-now` | `--fk-hud-bottom`, or the compact value while `isKeyboardOpen` | Dock max-height |
-| `--fk-stage-lift` | §5.5 | Stage layer + stage-overlay layer: `transform: translate3d(0, calc(var(--fk-vv-top) − var(--fk-stage-lift)), 0)` |
+| `--shooz-kb-inset` | `max(0, innerHeight − (vv.offsetTop + vv.height))`: the distance from the layout-viewport bottom to the visual-viewport bottom, when `isKeyboardOpen`, else 0 | Dock and pill `bottom` (with `max()` against the safe area, §4.1) |
+| `--shooz-vv-top` | `vv.offsetTop` (iOS pans the visual viewport to reveal a focused input) | `translateY(var(--shooz-vv-top))` on the **top bar** and the in-match **toast**, and folded into the stage transform below |
+| `--shooz-vv-height` | `vv.height` | Dock max-height |
+| `--shooz-hud-bottom-now` | `--shooz-hud-bottom`, or the compact value while `isKeyboardOpen` | Dock max-height |
+| `--shooz-stage-lift` | §5.5 | Stage layer + stage-overlay layer: `transform: translate3d(0, calc(var(--shooz-vv-top) − var(--shooz-stage-lift)), 0)` |
 
 **One model, no double counting.**
 - Nothing transforms the shell root. A transform there would become the containing block for every `fixed` descendant, including sheets and the toast.
 - Each pinned layer gets `translateY(vv.offsetTop)`: the top bar, the toast, and the stage plus overlays together with the lift.
-- The dock stays in the layout viewport and is lifted by `--fk-kb-inset`, which already accounts for `offsetTop`.
+- The dock stays in the layout viewport and is lifted by `--shooz-kb-inset`, which already accounts for `offsetTop`.
 - Sheets open only after the input has blurred, so the keyboard is closed. They need no correction.
 | `isKeyboardOpen` | `innerHeight − vv.height > 120` **and** a text input is focused | Compact HUD + dock |
 
@@ -482,7 +482,7 @@ On ≤ 667 px-tall phones the bottom ~20 px of the goal-line band is covered whi
 
 ### 5.6 iOS / Android specifics
 
-- `position: fixed; bottom: 0` alone stays under the iOS keyboard, so the dock bottom **must** include `--fk-kb-inset`.
+- `position: fixed; bottom: 0` alone stays under the iOS keyboard, so the dock bottom **must** include `--shooz-kb-inset`.
 - `interactive-widget=resizes-visual` (§2.10) gives the same model on Chrome Android: only the visual viewport shrinks.
 - Programmatic focus uses `preventScroll: true` (existing). On blur at lock-in (coarse), `window.scrollTo({ top: 0, behavior: "instant" })` stays.
 - Input font size stays ≥ 16 px to prevent the iOS zoom (design-system §3.2).
@@ -498,23 +498,23 @@ On ≤ 667 px-tall phones the bottom ~20 px of the goal-line band is covered whi
   - Top `hudBottom + 16`, right 16 (xl 24) + `safe-right`.
   - Width 360 (1024–1279) / 400 (1280–1439) / 420 (≥1440).
   - Max height `calc(100dvh − hudBottom − 40px)`, internal scroll, a sticky `Kick off` footer.
-  - Same `--fk-dock-bg` notch panel.
+  - Same `--shooz-dock-bg` notch panel.
   - Its left edge stays right of the idle goal's right post: 856 px vs 756 at 1280×800, and 648 vs 628 at 1024×768.
 - **Phones and tablet portrait (<1024 or portrait):** bottom **lobby sheet**.
   - Anchored above the bottom nav (`bottom: 64px + safeBottom`), centred, width as the dock.
-  - `max-height: calc(100dvh − var(--fk-stage-y333) − 64px − safeBottom − 8px)`, so the striker and goal stay visible above it. If the content is taller, it scrolls internally and `Kick off` is a sticky footer.
+  - `max-height: calc(100dvh − var(--shooz-stage-y333) − 64px − safeBottom − 8px)`, so the striker and goal stay visible above it. If the content is taller, it scrolls internally and `Kick off` is a sticky footer.
 - **Kickoff choreography:** §4.3. The stage does nothing.
 
 ### 6.2 Full Time (summary)
 
 - **Desktop:** centred floating panel, `max-width: 560px`, top `hudBottom + 24`, `max-height: calc(100dvh − hudBottom − 48px)`, internal scroll.
 - **Phones:** full-width panel from `hudBottom + 8` to `bottom: 64px + safeBottom + 8`, internal scroll.
-- The stage stays live behind a `--fk-bg-base` 40% dim layer **inside the panel's backdrop element**, not over the canvas, so the stage layer is never restyled.
+- The stage stays live behind a `--shooz-bg-base` 40% dim layer **inside the panel's backdrop element**, not over the canvas, so the stage layer is never restyled.
 - Entrance: §4.3 (opacity 160 ms + existing row stagger).
 
 ### 6.3 Pages (Locker Room, Gacha, Leaderboard)
 
-- An opaque `--fk-bg-base` page layer (z 15) with its own scroll container and the existing content, max-width 720 (md) / 1200 (lg+).
+- An opaque `--shooz-bg-base` page layer (z 15) with its own scroll container and the existing content, max-width 720 (md) / 1200 (lg+).
 - The stage is paused while covered (§1.2).
 - A future Locker Room live preview (PB08) may open a window onto the stage. Out of scope here.
 
@@ -537,7 +537,7 @@ On ≤ 667 px-tall phones the bottom ~20 px of the goal-line band is covered whi
 
 ### 7.1 `StageBanner`
 
-- **Position:** `fixed`, centred, `top: var(--fk-hud-bottom) + 8px` (md+ `+ 12px`).
+- **Position:** `fixed`, centred, `top: var(--shooz-hud-bottom) + 8px` (md+ `+ 12px`).
 - **k:** `fit.bannerK`, which comes from the **visible** width `min(W, 640·s)`, **not** `fit.cssWidth`. Under cropping, `cssWidth` is the canvas width, so phones would get an overflowing k=4. If P2 failed, the fit already stepped k down.
 - **Check:** `bottom ≤ fit.anchors.y160 − 4`.
 - **Suppression:** if `fit.constraints.p2` is false even at k=2 (in the table, only the 844×390 short-landscape case), the banner **does not render**. The reveal pill already carries the tier chip and points, and `MatchAnnouncer` announces the result. A banner over the crossbar at impact would hide the goal.
@@ -562,7 +562,7 @@ Same anchor as the banner (`top: hudBottom + 8`), display-2 chip. It shows for 4
 
 ### 7.4 Toast
 
-In `match` mode the toast moves to `top: calc(var(--fk-hud-bottom) + 8px)`. At the bottom today, it would collide with the dock and pill. Out of match it stays above the bottom nav (existing).
+In `match` mode the toast moves to `top: calc(var(--shooz-hud-bottom) + 8px)`. At the bottom today, it would collide with the dock and pill. Out of match it stays above the bottom nav (existing).
 
 ### 7.5 Collision matrix (must hold; `V-FS6` asserts it from DOM rects + published anchors)
 
@@ -587,18 +587,18 @@ In `match` mode the toast moves to `top: calc(var(--fk-hud-bottom) + 8px)`. At t
 | 2 | `src/engine/stage/fitStage.ts` | Add a pure `computeStageCoverFit(input): StageCoverFitResult` (§2.3–2.6) and `applyStageCoverFit(canvas, result)` (CSS size, snapped left/top, `image-rendering`). Keep `computeStageFit` for the lab. Keep `isTextInputFocused` and `prefersSoftKeyboard`. | Gemini |
 | 3 | `src/engine/stage/stadiumStageController.ts` | `setFitMode` accepts a window. Add windowed overscan (§2.8): renderer/RT size, `sceneRoot` offset, pitch overscan surface in `worldContainer`, sky fill extension, window-relative letterbox, snow wrap, cull and punch-in. | **Gemini (critical)** |
 | 4 | `src/components/stage/PixelStadiumStage.tsx` | The root becomes `fixed inset-0 overflow-hidden bg-canvas` (drop `aspect-video`, the `max-h-*` caps and the border). Add props `layoutInsets: StageLayoutInsets` and `liftPx: number`. Publish the anchors through `onFitChange`. The overlay slot moves out (the shell renders the overlay layer as a sibling, z 10). Keep the boot, error and retry plates centred in the visible window. | Gemini |
-| 5 | `src/components/shell/FootballKrillionShell.tsx` | Restructure into the §1.1 layers with **the stage element at a stable tree position** in every mode. Add `data-shell-mode`. Set the root to `fixed inset-0`. Write the anchor CSS variables from `fitResult`. Pass `fitResult.bannerK`. Remove the grid split and the `<aside>`. Render the debug drawer. Send `SET_PAUSED` in page mode. | Codex / Gemini |
-| 6 | `src/components/match/MatchScreen.tsx` | Split rendering into `MatchDock` (preview → awaiting impact) and `RevealPill` (`reveal_playing`/`holding`). Lobby and FullTime render inside their floating panels. Add the hidden focus sink `#fk-shot-sink` and move focus there before collapse. Feed `useKeyboardSafeLayout`. **`promptPhase` mapping:** `reveal_awaiting_impact` → `"answering"` with the frozen clock (today it maps to `"reveal"` and shows ✓ Goal / ✕ No goal during the exit). | Codex |
+| 5 | `src/components/shell/ShoozShell.tsx` | Restructure into the §1.1 layers with **the stage element at a stable tree position** in every mode. Add `data-shell-mode`. Set the root to `fixed inset-0`. Write the anchor CSS variables from `fitResult`. Pass `fitResult.bannerK`. Remove the grid split and the `<aside>`. Render the debug drawer. Send `SET_PAUSED` in page mode. | Codex / Gemini |
+| 6 | `src/components/match/MatchScreen.tsx` | Split rendering into `MatchDock` (preview → awaiting impact) and `RevealPill` (`reveal_playing`/`holding`). Lobby and FullTime render inside their floating panels. Add the hidden focus sink `#shooz-shot-sink` and move focus there before collapse. Feed `useKeyboardSafeLayout`. **`promptPhase` mapping:** `reveal_awaiting_impact` → `"answering"` with the frozen clock (today it maps to `"reveal"` and shows ✓ Goal / ✕ No goal during the exit). | Codex |
 | 6a | `src/components/match/useMatchFlow.ts` | `answerSubstate`: `reveal_awaiting_impact` → `"locked"`, and the verdict substates (`correct`/`wrong`/`timeout`) only from `reveal_playing` on. Add **displayed HUD values**: `hudShots`, `hudBaseScore`, `hudSkinBonusScore`. They are identical to `shots` / `engine.baseScore` / `engine.skinBonusScore` except that the current prompt's result is withheld until `STAGE_IMPACT` (release on `reveal_playing`; also release on `STAGE_COMPLETE`, quit and the timeout fallback, so they can never stick). | Codex |
-| 6b | `src/components/shell/FootballKrillionShell.tsx` (HUD props) | Pass `hudShots`/`hudBaseScore`/`hudSkinBonusScore` to the HUD instead of the raw engine values. | Codex |
-| 7 | **new** `src/components/match/MatchDock.tsx` | Fixed bottom-centre panel. `data-state="open" \| "collapsed"`. `inert` + `aria-hidden` when collapsed. Typing-compact class. Freezes `--fk-kb-inset` during the exit. | Codex |
+| 6b | `src/components/shell/ShoozShell.tsx` (HUD props) | Pass `hudShots`/`hudBaseScore`/`hudSkinBonusScore` to the HUD instead of the raw engine values. | Codex |
+| 7 | **new** `src/components/match/MatchDock.tsx` | Fixed bottom-centre panel. `data-state="open" \| "collapsed"`. `inert` + `aria-hidden` when collapsed. Typing-compact class. Freezes `--shooz-kb-inset` during the exit. | Codex |
 | 8 | `src/components/match/RevealPanel.tsx` → `RevealPill.tsx` | Two-line pill (§4.4). Hold bar on the bottom edge. Outcome-colour border. The same props plus `variant` are kept, so existing tests can migrate. | Codex |
 | 9 | `src/components/match/PromptCard.tsx` | New `chrome: "panel" \| "embedded"` prop (embedded = no border or background, used inside the dock) and `compact: boolean` (hides the category chip and `Prompt n/7`, tighter paddings). Content rules unchanged. | Codex |
 | 10 | `src/components/match/AnswerCombobox.tsx` | Remove the `"below"` branch. Placement is `"above-card" \| "above-input"`. Anchor the list to the dock top through `bottom: calc(100% + 6px)` of the dock, not the input row. | Codex |
 | 11 | `src/components/match/useVisualViewportRows.ts` → `useKeyboardSafeLayout.ts` | §5.3–5.5. Inputs: dock ref, `fit.anchors`, `hudBottom`/compact, breakpoint. Output: `{ isKeyboardOpen, placement, maxVisibleRows, liftPx }` plus the CSS variables. Delete the ≥1024 → `below` branch and the HUD-bottom-based row math. | Codex |
-| 12 | `src/components/match/MatchHud.tsx` | Floating bar geometry (§3.1). Add the Krill Coins slot and the collapse table (§3.3). Make it a variant of a shared `TopBar` container with the nav variant (§3.4). Compact prop driven by `isKeyboardOpen`. | Codex |
-| 13 | `src/components/match/MatchMenuSheet.tsx` | Add the rows that the HUD collapse removes: Krill Coins (read-only), Theme, Sound, Motion (Theme/Sound/Motion partly exist; confirm all three render at <1024). | Codex |
-| 14 | `src/components/match/StageBanner.tsx`, `KickOffPlate.tsx` | `position: fixed` within the overlay layer, `top: var(--fk-hud-bottom) + 8/12`. Take `bannerK` (StageBanner) instead of `stageCssWidth`. | Codex |
+| 12 | `src/components/match/MatchHud.tsx` | Floating bar geometry (§3.1). Add the Shooz Coins slot and the collapse table (§3.3). Make it a variant of a shared `TopBar` container with the nav variant (§3.4). Compact prop driven by `isKeyboardOpen`. | Codex |
+| 13 | `src/components/match/MatchMenuSheet.tsx` | Add the rows that the HUD collapse removes: Shooz Coins (read-only), Theme, Sound, Motion (Theme/Sound/Motion partly exist; confirm all three render at <1024). | Codex |
+| 14 | `src/components/match/StageBanner.tsx`, `KickOffPlate.tsx` | `position: fixed` within the overlay layer, `top: var(--shooz-hud-bottom) + 8/12`. Take `bannerK` (StageBanner) instead of `stageCssWidth`. | Codex |
 | 15 | `src/components/match/bannerFit.ts` | `bannerKForStage(visibleWidth, maxHeight?)` with the height budget step-down (§2.5 P2). The docstring states that the argument is the **visible** width. | Codex |
 | 16 | `src/components/match/EquippedStrikerPlate.tsx` | `variant: "stage-left" \| "panel"` (§7.3). The stage-left variant uses the anchors. | Codex |
 | 17 | `src/components/match/PlayLobby.tsx`, `FullTimeCard.tsx` | Content unchanged. Wrapped by new `FloatingPanel` placements (§6.1–6.2) in the shell. Sticky `Kick off` footer. | Codex |
@@ -618,32 +618,32 @@ In `match` mode the toast moves to `top: calc(var(--fk-hud-bottom) + 8px)`. At t
   --z-stage: 0; --z-stage-overlay: 10; --z-page: 15; --z-hud: 20; --z-dock: 25;
   --z-nav: 40; --z-debug: 45; --z-sheet: 50; --z-toast: 60;
   /* HUD */
-  --fk-hud-h: 48px; --fk-hud-h-compact: 40px; --fk-hud-inset: 0px;
-  --fk-hud-bottom: calc(env(safe-area-inset-top) + var(--fk-hud-inset) + var(--fk-hud-h));
-  --fk-hud-bg: var(--fk-scrim);
+  --shooz-hud-h: 48px; --shooz-hud-h-compact: 40px; --shooz-hud-inset: 0px;
+  --shooz-hud-bottom: calc(env(safe-area-inset-top) + var(--shooz-hud-inset) + var(--shooz-hud-h));
+  --shooz-hud-bg: var(--shooz-scrim);
   /* dock + pill */
-  --fk-dock-gap: 12px; --fk-dock-max-w: 100%; --fk-dock-gutter: 12px;
-  --fk-dock-card-budget: 236px; --fk-pill-h: 60px;
-  --fk-dock-bg: color-mix(in srgb, var(--fk-bg-surface) 94%, transparent);
-  --fk-plinth-shadow: drop-shadow(0 3px 0 rgb(0 0 0 / 0.5));   /* hard, 0 blur */
+  --shooz-dock-gap: 12px; --shooz-dock-max-w: 100%; --shooz-dock-gutter: 12px;
+  --shooz-dock-card-budget: 236px; --shooz-pill-h: 60px;
+  --shooz-dock-bg: color-mix(in srgb, var(--shooz-bg-surface) 94%, transparent);
+  --shooz-plinth-shadow: drop-shadow(0 3px 0 rgb(0 0 0 / 0.5));   /* hard, 0 blur */
   /* motion */
   --dur-dock-in: 220ms; --dur-dock-out: 160ms; --dur-pill-in: 200ms; --dur-pill-out: 140ms; --dur-lift: 200ms;
   /* runtime (written by JS; defaults keep SSR sane) */
-  --fk-kb-inset: 0px; --fk-vv-top: 0px; --fk-vv-height: 100dvh; --fk-stage-lift: 0px;
-  --fk-hud-bottom-now: var(--fk-hud-bottom);
-  --fk-stage-y160: 0px; --fk-stage-y230: 0px; --fk-stage-y333: 0px; --fk-stage-y356: 0px;
-  --fk-stage-par-left: 0px; --fk-stage-par-right: 0px;
+  --shooz-kb-inset: 0px; --shooz-vv-top: 0px; --shooz-vv-height: 100dvh; --shooz-stage-lift: 0px;
+  --shooz-hud-bottom-now: var(--shooz-hud-bottom);
+  --shooz-stage-y160: 0px; --shooz-stage-y230: 0px; --shooz-stage-y333: 0px; --shooz-stage-y356: 0px;
+  --shooz-stage-par-left: 0px; --shooz-stage-par-right: 0px;
 }
-@media (min-width: 768px)  { :root { --fk-hud-h: 56px; --fk-hud-inset: 12px; --fk-dock-gap: 16px;
-  --fk-dock-max-w: 560px; --fk-dock-gutter: 24px; --fk-dock-card-budget: 224px; --fk-pill-h: 64px; } }
-@media (min-width: 1024px) { :root { --fk-dock-gap: 24px; --fk-dock-max-w: 640px; --fk-dock-card-budget: 216px; } }
-@media (min-width: 1440px) { :root { --fk-hud-inset: 16px; --fk-dock-max-w: 680px; } }
+@media (min-width: 768px)  { :root { --shooz-hud-h: 56px; --shooz-hud-inset: 12px; --shooz-dock-gap: 16px;
+  --shooz-dock-max-w: 560px; --shooz-dock-gutter: 24px; --shooz-dock-card-budget: 224px; --shooz-pill-h: 64px; } }
+@media (min-width: 1024px) { :root { --shooz-dock-gap: 24px; --shooz-dock-max-w: 640px; --shooz-dock-card-budget: 216px; } }
+@media (min-width: 1440px) { :root { --shooz-hud-inset: 16px; --shooz-dock-max-w: 680px; } }
 @media (orientation: landscape) and (max-height: 559px) { :root { /* short landscape = base chrome */
-  --fk-hud-h: 48px; --fk-hud-inset: 0px; --fk-dock-gap: 12px; --fk-pill-h: 60px; --fk-dock-card-budget: 236px; } }
-@media (prefers-contrast: more) { :root { --fk-dock-bg: var(--fk-bg-surface); } } /* --fk-scrim already goes solid */
+  --shooz-hud-h: 48px; --shooz-hud-inset: 0px; --shooz-dock-gap: 12px; --shooz-pill-h: 60px; --shooz-dock-card-budget: 236px; } }
+@media (prefers-contrast: more) { :root { --shooz-dock-bg: var(--shooz-bg-surface); } } /* --shooz-scrim already goes solid */
 ```
 
-The `--fk-stage-*` runtime variables are written **only on refit** (rare). `--fk-kb-inset`, `--fk-vv-*` and `--fk-stage-lift` are written once per rAF while the keyboard animates. Per the `emil-design-eng` performance note, the lift is applied as a `transform` on the two layer elements directly, not inherited by many children.
+The `--shooz-stage-*` runtime variables are written **only on refit** (rare). `--shooz-kb-inset`, `--shooz-vv-*` and `--shooz-stage-lift` are written once per rAF while the keyboard animates. Per the `emil-design-eng` performance note, the lift is applied as a `transform` on the two layer elements directly, not inherited by many children.
 
 ### 8.3 Interface deltas
 
@@ -680,7 +680,7 @@ interface PixelStadiumStageProps { /* + */ readonly layoutInsets: StageLayoutIns
   readonly onFitChange?: (fit: StageCoverFitResult) => void; /* overlay prop removed */ }
 
 // MatchHud (→ TopBar match variant)
-interface MatchHudProps { /* + */ readonly krillCoins: number; /* compact now driven by isKeyboardOpen */ }
+interface MatchHudProps { /* + */ readonly shoozCoins: number; /* compact now driven by isKeyboardOpen */ }
 
 // AnswerCombobox
 type SuggestionPlacement = "above-card" | "above-input";   // "below" removed
@@ -710,8 +710,8 @@ Each check is either **automated** (vitest / Playwright in CI-able form) or **ma
 | --- | --- | --- | --- |
 | **V-FS1** | Fit math | `tests/engine/fitStageCover.test.ts` (new): table-driven over every §2.7 row (viewport, DPR, insets = 0) | For each case: mode, `s` (±0.001), `kBuf`, window (±1 art px) and `bannerK` match. PAR ⊂ window. PAR top ≥ hudBottom + 4. y356 ≤ H − pillReserve. No side gap unless `pillarboxCss > 0` (only 5120×1440). `window.width·kBuf ≤ 4096`. `p2 === false` and `p3 === false` only for 844×390. No pillarbox for the 844×390 sliver (snap rule). An extra test: the `STAGE_LAYOUT_INSETS` TS values equal the `globals.css` custom properties (parse the file). **Clip-extent sub-check:** sample all 18 clips at 60 Hz with the PB04 samplers (`sampleBackViewAnimation`, keeper/striker frame selectors) and, for every fixture, assert that the ball, keeper and striker boxes stay inside the window. Allowed exits: the skied-miss apex above the window top, and the dolly exits of §2.8 item 7. Any other exit means the PAR must grow. |
 | **V-FS2** | One stage mount, no refit at kickoff | `tests/components/stadiumStageLifecycle.test.tsx` (extend): mock the controller and drive lobby → match (all beats) → summary → Locker Room → Play | `init` is called once and `destroy` never. `setFitMode` call count unchanged across `lobby → preview` (same input object). The stage root keeps `position: fixed` with `inset: 0` in every mode. `SET_PAUSED true` in page mode and `false` on return. |
-| **V-FS3** | Dock beat contract | `tests/components/matchUiAcceptance.test.tsx` (migrate the `placement="below"` usages at lines ~278 and ~345) + new beat test | Preview/answering: `[data-testid=match-dock][data-state=open]`. `reveal_awaiting_impact`: `data-state=collapsed`, `inert`, `aria-hidden="true"`, no `border-emerald`/`border-danger` class on the input, no ✓ Goal / ✕ No goal text in the prompt card, HUD score and current pip unchanged, focus on `#fk-shot-sink` (desktop). `reveal_playing`/`holding`: the pill is rendered and `Next` is focused. The hold bar's `transition-duration` equals `remainingMs`. Advance: dock open + pill gone. The HUD score and pips change exactly at `STAGE_IMPACT` (and release on the timeout/stage-complete fallbacks). |
-| **V-FS4** | Upward list and keyboard-safe rows | `tests/components/useKeyboardSafeLayout.test.tsx` (new), mocked `visualViewport` + anchors | `placement` is never `below`. Desktop rows ∈ [3, 6], phone rows ∈ [2, 4]. The 1280×800 fixture gives 3 rows. 390×844 + kb 336 → 2 rows, lift 0. 360×640 + kb 280 → 2 rows, lift 107 ± 2, `y178 − lift ≥ hudCompactBottom + 4`. Sub-12 px lift → 0. **iOS pan case:** with `vv.offsetTop = 120`, `--fk-kb-inset` = `innerHeight − (120 + vv.height)` and the dock's bottom edge equals the visual-viewport bottom − gap (± 1 px). The top bar and stage carry `translateY(120px)`. The shell root has no transform. The list DOM uses `flex-col-reverse`. Option ids and `aria-activedescendant` are unchanged. |
+| **V-FS3** | Dock beat contract | `tests/components/matchUiAcceptance.test.tsx` (migrate the `placement="below"` usages at lines ~278 and ~345) + new beat test | Preview/answering: `[data-testid=match-dock][data-state=open]`. `reveal_awaiting_impact`: `data-state=collapsed`, `inert`, `aria-hidden="true"`, no `border-emerald`/`border-danger` class on the input, no ✓ Goal / ✕ No goal text in the prompt card, HUD score and current pip unchanged, focus on `#shooz-shot-sink` (desktop). `reveal_playing`/`holding`: the pill is rendered and `Next` is focused. The hold bar's `transition-duration` equals `remainingMs`. Advance: dock open + pill gone. The HUD score and pips change exactly at `STAGE_IMPACT` (and release on the timeout/stage-complete fallbacks). |
+| **V-FS4** | Upward list and keyboard-safe rows | `tests/components/useKeyboardSafeLayout.test.tsx` (new), mocked `visualViewport` + anchors | `placement` is never `below`. Desktop rows ∈ [3, 6], phone rows ∈ [2, 4]. The 1280×800 fixture gives 3 rows. 390×844 + kb 336 → 2 rows, lift 0. 360×640 + kb 280 → 2 rows, lift 107 ± 2, `y178 − lift ≥ hudCompactBottom + 4`. Sub-12 px lift → 0. **iOS pan case:** with `vv.offsetTop = 120`, `--shooz-kb-inset` = `innerHeight − (120 + vv.height)` and the dock's bottom edge equals the visual-viewport bottom − gap (± 1 px). The top bar and stage carry `translateY(120px)`. The shell root has no transform. The list DOM uses `flex-col-reverse`. Option ids and `aria-activedescendant` are unchanged. |
 | **V-FS5** | HUD collapse, no overflow | Component test for slot presence per width class + **Playwright** at 360, 375, 390, 430, 768, 1024, 1280, 1440 widths in Daily, Casual (bonus) and Ranked | The §3.3 table holds. Menu, mode badge, pips and score are always visible. `document.documentElement.scrollWidth ≤ innerWidth`. HUD height 48/56 (40 with the keyboard mock). Ranked and Daily never render a skin bonus pill. |
 | **V-FS6** | Overlay placement and collision matrix | **Playwright** at 1280×800@1, 1440×900@2, 390×844@3, 360×640@3 with `?debug=1&zones=1` screenshots (debug overlay on) + DOM-rect asserts against the published anchors | Every §7.5 cell holds. Banner: top ≥ hudBottom + 8, bottom ≤ y160 − 4. Pill top ≥ y356 in `reveal_*`. Desktop answering: dock top − (3·44 + 8 + 6) ≥ y230 when `p3`. The stage-left striker plate's right edge ≤ parLeftX − 16. The toast in a match sits below the HUD. Screenshots are stored outside the repo, and the paths are logged. |
 | **V-FS7** | Pixel integrity and overscan seam | **Playwright** canvas readback (`preserveDrawingBuffer` only in the debug build) + a vitest pixel test on the controller's offscreen render | Integer mode: canvas CSS size = `window × D / dpr` exactly, `image-rendering: pixelated`, and a sampled hard sprite edge has 0 intermediate colours. Sharp mode: ≤ 1 blended device column per art edge. The core rows 0–359 match the pre-PB05a render for 3 clips (idle, `tap_in`, `half_field` impact frame). Rows 359/360 show continuity for **every** pitch-plane layer (stripes, chalk, light shafts, dither, wet reflections, Christmas snow stripes and snow-shadow rows), with no seam during a dolly. The snow particle count scales with the window area. Letterbox bars sit at the window edges. 60 fps target on desktop Chrome with the FPS meter in the debug drawer (logged, not asserted in CI). |
@@ -723,7 +723,7 @@ Each check is either **automated** (vitest / Playwright in CI-able form) or **ma
 
 - Gimmicks that must read on **phones** (the defender wall, keeper water-bottle panic, referee wind gust, coach holding his head if it's at the near touchline) stage inside **x 184–456**.
 - Wide set dressing (the LED board reaction, cameraman, photographer flashes) may sit in the GSR (x 96–544). On phones it is partly cropped, so it must not carry meaning alone.
-- Sky gimmicks (drone, birds, Krillion fireworks) avoid the banner band's centre column `x 220–420, rows 0–160` during `reveal_*`, or play before impact, since the banner arrives at impact.
+- Sky gimmicks (drone, birds, Shoozillion fireworks) avoid the banner band's centre column `x 220–420, rows 0–160` during `reveal_*`, or play before impact, since the banner arrives at impact.
 - Celebrations stay inside the PAR. A knee slide must not travel below row 356 or outside x 184–456 at the scorer framing.
 - Any new screen-space effect respects the **window**, not the 640×360 core (letterbox, flashes, confetti emitters).
 

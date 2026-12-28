@@ -27,7 +27,7 @@ describe("Origin check (R9)", () => {
   });
 
   it("allows same-origin requests on localhost, LAN Wi-Fi IPs, reverse proxies, and BETTER_AUTH_URL", () => {
-    vi.stubEnv("BETTER_AUTH_URL", "https://play.krillion.example");
+    vi.stubEnv("BETTER_AUTH_URL", "https://play.shooz.example");
 
     const allowedRequests = [
       // Localhost
@@ -54,7 +54,7 @@ describe("Origin check (R9)", () => {
       new NextRequest("http://127.0.0.1:3000/api/wallet/equip", {
         method: "POST",
         headers: {
-          origin: "https://play.krillion.example",
+          origin: "https://play.shooz.example",
           host: "127.0.0.1:3000",
         },
       }),
@@ -79,7 +79,7 @@ describe("Origin check (R9)", () => {
   });
 
   it("refuses foreign Origin, Origin: null, protocol downgrade, and cross-site Sec-Fetch-Site with 403 FOREIGN_ORIGIN", () => {
-    vi.stubEnv("BETTER_AUTH_URL", "https://play.krillion.example");
+    vi.stubEnv("BETTER_AUTH_URL", "https://play.shooz.example");
 
     const blockedRequests = [
       new NextRequest("http://localhost:3000/api/wallet/equip", {
@@ -101,14 +101,14 @@ describe("Origin check (R9)", () => {
       new NextRequest("http://127.0.0.1:3000/api/wallet/equip", {
         method: "POST",
         headers: {
-          origin: "http://play.krillion.example",
+          origin: "http://play.shooz.example",
           host: "127.0.0.1:3000",
         },
       }),
       new NextRequest("http://127.0.0.1:3000/api/wallet/equip", {
         method: "POST",
         headers: {
-          origin: "https://play.krillion.example.evil.com",
+          origin: "https://play.shooz.example.evil.com",
           host: "127.0.0.1:3000",
         },
       }),

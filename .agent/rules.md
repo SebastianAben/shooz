@@ -1,11 +1,11 @@
-# Aturan Coding Agent — Football Krillion
+# Aturan Coding Agent — Shooz
 
 | Atribut | Nilai |
 | --- | --- |
 | Status | Aktif untuk seluruh pekerjaan di repository |
 | Tanggal | 10 Desember 2026 |
 | Tujuan | Menjaga konsistensi desain produk, kualitas 64-bit pixel art, pemakaian skill yang tepat, verifikasi jujur, dan handoff lintas sesi |
-| Cakupan | Source web app, PixiJS/Canvas renderer, aset 64-bit, audio, database/API, test, dokumentasi, dan CI/CD Football Krillion |
+| Cakupan | Source web app, PixiJS/Canvas renderer, aset 64-bit, audio, database/API, test, dokumentasi, dan CI/CD Shooz |
 
 Kata **wajib**, **dilarang**, **sebaiknya**, dan **dapat** menetapkan tingkat kewajiban. Instruksi eksplisit pengguna berlaku di atas aturan ini. Jika instruksi pengguna bertentangan dengan `.agent/PRD.md` pada keputusan produk atau integritas Ranked, jelaskan konfliknya dan minta konfirmasi sebelum melanjutkan.
 
@@ -53,7 +53,7 @@ Sebelum merancang, mengimplementasikan, mereview, atau melakukan debugging pada 
 2. **Baca `SKILL.md` yang sesuai sebelum mulai bekerja** agar keputusan arsitektur, kualitas visual, sintaks API, dan pola engineering mengikuti praktik terbaik dari skill tersebut.
 3. **Hindari skill yang saling bertentangan** (misalnya: jangan mencampur skill Phaser dengan PixiJS; jangan memaksakan *landing-page gate* dari `design-taste-frontend` ke layar HUD in-game).
 
-### 3.1 Matriks Routing Skill Football Krillion
+### 3.1 Matriks Routing Skill Shooz
 
 | Domain Tugas | Skill Wajib / Prioritas yang Tersedia | Catatan Pemakaian |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Sebelum merancang, mengimplementasikan, mereview, atau melakukan debugging pada 
 | **Stadion 64-Bit, Floodlights & Tema Natal** | `pixelcore`, `shader-programming-glsl`, `game-development/2d-games` | Gunakan *pixel-snapped dynamic lighting*, parallax tribun, dan partikel salju/aurora. |
 | **2D Web Renderer & Canvas Stage** | `pixijs`, `game-development/web-games`, `game-development/2d-games` | Gunakan PixiJS v8 (`scaleMode: 'nearest'`) sebagai *guest viewport* di dalam shell Next.js. |
 | **Game Feel, Kamera Gol & HUD UX** | `game-feel`, `camera-systems`, `game-ui-ux` | Wajib dipakai untuk *screen shake*, *impact freeze-frames*, pan kamera *Half Field Shot*, dan umpan balik HUD. |
-| **In-Game UI, Komponen & Micro-Interaction** | `emil-design-eng`, `animate`, `choreograph`, `animation-performance`, `gestures`, plugin `ui-ux-pro-max` | Bangun UI orisinal Football Krillion (terinspirasi ergonomi `goalillion.com`, **bukan copas**). |
+| **In-Game UI, Komponen & Micro-Interaction** | `emil-design-eng`, `animate`, `choreograph`, `animation-performance`, `gestures`, plugin `ui-ux-pro-max` | Bangun UI orisinal Shooz (terinspirasi ergonomi `goalillion.com`, **bukan copas**). |
 | **Landing Page / Promo Site (Opsional)** | `design-taste-frontend` | **Hanya** untuk halaman marketing/landing page; **jangan** dipakai untuk HUD in-game. |
 | **Desain Mekanisme, Gacha & Balancing** | `game-balance-analysis`, `game-design-review`, `game-development/game-design` | Gunakan untuk validasi drop rate gacha, hard pity, shard conversion, dan keseimbangan bonus Casual vs Ranked. |
 | **Audio SFX & Musik** | `ui-sound-design`, `game-development/game-audio` | Sintesis Web Audio API / Tone.js + hierarki prioritas audio (SFX, peluit, crowd, BGM Natal). |

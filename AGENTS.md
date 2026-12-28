@@ -1,8 +1,8 @@
-# Football Krillion — Instruksi untuk Coding Agent
+# Shooz — Instruksi untuk Coding Agent
 
 **Wajib dibaca sebelum melakukan apa pun di repository ini.**
 
-**Football Krillion** adalah **web-based game** trivia sepak bola berbasis *rarity* (kelangkaan jawaban) dengan presentasi **64-bit / hi-bit pixel art**, animasi gol berbasis kelangkaan jawaban, sistem koleksi & gacha skin (4 kategori), mode Daily/Casual/Ranked, leaderboard global & mingguan, serta tema musiman Natal. Aturan kerja, kontrak produk, backlog, dan handoff lintas sesi berada di folder `.agent/`.
+**Shooz** adalah **web-based game** trivia sepak bola berbasis *rarity* (kelangkaan jawaban) dengan presentasi **64-bit / hi-bit pixel art**, animasi gol berbasis kelangkaan jawaban, sistem koleksi & gacha skin (4 kategori), mode Daily/Casual/Ranked, leaderboard global & mingguan, serta tema musiman Natal. Aturan kerja, kontrak produk, backlog, dan handoff lintas sesi berada di folder `.agent/`.
 
 Sebelum menulis kode, aset, konten, atau dokumentasi, baca secara berurutan:
 

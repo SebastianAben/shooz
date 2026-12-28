@@ -235,7 +235,7 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
     }
   });
 
-  it("ignores clientId in query strings and prefers x-fk-client-id header over body on POST /api/matches (R7)", async () => {
+  it("ignores clientId in query strings and prefers x-shooz-client-id header over body on POST /api/matches (R7)", async () => {
     const dataset = loadCuratedDataset({ bypassCache: true });
     setServerTriviaServiceForTesting(
       createServerTriviaService({
@@ -252,7 +252,7 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-fk-client-id": DEVICE_A,
+          "x-shooz-client-id": DEVICE_A,
         },
         body: JSON.stringify({
           mode: "daily",
@@ -272,10 +272,10 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
     );
     expect((await queryDailyRes.json()).attempt).toBeNull();
 
-    // Header x-fk-client-id: DEVICE_A works and sees the Daily attempt
+    // Header x-shooz-client-id: DEVICE_A works and sees the Daily attempt
     const headerDailyRes = await getDailyStatusRoute(
       new NextRequest("http://localhost:3000/api/matches/daily-status", {
-        headers: { "x-fk-client-id": DEVICE_A },
+        headers: { "x-shooz-client-id": DEVICE_A },
       })
     );
     expect((await headerDailyRes.json()).attempt?.matchId).toBe(created.matchId);
@@ -283,7 +283,7 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
     // Header DEVICE_B does NOT own the match (confirming header DEVICE_A won over body DEVICE_B)
     const headerDailyB = await getDailyStatusRoute(
       new NextRequest("http://localhost:3000/api/matches/daily-status", {
-        headers: { "x-fk-client-id": DEVICE_B },
+        headers: { "x-shooz-client-id": DEVICE_B },
       })
     );
     expect((await headerDailyB.json()).attempt).toBeNull();
@@ -298,7 +298,7 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
 
     const headerMatchRes = await getMatchRoute(
       new NextRequest(`http://localhost:3000/api/matches/${created.matchId}`, {
-        headers: { "x-fk-client-id": DEVICE_A },
+        headers: { "x-shooz-client-id": DEVICE_A },
       }),
       { params: Promise.resolve({ matchId: created.matchId }) }
     );
@@ -325,7 +325,7 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
     expect(await queryListRes.json()).toEqual({ matches: [] });
   });
 
-  it("client API repositories send device id only in x-fk-client-id header and never in query string (R7)", async () => {
+  it("client API repositories send device id only in x-shooz-client-id header and never in query string (R7)", async () => {
     const calls: Array<{ url: string; headers: Headers; body: string | null }> = [];
     const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -380,8 +380,8 @@ describe("Auth config, closed library routes, return paths, and R7/R10 guards", 
       expect(call.url).not.toContain("clientId=");
       expect(call.url).not.toContain(DEVICE_A);
     }
-    expect(calls[0]!.headers.get("x-fk-client-id")).toBe(DEVICE_A);
-    expect(calls[2]!.headers.get("x-fk-client-id")).toBe(DEVICE_A);
+    expect(calls[0]!.headers.get("x-shooz-client-id")).toBe(DEVICE_A);
+    expect(calls[2]!.headers.get("x-shooz-client-id")).toBe(DEVICE_A);
     expect(calls[2]!.body ?? "").not.toContain(DEVICE_A);
   });
 

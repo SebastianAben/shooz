@@ -224,7 +224,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const rows = await pgHandle.db.select().from(wallets);
     return rows.reduce(
       (acc, w) => ({
-        coins: acc.coins + w.krillCoins,
+        coins: acc.coins + w.shoozCoins,
         tickets: acc.tickets + w.gachaTickets,
         shards: acc.shards + w.jerseyShards,
         skins: acc.skins + w.ownedSkinIds.length,
@@ -294,7 +294,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
       getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers })),
       equipWalletRoute(new NextRequest(`${ORIGIN}/api/wallet/equip`, { method: "POST", headers, body: JSON.stringify({ skinId: "skin-penguin" }) })),
       devWalletRoute(new NextRequest(`${ORIGIN}/api/wallet/dev`, { method: "POST", headers, body: JSON.stringify({ action: "add_coins" }) })),
-      gachaPullRoute(new NextRequest(`${ORIGIN}/api/gacha/pull`, { method: "POST", headers, body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: randomUUID() }) })),
+      gachaPullRoute(new NextRequest(`${ORIGIN}/api/gacha/pull`, { method: "POST", headers, body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "shooz_coins", requestId: randomUUID() }) })),
       gachaShopRoute(new NextRequest(`${ORIGIN}/api/gacha/shop`, { method: "POST", headers, body: JSON.stringify({ skinId: "skin-gorilla", requestId: randomUUID() }) })),
       listMatchesRoute(new NextRequest(`${ORIGIN}/api/matches`, { headers })),
       createMatchRoute(new NextRequest(`${ORIGIN}/api/matches`, { method: "POST", headers, body: JSON.stringify({ mode: "casual", theme: "matchday" }) })),
@@ -319,7 +319,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const noGuestId = randomUUID();
     const acctNoGuestRes = await getAccountRoute(
       new NextRequest(`${ORIGIN}/api/account`, {
-        headers: { cookie: jar.header(), "x-fk-client-id": noGuestId },
+        headers: { cookie: jar.header(), "x-shooz-client-id": noGuestId },
       })
     );
     expect(acctNoGuestRes.status).toBe(200);
@@ -343,7 +343,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await pgHandle.db.insert(players).values({ id: untouchedGuestId });
     await pgHandle.db.insert(wallets).values({
       playerId: untouchedGuestId,
-      krillCoins: 300,
+      shoozCoins: 300,
       gachaTickets: 1,
       jerseyShards: 0,
       equippedSkinId: "skin-penguin",
@@ -355,7 +355,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     });
     const untouchedRes = await getAccountRoute(
       new NextRequest(`${ORIGIN}/api/account`, {
-        headers: { cookie: jar.header(), "x-fk-client-id": untouchedGuestId },
+        headers: { cookie: jar.header(), "x-shooz-client-id": untouchedGuestId },
       })
     );
     expect((await untouchedRes.json()).guest).toBeNull();
@@ -368,7 +368,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
         headers: {
           origin: ORIGIN,
           host: "localhost:3000",
-          "x-fk-client-id": matchOnlyGuestId,
+          "x-shooz-client-id": matchOnlyGuestId,
           "content-type": "application/json",
         },
         body: JSON.stringify({ mode: "casual", theme: "matchday" }),
@@ -377,11 +377,11 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     expect(mOnlyRes.status).toBe(201);
     const matchOnlyAcctRes = await getAccountRoute(
       new NextRequest(`${ORIGIN}/api/account`, {
-        headers: { cookie: jar.header(), "x-fk-client-id": matchOnlyGuestId },
+        headers: { cookie: jar.header(), "x-shooz-client-id": matchOnlyGuestId },
       })
     );
     expect((await matchOnlyAcctRes.json()).guest).toEqual({
-      krillCoins: 300,
+      shoozCoins: 300,
       gachaTickets: 1,
       jerseyShards: 0,
       ownedSkinIds: ["skin-penguin"],
@@ -396,7 +396,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
         headers: {
           origin: ORIGIN,
           host: "localhost:3000",
-          "x-fk-client-id": activeGuestId,
+          "x-shooz-client-id": activeGuestId,
           "content-type": "application/json",
         },
         body: JSON.stringify({ action: "add_coins" }),
@@ -406,7 +406,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
 
     const withGuestRes = await getAccountRoute(
       new NextRequest(`${ORIGIN}/api/account`, {
-        headers: { cookie: jar.header(), "x-fk-client-id": activeGuestId },
+        headers: { cookie: jar.header(), "x-shooz-client-id": activeGuestId },
       })
     );
     expect(withGuestRes.status).toBe(200);
@@ -417,7 +417,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
       signedIn: true,
       setupNeeded: true,
       guest: {
-        krillCoins: 1300,
+        shoozCoins: 1300,
         gachaTickets: 1,
         jerseyShards: 500,
         ownedSkinIds: ["skin-penguin"],
@@ -426,7 +426,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     });
   });
 
-  it("moves guest in place on bring, preserves wallet totals, idempotency (pull, paid match, Daily), and clears fk_device_id cookie (S2)", async () => {
+  it("moves guest in place on bring, preserves wallet totals, idempotency (pull, paid match, Daily), and clears shooz_device_id cookie (S2)", async () => {
     const dataset = loadCuratedDataset({ bypassCache: true });
     const guestId = randomUUID();
     const pullRequestId = randomUUID();
@@ -435,19 +435,19 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await devWalletRoute(
       new NextRequest(`${ORIGIN}/api/wallet/dev`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ action: "add_coins" }),
       })
     );
     const pullBeforeRes = await gachaPullRoute(
       new NextRequest(`${ORIGIN}/api/gacha/pull`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
-        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: pullRequestId }),
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
+        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "shooz_coins", requestId: pullRequestId }),
       })
     );
     expect(pullBeforeRes.status).toBe(200);
-    const pullBeforeJson = (await pullBeforeRes.json()) as { items: unknown[]; wallet: { krillCoins: number } };
+    const pullBeforeJson = (await pullBeforeRes.json()) as { items: unknown[]; wallet: { shoozCoins: number } };
     const guestTagBefore = pullBeforeRes.headers.get(PLAYER_TAG_HEADER);
     expect(guestTagBefore).toBe(computePlayerTag(guestId));
 
@@ -455,7 +455,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const dailyCreateRes = await createMatchRoute(
       new NextRequest(`${ORIGIN}/api/matches`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ mode: "daily", theme: "matchday" }),
       })
     );
@@ -466,7 +466,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await answerMatchRoute(
       new NextRequest(`${ORIGIN}/api/matches/${dailyCreated.matchId}/answer`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ promptId: p0.id, rawInput: p0.answers[0]!.canonicalName }),
       }),
       { params: Promise.resolve({ matchId: dailyCreated.matchId }) }
@@ -474,7 +474,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const dailyCompleteRes = await completeMatchRoute(
       new NextRequest(`${ORIGIN}/api/matches/${dailyCreated.matchId}/complete`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ forfeit: true }),
       }),
       { params: Promise.resolve({ matchId: dailyCreated.matchId }) }
@@ -496,7 +496,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
             origin: ORIGIN,
             host: "localhost:3000",
             cookie: jar.header(),
-            "x-fk-client-id": guestId,
+            "x-shooz-client-id": guestId,
             "content-type": "application/json",
           },
           body: JSON.stringify({ choice: "bring", displayName: "Striker_10" }),
@@ -507,7 +507,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     expect(await bringRes.json()).toEqual({ ok: true, choice: "bring", displayName: "Striker_10" });
     // Tag stays identical after bring because playerId stayed identical!
     expect(bringRes.headers.get(PLAYER_TAG_HEADER)).toBe(guestTagBefore);
-    // fk_device_id cookie was cleared!
+    // shooz_device_id cookie was cleared!
     expect(jar.get(DEVICE_ID_COOKIE)).toBeUndefined();
 
     // Exact totals across all wallets equal before and after
@@ -527,7 +527,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           [PLAYER_TAG_HEADER]: guestTagBefore!,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: pullRequestId }),
+        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "shooz_coins", requestId: pullRequestId }),
       })
     );
     expect(repeatPullRes.status).toBe(200);
@@ -576,7 +576,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await devWalletRoute(
       new NextRequest(`${ORIGIN}/api/wallet/dev`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ action: "add_coins" }),
       })
     );
@@ -622,7 +622,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           origin: ORIGIN,
           host: "localhost:3000",
           cookie: jarCrash.header(),
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
           "content-type": "application/json",
         },
         body: JSON.stringify({ choice: "fresh", displayName: "Fresh_99" }),
@@ -655,7 +655,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           origin: ORIGIN,
           host: "localhost:3000",
           cookie: jarCrash.header(),
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
           "content-type": "application/json",
         },
         body: JSON.stringify({ choice: "bring", displayName: "Fresh_99" }),
@@ -681,10 +681,10 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
 
     // Guest is completely untouched and still works after sign-out
     const guestWalletRes = await getWalletRoute(
-      new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-fk-client-id": guestId } })
+      new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-shooz-client-id": guestId } })
     );
     expect(guestWalletRes.status).toBe(200);
-    expect((await guestWalletRes.json()).wallet.krillCoins).toBe(1300);
+    expect((await guestWalletRes.json()).wallet.shoozCoins).toBe(1300);
     expect(await sumAllWallets()).toEqual(totalsBefore);
   });
 
@@ -694,7 +694,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await devWalletRoute(
       new NextRequest(`${ORIGIN}/api/wallet/dev`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guest1, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guest1, "content-type": "application/json" },
         body: JSON.stringify({ action: "add_coins" }),
       })
     );
@@ -756,7 +756,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     // Loser B is still in setup (no player row)!
     const acctBRes = await getAccountRoute(
       new NextRequest(`${ORIGIN}/api/account`, {
-        headers: { cookie: jarB.header(), "x-fk-client-id": guest1 },
+        headers: { cookie: jarB.header(), "x-shooz-client-id": guest1 },
       })
     );
     expect(await acctBRes.json()).toMatchObject({ setupNeeded: true, guest: null });
@@ -769,7 +769,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           origin: ORIGIN,
           host: "localhost:3000",
           cookie: jarA.header(),
-          "x-fk-client-id": guest1,
+          "x-shooz-client-id": guest1,
           "content-type": "application/json",
         },
         body: JSON.stringify({ choice: "bring", displayName: "WinnerA1" }),
@@ -797,7 +797,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await devWalletRoute(
       new NextRequest(`${ORIGIN}/api/wallet/dev`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guest2, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guest2, "content-type": "application/json" },
         body: JSON.stringify({ action: "add_coins" }),
       })
     );
@@ -812,7 +812,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
         });
         await tx
           .update(wallets)
-          .set({ krillCoins: 2500 })
+          .set({ shoozCoins: 2500 })
           .where(eq(wallets.playerId, guest2));
       });
     });
@@ -825,7 +825,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           origin: ORIGIN,
           host: "localhost:3000",
           cookie: jarB.header(),
-          "x-fk-client-id": guest2,
+          "x-shooz-client-id": guest2,
           "content-type": "application/json",
         },
         body: JSON.stringify({ choice: "bring", displayName: "WaitedB2" }),
@@ -849,7 +849,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const bringWaitedRes = await bringWaitsPromise;
     expect(bringWaitedRes.status).toBe(200);
     const [walletAfterWait] = await pgHandle.db.select().from(wallets).where(eq(wallets.playerId, guest2));
-    expect(walletAfterWait?.krillCoins).toBe(2500);
+    expect(walletAfterWait?.shoozCoins).toBe(2500);
 
     // Race 4: Two tabs calling start concurrently for the SAME account -> one result
     const jarC = makeCookieJar();
@@ -883,7 +883,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const createRes = await createMatchRoute(
       new NextRequest(`${ORIGIN}/api/matches`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ mode: "casual", theme: "matchday" }),
       })
     );
@@ -895,7 +895,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const ansRes = await answerMatchRoute(
       new NextRequest(`${ORIGIN}/api/matches/${created.matchId}/answer`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ promptId: prompt0.id, rawInput: prompt0.answers[0]!.canonicalName }),
       }),
       { params: Promise.resolve({ matchId: created.matchId }) }
@@ -952,7 +952,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           maxBaseScore: 1000,
           skinBonusActive: true,
           equippedSkinId: "skin-penguin",
-          krillCoinsEarned: 75,
+          shoozCoinsEarned: 75,
           gachaTicketsEarned: 0,
           results: [],
           dailyDateUtc: null,
@@ -971,7 +971,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           origin: ORIGIN,
           host: "localhost:3000",
           cookie: jar.header(),
-          "x-fk-client-id": guestId,
+          "x-shooz-client-id": guestId,
           "content-type": "application/json",
         },
         body: JSON.stringify({ choice: "bring", displayName: "MidMatch7" }),
@@ -989,14 +989,14 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
       { params: Promise.resolve({ matchId: created.matchId }) }
     );
     expect(completeRes.status).toBe(200);
-    const completed = (await completeRes.json()) as { summary: { krillCoinsEarned: number } };
-    expect(completed.summary.krillCoinsEarned).toBeGreaterThan(0);
+    const completed = (await completeRes.json()) as { summary: { shoozCoinsEarned: number } };
+    expect(completed.summary.shoozCoinsEarned).toBeGreaterThan(0);
 
     // Reading wallet flushes pending coins once (starting 300 + match coins + 75 pending)
     const w1 = await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { cookie: jar.header() } }));
     expect(w1.status).toBe(200);
-    const coins1 = ((await w1.json()) as { wallet: { krillCoins: number } }).wallet.krillCoins;
-    expect(coins1).toBe(300 + completed.summary.krillCoinsEarned + 75);
+    const coins1 = ((await w1.json()) as { wallet: { shoozCoins: number } }).wallet.shoozCoins;
+    expect(coins1).toBe(300 + completed.summary.shoozCoinsEarned + 75);
 
     // Reading wallet again and re-completing match pays NOTHING more
     await completeMatchRoute(
@@ -1008,7 +1008,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
       { params: Promise.resolve({ matchId: created.matchId }) }
     );
     const w2 = await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { cookie: jar.header() } }));
-    expect(((await w2.json()) as { wallet: { krillCoins: number } }).wallet.krillCoins).toBe(coins1);
+    expect(((await w2.json()) as { wallet: { shoozCoins: number } }).wallet.shoozCoins).toBe(coins1);
   });
 
   it("enforces case-insensitive unique display names, 30-day change cooldown, case-only changes, and owner rename script (S3)", async () => {
@@ -1087,7 +1087,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     expect((await after30Res.json()).displayName).toBe("Volley_88");
   });
 
-  it("rejects mutating requests with a mismatched X-FK-Player-Tag (409 PLAYER_CHANGED) while allowing omitted tags (S4)", async () => {
+  it("rejects mutating requests with a mismatched X-Shooz-Player-Tag (409 PLAYER_CHANGED) while allowing omitted tags (S4)", async () => {
     const guestId = randomUUID();
     const jar = makeCookieJar();
     await signIn(jar, "sub-tag", "tag@example.test");
@@ -1113,7 +1113,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           [PLAYER_TAG_HEADER]: guestTag,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: randomUUID() }),
+        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "shooz_coins", requestId: randomUUID() }),
       })
     );
     expect(wrongTagPull.status).toBe(409);
@@ -1121,7 +1121,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
 
     // Wallet still has starting 300 coins
     const wRes = await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { cookie: jar.header() } }));
-    expect((await wRes.json()).wallet.krillCoins).toBe(300);
+    expect((await wRes.json()).wallet.shoozCoins).toBe(300);
 
     // Correct tag -> succeeds
     const rightTagPull = await gachaPullRoute(
@@ -1134,7 +1134,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
           [PLAYER_TAG_HEADER]: accountTag,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: randomUUID() }),
+        body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "shooz_coins", requestId: randomUUID() }),
       })
     );
     expect(rightTagPull.status).toBe(200);
@@ -1173,7 +1173,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const bystanderMatchRes = await createMatchRoute(
       new NextRequest(`${ORIGIN}/api/matches`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": bystanderGuest, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": bystanderGuest, "content-type": "application/json" },
         body: JSON.stringify({ mode: "casual", theme: "matchday" }),
       })
     );
@@ -1181,7 +1181,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await createReportRoute(
       new NextRequest(`${ORIGIN}/api/reports`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": bystanderGuest, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": bystanderGuest, "content-type": "application/json" },
         body: JSON.stringify({ matchId: bystanderMatch.matchId, promptId: bystanderMatch.prompts[0]!.id, answer: "Bystander", note: "keep" }),
       })
     );
@@ -1300,7 +1300,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const racingWallet = expect(
       runWithResolvedPlayer(accountCtx, () =>
         walletStore.updateWallet(delPlayer!.id, (curr) => ({
-          wallet: { ...curr!, krillCoins: curr!.krillCoins + 999 },
+          wallet: { ...curr!, shoozCoins: curr!.shoozCoins + 999 },
           value: true,
         }))
       )
@@ -1387,7 +1387,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     await devWalletRoute(
       new NextRequest(`${ORIGIN}/api/wallet/dev`, {
         method: "POST",
-        headers: { origin: ORIGIN, host: "localhost:3000", "x-fk-client-id": guestId, "content-type": "application/json" },
+        headers: { origin: ORIGIN, host: "localhost:3000", "x-shooz-client-id": guestId, "content-type": "application/json" },
         body: JSON.stringify({ action: "add_coins" }),
       })
     );
@@ -1409,7 +1409,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000);
     await pgHandle.db.update(players).set({ lastSeenAt: twoHoursAgo });
 
-    await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-fk-client-id": guestId } }));
+    await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-shooz-client-id": guestId } }));
     await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { cookie: jar.header() } }));
 
     const [gAfter2h] = await pgHandle.db.select().from(players).where(eq(players.id, guestId));
@@ -1421,7 +1421,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     const oldSeen = new Date(Date.now() - 25 * 3_600_000);
     await pgHandle.db.update(players).set({ lastSeenAt: oldSeen });
 
-    await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-fk-client-id": guestId } }));
+    await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-shooz-client-id": guestId } }));
     await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { cookie: jar.header() } }));
 
     const [gRenewed] = await pgHandle.db.select().from(players).where(eq(players.id, guestId));
@@ -1430,7 +1430,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
     expect(aRenewed!.lastSeenAt.getTime()).toBeGreaterThan(oldSeen.getTime() + 20 * 3_600_000);
 
     // Immediate second read does not bump last_seen_at again
-    await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-fk-client-id": guestId } }));
+    await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { "x-shooz-client-id": guestId } }));
     await getWalletRoute(new NextRequest(`${ORIGIN}/api/wallet`, { headers: { cookie: jar.header() } }));
     const [gSecond] = await pgHandle.db.select().from(players).where(eq(players.id, guestId));
     const [aSecond] = await pgHandle.db.select().from(players).where(eq(players.id, acctPlayer!.id));

@@ -10,7 +10,7 @@ import {
   matches,
   missingAnswerReports,
   players,
-  type FootballKrillionDb,
+  type ShoozDb,
   type MatchRow,
   type NewMatchRow,
 } from "@/db";
@@ -34,13 +34,13 @@ import {
 const PG_LOCK_NOT_AVAILABLE = "55P03";
 
 export interface CreatePgTriviaStoreOptions {
-  readonly db?: FootballKrillionDb;
+  readonly db?: ShoozDb;
   readonly lockTimeoutMs?: number;
   readonly abandonedMatchInactivityMs?: number;
 }
 
 type PgExecutor = Pick<
-  FootballKrillionDb,
+  ShoozDb,
   "select" | "insert" | "update" | "delete" | "execute"
 >;
 
@@ -271,7 +271,7 @@ export function createPgTriviaStore(
     )
   );
 
-  function requireDb(): FootballKrillionDb {
+  function requireDb(): ShoozDb {
     const db = options.db ?? getDb();
     if (!db) {
       throw new TriviaServiceError(
@@ -773,10 +773,10 @@ export function createPgTriviaStore(
           const pending: PendingCoinMatch[] = [];
           for (const row of rows) {
             const match = rowToStoredMatch(row);
-            if (match.summary && match.summary.krillCoinsEarned > 0) {
+            if (match.summary && match.summary.shoozCoinsEarned > 0) {
               pending.push({
                 matchId: match.matchId,
-                coins: match.summary.krillCoinsEarned,
+                coins: match.summary.shoozCoinsEarned,
                 payKey: getMatchPayKey(match),
               });
             }

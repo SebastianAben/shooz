@@ -22,7 +22,7 @@ import {
 } from "./animationSelector";
 import {
   applyRarityUpgradeIfAvailable,
-  calculateKrillCoinsReward,
+  calculateShoozCoinsReward,
   calculateScoreBreakdown,
   getEffectiveAnswerDurationMs,
   hasAvailableMatchHint,
@@ -625,7 +625,7 @@ export function matchReducer(
       const hasSubmittedAnswer =
         state.playerSubmittedAnswer ||
         state.results.some((result) => !result.timedOut);
-      const krillCoins = calculateKrillCoinsReward(
+      const shoozCoins = calculateShoozCoinsReward(
         state.mode,
         state.baseScore,
         state.equippedSkin,
@@ -646,12 +646,12 @@ export function matchReducer(
         maxBaseScore: state.totalPrompts * MATCH_CONFIG.maxBasePointsPerPrompt,
         skinBonusActive: state.skinBonusActive,
         equippedSkinId: state.equippedSkin?.id ?? null,
-        krillCoinsEarned: krillCoins.totalCoins,
-        ...(krillCoins.dailyBonusCoins > 0
-          ? { krillCoinsDailyBonus: krillCoins.dailyBonusCoins }
+        shoozCoinsEarned: shoozCoins.totalCoins,
+        ...(shoozCoins.dailyBonusCoins > 0
+          ? { shoozCoinsDailyBonus: shoozCoins.dailyBonusCoins }
           : {}),
-        ...(krillCoins.skinBonusCoins > 0
-          ? { krillCoinsSkinBonus: krillCoins.skinBonusCoins }
+        ...(shoozCoins.skinBonusCoins > 0
+          ? { shoozCoinsSkinBonus: shoozCoins.skinBonusCoins }
           : {}),
         gachaTicketsEarned: 0,
         results: state.results,

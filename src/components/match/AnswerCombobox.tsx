@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { MATCH_CONFIG } from "@/contracts/game";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import type {
   AutocompleteSuggestion,
   TextHighlightRange,
@@ -43,7 +43,7 @@ export interface AnswerComboboxProps {
   readonly renderLayout?: (controls: ReactNode, suggestions: ReactNode) => ReactNode;
 }
 
-const LISTBOX_ID = "fk-suggestions";
+const LISTBOX_ID = "shooz-suggestions";
 
 function readPerfNow(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -149,7 +149,7 @@ export function AnswerCombobox({
 
   const activeOptionId =
     effectiveActiveIndex !== null
-      ? `fk-suggestion-opt-${effectiveActiveIndex}`
+      ? `shooz-suggestion-opt-${effectiveActiveIndex}`
       : undefined;
 
   useEffect(() => {
@@ -411,7 +411,7 @@ export function AnswerCombobox({
             const isActive = effectiveActiveIndex === index;
             const isAliasMatch = suggestion.matchKind.endsWith("_alias");
             const isFuzzy = suggestion.matchKind.startsWith("fuzzy_");
-            const optionId = `fk-suggestion-opt-${index}`;
+            const optionId = `shooz-suggestion-opt-${index}`;
 
             return (
               <div
@@ -526,7 +526,7 @@ export function AnswerCombobox({
               className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
               aria-hidden="true"
             >
-              <KrillIcon className="h-3.5 w-3.5 animate-spin" />
+              <ShoozIcon className="h-3.5 w-3.5 animate-spin" />
             </span>
           ) : null}
           {substate === "correct" ? (

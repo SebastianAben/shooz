@@ -7,14 +7,14 @@ import {
 import { computeUtcWeeklyResetWindow } from "@/repositories/local/localLeaderboardRepository";
 
 describe("leaderboard & stage contracts", () => {
-  it("orders all 6 ranked divisions from Sunday League to Krillion Legend", () => {
+  it("orders all 6 ranked divisions from Sunday League to Shooz Legend", () => {
     expect(RANKED_DIVISIONS.map((d) => d.id)).toEqual([
       "sunday_league",
       "amateur",
       "semi_pro",
       "pro",
       "world_class",
-      "krillion_legend",
+      "shooz_legend",
     ]);
 
     for (let i = 1; i < RANKED_DIVISIONS.length; i += 1) {

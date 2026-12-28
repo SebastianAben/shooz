@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { FootballKrillionShell } from "@/components/shell/FootballKrillionShell";
+import { ShoozShell } from "@/components/shell/ShoozShell";
 import type { AccountProfile, AccountRepository, AccountStatus } from "@/contracts/account";
 import { ApiRequestError, emitIdentityEvent, resetClientIdentityForTesting } from "@/repositories/api";
 import { createLocalDailyProgressRepository } from "@/repositories/local";
@@ -16,7 +16,7 @@ const PLAYER: AccountStatus = {
 };
 const SETUP: AccountStatus = {
   accountsEnabled: true, signedIn: true, setupNeeded: true, suggestedDisplayName: "Volley123",
-  guest: { krillCoins: 1240, gachaTickets: 1, jerseyShards: 180, ownedSkinIds: ["skin-penguin", "skin-samba-star"], equippedSkinId: "skin-penguin" },
+  guest: { shoozCoins: 1240, gachaTickets: 1, jerseyShards: 180, ownedSkinIds: ["skin-penguin", "skin-samba-star"], equippedSkinId: "skin-penguin" },
 };
 const PROFILE: AccountProfile = {
   playingSinceIso: "2026-12-01T10:00:00.000Z",
@@ -28,8 +28,8 @@ const PROFILE: AccountProfile = {
 };
 const refuse = (status: number, code: string) => new ApiRequestError(status, code, code);
 
-function mount(status: AccountStatus | Error, props: Partial<Parameters<typeof FootballKrillionShell>[0]> = {}) {
-  const wallet = createMemoryWallet({ krillCoins: 1240 });
+function mount(status: AccountStatus | Error, props: Partial<Parameters<typeof ShoozShell>[0]> = {}) {
+  const wallet = createMemoryWallet({ shoozCoins: 1240 });
   const navigate = vi.fn();
   const accountRepo = {
     getAccount: vi.fn<AccountRepository["getAccount"]>(async () => {
@@ -45,7 +45,7 @@ function mount(status: AccountStatus | Error, props: Partial<Parameters<typeof F
     deleteAccount: vi.fn<AccountRepository["deleteAccount"]>(async () => {}),
   };
   render(
-    <FootballKrillionShell
+    <ShoozShell
       initialTheme="matchday" initialMotionPreference="reduce" accountsEnabled
       accountRepo={accountRepo} walletRepo={wallet.repo} navigate={navigate}
       nowFn={() => Date.parse(`${TODAY}T12:00:00.000Z`)} {...props}
@@ -198,7 +198,7 @@ it("comes back to the delete question after that sign-in", async () => {
 
 it("the server's streak replaces the one in the browser", async () => {
   const daily = createLocalDailyProgressRepository();
-  localStorage.setItem("football_krillion:daily_progress:v1", JSON.stringify({
+  localStorage.setItem("shooz:daily_progress:v1", JSON.stringify({
     version: 1, currentStreak: 99, bestStreak: 99, lastCompletedDateUtc: "2026-12-27", recentCasualPromptIds: [], completedByDateUtc: {},
   }));
   const getDailyStatus = async () => ({

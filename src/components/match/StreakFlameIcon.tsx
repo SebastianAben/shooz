@@ -5,16 +5,16 @@ interface StreakFlameIconProps {
 
 /**
  * 12x12 pixel-art streak flame sprite built from crisp pixel rects.
- * Active state uses the 3-step ramp: --fk-krill -> --fk-gold -> #FFF3C4.
+ * Active state uses the 3-step ramp: --shooz-coin -> --shooz-gold -> #FFF3C4.
  * Zero-streak state renders in muted neutral tones.
  */
 export function StreakFlameIcon({
   active = true,
   className = "h-3 w-3 shrink-0",
 }: StreakFlameIconProps) {
-  const outer = active ? "var(--fk-krill)" : "var(--fk-border-strong)";
-  const mid = active ? "var(--fk-gold)" : "var(--fk-text-muted)";
-  const core = active ? "#FFF3C4" : "var(--fk-bg-overlay)";
+  const outer = active ? "var(--shooz-coin)" : "var(--shooz-border-strong)";
+  const mid = active ? "var(--shooz-gold)" : "var(--shooz-text-muted)";
+  const core = active ? "#FFF3C4" : "var(--shooz-bg-overlay)";
 
   return (
     <svg

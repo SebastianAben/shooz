@@ -11,7 +11,7 @@ export const REQUIRED_AUTH_ENV_VARS = [
 export type RequiredAuthEnvVar = (typeof REQUIRED_AUTH_ENV_VARS)[number];
 
 /** Long-lived marker cookie holding no ID; detects expired session cookies deleted by the browser. */
-export const SESSION_MARKER_COOKIE = "fk_session_marker";
+export const SESSION_MARKER_COOKIE = "shooz_session_marker";
 export const SESSION_MARKER_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 export const SESSION_UPDATE_AGE_SECONDS = 24 * 60 * 60;
@@ -29,7 +29,7 @@ export type AuthConfigState =
   | { readonly enabled: false; readonly missing: readonly RequiredAuthEnvVar[] };
 
 interface GlobalAuthWarningState {
-  __fkAuthMissingWarnedKey?: string;
+  __shoozAuthMissingWarnedKey?: string;
 }
 
 const globalForWarn = globalThis as unknown as GlobalAuthWarningState;
@@ -73,8 +73,8 @@ export function getAuthConfig(
   if (missing.length > 0) {
     if (setCount > 0) {
       const key = `missing:${missing.join(",")}`;
-      if (globalForWarn.__fkAuthMissingWarnedKey !== key) {
-        globalForWarn.__fkAuthMissingWarnedKey = key;
+      if (globalForWarn.__shoozAuthMissingWarnedKey !== key) {
+        globalForWarn.__shoozAuthMissingWarnedKey = key;
         console.warn(
           `[auth] Accounts are off; missing environment variables: ${missing.join(", ")}`
         );
@@ -85,8 +85,8 @@ export function getAuthConfig(
 
   if (!isValidHttpUrl(baseUrl)) {
     const key = "invalid:BETTER_AUTH_URL";
-    if (globalForWarn.__fkAuthMissingWarnedKey !== key) {
-      globalForWarn.__fkAuthMissingWarnedKey = key;
+    if (globalForWarn.__shoozAuthMissingWarnedKey !== key) {
+      globalForWarn.__shoozAuthMissingWarnedKey = key;
       console.warn(
         "[auth] Accounts are off; BETTER_AUTH_URL must be a valid http(s) URL."
       );
@@ -107,7 +107,7 @@ export function getAuthConfig(
 }
 
 export function resetAuthConfigWarningForTesting(): void {
-  globalForWarn.__fkAuthMissingWarnedKey = undefined;
+  globalForWarn.__shoozAuthMissingWarnedKey = undefined;
 }
 
 /**

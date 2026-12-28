@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD): Football Krillion
+# Product Requirements Document (PRD): Shooz
 
 | Atribut | Nilai |
 | --- | --- |
@@ -12,7 +12,7 @@
 
 ## 1. Executive Summary & Product Vision
 
-**Football Krillion** adalah **game berbasis web (web-based game)** trivia sepak bola bertema kelangkaan jawaban (*rarity-based trivia*) yang dapat langsung dimainkan melalui browser desktop maupun mobile tanpa perlu mengunduh aplikasi. Alih-alih sekadar menebak jawaban benar, pemain ditantang menemukan jawaban sepak bola paling **langka, spesifik, dan tidak terduga** (*deep ball knowledge*).
+**Shooz** adalah **game berbasis web (web-based game)** trivia sepak bola bertema kelangkaan jawaban (*rarity-based trivia*) yang dapat langsung dimainkan melalui browser desktop maupun mobile tanpa perlu mengunduh aplikasi. Alih-alih sekadar menebak jawaban benar, pemain ditantang menemukan jawaban sepak bola paling **langka, spesifik, dan tidak terduga** (*deep ball knowledge*).
 
 Setiap jawaban benar langsung divisualisasikan secara real-time di dalam **panggung stadion pixel art 64-bit** dalam bentuk animasi gol yang semakin spektakuler mengikuti tingkat kelangkaan jawaban (*Tap In* hingga *Half Field Shot*). Untuk membangun retensi jangka panjang tanpa monetisasi langsung pada fase awal, game ini menghadirkan **sistem koleksi & Gacha Skin** (4 kategori karakter), **Casual Mode** (bonus skin berdasarkan rarity aktif), **Ranked Mode** (kompetitif murni tanpa bonus dengan reset leaderboard mingguan), **Daily & Global Leaderboard**, serta **Bonus Tema Natal** (*Christmas / Winter Special*).
 
@@ -44,14 +44,14 @@ Mengacu pada referensi visual yang ditetapkan:
 - **Koherensi Bahasa Gerak (*Pixel-Arcade Animation Cohesion*):** Pergerakan striker, bola, dan kiper **wajib selaras dengan identitas visual pixel-arcade/cartoonish**—bukan memaksakan gerak kaku/realistis di atas sprite pixel yang terasa canggung (*awkward*) atau "dipaksakan". Gunakan prinsip animasi ekspresif yang menyatu dengan dunia pixel: *anticipation* yang terbaca jelas, *squash & stretch* dinamis pada bola dan gestur kunci, kurva timing *snappy* (non-linear), *follow-through* yang kenyal, serta *camera punch / hit-stop* yang pas.
 
 ### 3.2 Prinsip UI Orisinal (Terinspirasi `goalillion.com`, BUKAN Copas)
-> **Aturan Desain UI Wajib:** UI Football Krillion **hanya mengambil inspirasi ergonomi dan alur permainan cepat** dari `goalillion.com` (fokus pada satu prompt, timer jelas, input cepat, dan skor instan), **BUKAN meniru mentah-mentah / copy-paste tampilan, palet warna, tata letak, maupun identitas visualnya.**
+> **Aturan Desain UI Wajib:** UI Shooz **hanya mengambil inspirasi ergonomi dan alur permainan cepat** dari `goalillion.com` (fokus pada satu prompt, timer jelas, input cepat, dan skor instan), **BUKAN meniru mentah-mentah / copy-paste tampilan, palet warna, tata letak, maupun identitas visualnya.**
 
-Identitas UI orisinal Football Krillion:
+Identitas UI orisinal Shooz:
 - **Arsitektur Web Hybrid Full-Screen (Full-Viewport Pixel Canvas + Floating DOM UI):**
   - **Full-Screen Pixel Stadium Canvas (`100vw × 100dvh`):** Panggung stadion 64-bit memenuhi seluruh layar browser desktop maupun mobile sebagai kanvas utama (*full-bleed*), menampilkan striker, kiper, gawang, NPC/gimik lapangan, dan animasi gol secara lega tanpa terpotong panel samping.
   - **Floating Prompt & Control Box (Tengah Bawah):** Kotak prompt trivia, countdown timer, dan smart autocomplete diposisikan **mengambang di tengah bawah layar** (*bottom-center floating card*) dengan estetika *tactile modern arcade-sports* (kontras tinggi, mudah dijangkau satu tangan di HP maupun keyboard di desktop). Saat jawaban di-*lock-in* dan animasi gol diputar, kotak prompt otomatis *collapse / fade-out* agar seluruh lapangan, gimik NPC, dan selebrasi tampil penuh tanpa halangan.
 - **Komponen Utama Layar Permainan:**
-  - **Top Floating HUD Bar:** Bar ringkas transparan/semi-solid di atas layar berisi indikator mode (`DAILY` / `CASUAL` / `RANKED`), progress soal (`1/7`–`7/7`), papan skor pertandingan (`Base Score` + badge `Skin Bonus` khusus Casual), saldo *Krill Coins*, dan toggle Tema Natal / Audio.
+  - **Top Floating HUD Bar:** Bar ringkas transparan/semi-solid di atas layar berisi indikator mode (`DAILY` / `CASUAL` / `RANKED`), progress soal (`1/7`–`7/7`), papan skor pertandingan (`Base Score` + badge `Skin Bonus` khusus Casual), saldo *Shooz Coins*, dan toggle Tema Natal / Audio.
   - **Prompt & Countdown Area (Tengah Bawah):**
     - **Preview (3 detik):** Menampilkan kriteria pertanyaan dan batasan era/musim secara jelas sebelum waktu berjalan.
     - **Timer (25 detik):** Progress bar & countdown dengan transisi visual saat waktu menipis (5 detik terakhir).
@@ -64,12 +64,12 @@ Identitas UI orisinal Football Krillion:
 ## 4. Core Gameplay & Goal Mechanics
 
 ### 4.1 Alur Pertandingan (7-Prompt Match)
-1. Pemain membuka web Football Krillion dan memilih mode (**Daily**, **Casual**, atau **Ranked**).
+1. Pemain membuka web Shooz dan memilih mode (**Daily**, **Casual**, atau **Ranked**).
 2. Setiap pertandingan berisi **7 prompt** sepak bola (pemain, klub, pelatih, negara, turnamen, transfer, rekor, trofi, stadion).
 3. Tiap prompt dimulai dengan **3 detik preview**, diikuti **25 detik waktu jawab**.
 4. Tidak ada penalti kecepatan selama masih dalam 25 detik — fokus pada kedalaman wawasan (*rarity*).
 5. Jawaban salah atau waktu habis = **0 poin** (memicu animasi **Miss / Saved by Goalkeeper**).
-6. Setelah 7 prompt selesai, tampil **Match Summary Card**: total skor, ringkasan 7 gol, hadiah *Krill Coins*, posisi leaderboard, dan tombol **Share Result**.
+6. Setelah 7 prompt selesai, tampil **Match Summary Card**: total skor, ringkasan 7 gol, hadiah *Shooz Coins*, posisi leaderboard, dan tombol **Share Result**.
 
 ### 4.2 Sistem Rarity Jawaban & 5 Jenis Gol (Total 15 Animasi)
 Skala skor dasar adalah **700 poin maksimal** (maksimal 100 poin per prompt) menggunakan **Fixed Editorial Rarity Tiers** (adil & konsisten untuk Daily/Ranked) disertai info persentase pick komunitas pasca-jawaban.
@@ -80,7 +80,7 @@ Skala skor dasar adalah **700 poin maksimal** (maksimal 100 poin per prompt) men
 | **Tier 2 (Uncommon)** | **Inside the Box** | **25 pts** | Jawaban cukup dikenal namun lebih spesifik | 1. **Near-Post Low Drive** (sepakan mendatar keras ke tiang dekat)<br>2. **Penalty-Spot Finesse** (tembakan melengkung ke sudut bawah)<br>3. **Acrobatic Header / Chip** (sundulan tajam atau cungkilan elegan di kotak 16) |
 | **Tier 3 (Rare)** | **Outside the Box** | **50 pts** | Jawaban niche yang butuh wawasan liga/musim | 1. **Top-Bins Curler** (melengkung dari ±22 meter ke pojok atas)<br>2. **Dipping Knuckleball** (tembakan menukik tajam mengecoh kiper)<br>3. **Edge-of-Box Half-Volley** (kontrol dada lalu setengah voli dari lengkung kotak penalti) |
 | **Tier 4 (Very Rare)** | **Screamer** | **75 pts** | Jawaban langka / *deep cut* sejarah klub atau skuad | 1. **30-Yard Thunderbastard** (roket berjejak api/cahaya pixel, kena mistar bawah + *screen shake*)<br>2. **Bicycle / Scorpion Kick** (salto spektakuler dengan *impact frame* + gemuruh tribun)<br>3. **Banana Trivela Rocket** (kaki luar melengkung ekstrem dari sisi jauh) |
-| **Tier 5 (One in a Krillion)** | **Half Field Shot** | **100 pts** | Jawaban ultra-langka | 1. **Center-Circle Lob** (lambungan dari lingkaran tengah, kamera pan sepanjang lapangan + *slow-mo* jaring)<br>2. **Halfway Meteor Strike** (aura pixel menyala, bola meteor berpetir membelah stadion + kembang api)<br>3. **No-Look / Rabona Wonder** (eksekusi penuh gaya dari garis tengah + zoom dramatis & banner legendaris) |
+| **Tier 5 (One in a Shoozillion)** | **Half Field Shot** | **100 pts** | Jawaban ultra-langka | 1. **Center-Circle Lob** (lambungan dari lingkaran tengah, kamera pan sepanjang lapangan + *slow-mo* jaring)<br>2. **Halfway Meteor Strike** (aura pixel menyala, bola meteor berpetir membelah stadion + kembang api)<br>3. **No-Look / Rabona Wonder** (eksekusi penuh gaya dari garis tengah + zoom dramatis & banner legendaris) |
 | **Miss / Timeout** | **No Goal** | **0 pts** | Waktu habis atau jawaban tidak valid | 1. **Fingertip Save** (ditepis kiper)<br>2. **Hit the Woodwork** (membentur tiang/mistar)<br>3. **Skied Over the Bar** (melambung ke tribun) |
 
 *Distribusi Animasi:* Sistem memilih variasi animasi (1–3) secara acak terdistribusi tanpa pengulangan beruntun dalam satu match.
@@ -94,9 +94,9 @@ Untuk memperkuat drama, humor sepak bola, dan rasa "spesial" saat pemain menemuk
 - **Tier 4 — *Screamer* (75 pts):**
   - **Open Play "Roket Membelah Lini Belakang" (keputusan pengguna 18 Desember 2026, menggantikan "Tembok 6-Bek Berangkulan"):** Bek lawan dan rekan setim tersebar seperti situasi open play. Roket melesat di antara dua bek tengah, salah satunya nyaris terkena bola (*near miss* ±0,2 m) lalu menunduk kaget. Pelatih NPC tidak ditampilkan.
   - **Kawanan Burung Stadion / Drone Kamera + Flash Fotografer:** Burung merpati/camar pixel di atas gawang kaget beterbangan saat bola roket melintas disertai kedipan *flash* fotografer di belakang gawang.
-- **Tier 5 — *Half Field Shot / One in a Krillion* (100 pts):**
+- **Tier 5 — *Half Field Shot / One in a Shoozillion* (100 pts):**
   - **Kiper "Off His Line" (Sedang Minum Botol Air):** Di awal klip lingkaran tengah, kiper terlihat santai terlalu maju atau sedang mengambil botol minum di dekat tiang, lalu panik *sprint* mundur hingga terjungkal ke dalam jaring saat bola *lob* melambung melewatinya.
-  - **Wasit Kena Hempasan Angin + Kembang Api *Krillion*:** Saat *Meteor Strike* / *Rabona Wonder* melesat, bola melewati wasit NPC di tengah lapangan sampai rambut/peluitnya berkibar, kiper terdorong angin ke belakang jaring, disusul ledakan kembang api/konfeti stadion.
+  - **Wasit Kena Hempasan Angin + Kembang Api *Shoozillion*:** Saat *Meteor Strike* / *Rabona Wonder* melesat, bola melewati wasit NPC di tengah lapangan sampai rambut/peluitnya berkibar, kiper terdorong angin ke belakang jaring, disusul ledakan kembang api/konfeti stadion.
   - **Konsep klip yang dipilih pemilik (23 Desember 2026, jalur hybrid):**
     - *Center-Circle Lob* — "Kejar Bola": kamera terbang mengikuti bola. Kiper yang sedang minum sadar terlambat, lari dan melompat tetapi kalah, terduduk di garis gawang, lalu botol yang ia lempar jatuh ke kepalanya. Ini menggantikan "terjungkal ke dalam jaring" untuk klip ini.
     - *Halfway Meteor Strike* — "He Caught It!" + *blackout*: energi meteor menyedot cahaya stadion, pemain dan wasit tumbang bergantian, dan kiper maju lalu **menangkap** meteor. Ia terdorong melewati garis gawang sambil memegang bola, jadi tetap **gol**. Ini menggantikan "kiper terdorong angin ke belakang jaring" untuk klip ini. *Reduced motion* boleh memotong langsung ke gawang (pengecualian dari kamera lebar) karena cerita kiper tidak terbaca dari jauh.
@@ -155,12 +155,12 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 | :--- | :---: | :--- | :--- | :--- |
 | **Common (C)** | 55% | Putih / Abu | `+3% Bonus Skor Casual` | Kosmetik saja (0 bonus) |
 | **Rare (R)** | 27% | Biru | `+6% Bonus Skor Casual` (Bear, Royal Guard) **atau** `+3% Bonus Skor Casual` + `+2 detik waktu ekstra` (Cool Blue) | Kosmetik saja (0 bonus) |
-| **Epic (SR)** | 12% | Ungu | `+10% Bonus Skor Casual` + `+10% Krill Coins` | Kosmetik saja (0 bonus) |
-| **Legendary (SSR)** | 5% | Emas | `+15% Bonus Skor Casual` + `+10% Krill Coins` + `1x Hint` per match | Kosmetik saja (0 bonus) |
-| **Mythic / Seasonal (UR)** | 1% | Pelangi / Festive | `+20% Bonus Skor Casual` + `+10% Krill Coins` + `1x Rarity Upgrade` (naik 1 tier gol sekali/match) + FX spesial | Kosmetik saja (0 bonus) |
+| **Epic (SR)** | 12% | Ungu | `+10% Bonus Skor Casual` + `+10% Shooz Coins` | Kosmetik saja (0 bonus) |
+| **Legendary (SSR)** | 5% | Emas | `+15% Bonus Skor Casual` + `+10% Shooz Coins` + `1x Hint` per match | Kosmetik saja (0 bonus) |
+| **Mythic / Seasonal (UR)** | 1% | Pelangi / Festive | `+20% Bonus Skor Casual` + `+10% Shooz Coins` + `1x Rarity Upgrade` (naik 1 tier gol sekali/match) + FX spesial | Kosmetik saja (0 bonus) |
 
 ### 5.3 Mekanisme Gacha (Non-Monetized / F2P)
-- **Currency (Earned Only):** *Krill Coins* (dari Daily/Casual match, misi harian, streak) dan *Gacha Tickets* (hadiah akhir minggu Ranked & event Natal).
+- **Currency (Earned Only):** *Shooz Coins* (dari Daily/Casual match, misi harian, streak) dan *Gacha Tickets* (hadiah akhir minggu Ranked & event Natal).
 - **Banner:** *All-Star Mix*, *Team Entity Gacha*, *Signature Crossover*, dan *Christmas Limited Banner*.
 - **Pity & Duplikat:** Dijamin minimal **Epic (SR)** tiap 10x pull, **Hard Pity Legendary (SSR)** tiap 50 pull; duplikat otomatis menjadi **Jersey Shards** untuk ditukar langsung di *Shard Shop*.
 
@@ -171,7 +171,7 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 ### 6.1 Game Modes
 1. **Daily Challenge:** 1 paket global berisi 7 prompt yang sama setiap hari (reset 00:00 UTC). Fair (tanpa bonus skin), mencatat **Daily Streak**, masuk ke **Daily Leaderboard**.
 2. **Casual Mode:** Replayable tanpa batas harian (acak / paket bertema). **Bonus Skin Rarity AKTIF** dan ditampilkan terpisah (`Base Score + Skin Bonus`).
-3. **Ranked Mode:** Kompetitif murni; pemain **tetap bisa memakai skin apa pun sebagai kosmetik**, tetapi **0 bonus gameplay/skor**. Validasi timer & skor dilakukan di server. Memiliki divisi (*Sunday League* → *Amateur* → *Semi-Pro* → *Pro* → *World Class* → *Krillion Legend*) dan **reset leaderboard setiap minggu** (Senin 00:00 UTC) beserta reward badge & *Gacha Tickets*.
+3. **Ranked Mode:** Kompetitif murni; pemain **tetap bisa memakai skin apa pun sebagai kosmetik**, tetapi **0 bonus gameplay/skor**. Validasi timer & skor dilakukan di server. Memiliki divisi (*Sunday League* → *Amateur* → *Semi-Pro* → *Pro* → *World Class* → *Shooz Legend*) dan **reset leaderboard setiap minggu** (Senin 00:00 UTC) beserta reward badge & *Gacha Tickets*.
 
 ### 6.2 Leaderboard
 - **Daily Leaderboard:** Peringkat global harian untuk paket Daily Challenge hari ini.
@@ -181,7 +181,7 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 
 ---
 
-## 7. BONUS Feature: Tema Natal (*Christmas / Winter Krillion*)
+## 7. BONUS Feature: Tema Natal (*Christmas / Winter Shooz*)
 
 Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-toggle manual di Pengaturan:
 - **Stadion Musim Dingin 64-Bit:** Rumput bersalju tipis, **bola sepak oranye/merah hi-vis**, salju pixel turun halus, *fairy lights* di tribun, pohon Natal pixel, dan aksen *candy cane* pada tiang gawang.
@@ -228,11 +228,11 @@ Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-togg
 ## 11. Hal Tertunda (TBD)
 
 Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produk sebelum implementasi final:
-1. **Nama final & domain web** (`Football Krillion` masih working title).
+1. **Domain web.** Nama final sudah dikunci: **Shooz** (pemilik, 28 Desember 2026).
 2. **Daftar awal 100+ prompt trivia terkurasi** beserta tier rarity-nya (harus dikurasi/diverifikasi, dilarang dikarang tanpa cek fakta).
 
 *Keputusan yang sudah dikunci (10–12 Desember 2026):*
-- **Ekonomi gacha (25 Desember 2026):** satu pull 100 *Krill Coins* atau 1 tiket, ×10 tanpa diskon; match yang selesai 20 + poin ÷ 10, Daily yang selesai +80; pemain baru 300 koin, 1 tiket, dan Penguin. Shard dari duplikat C10/R20/SR50/SSR120/UR250, harga *Shard Shop* C80/R160/SR400/SSR1.000/UR2.000. Pull ke-50 yang dijamin memberi Legendary yang belum dimiliki. Hasil simulasi: `docs/pb08-gacha-spec.md` §6.
+- **Ekonomi gacha (25 Desember 2026):** satu pull 100 *Shooz Coins* atau 1 tiket, ×10 tanpa diskon; match yang selesai 20 + poin ÷ 10, Daily yang selesai +80; pemain baru 300 koin, 1 tiket, dan Penguin. Shard dari duplikat C10/R20/SR50/SSR120/UR250, harga *Shard Shop* C80/R160/SR400/SSR1.000/UR2.000. Pull ke-50 yang dijamin memberi Legendary yang belum dimiliki. Hasil simulasi: `docs/pb08-gacha-spec.md` §6.
 - **Bonus skin Casual (26 Desember 2026):** hint berisi inisial satu jawaban *Inside the Box*, atau jumlah huruf dan benua kalau jawabannya negara (tanpa inisial), ditambah negara asal kalau mempersempit jawaban. Benua hanya disebut kalau jawabannya berasal dari beberapa benua, dan jawaban yang inisialnya sendiri sudah diterima (P.S.G.) tidak dipakai; memakai hint tidak mengurangi skor. Poin tambahan dari *Rarity Upgrade* dihitung sebagai Skin Bonus, sedangkan Base tetap nilai jawabannya sendiri. *Common* tetap +0 untuk *Tap In* karena pembulatan. Rumus koin 20 + poin ÷ 10 final. Rincian: `docs/pb09-casual-bonus-spec.md`.
 - **Koleksi pemain (25 Desember 2026):** koin, tiket, shard, skin, dan pity disimpan di server per id perangkat sampai akun ada di `PB10`. Skin yang belum dimiliki terkunci, tetapi bisa dicoba di Locker Room. Banner pertama hanya *All-Star Mix*.
 - **Roster awal skin (25 Desember 2026):** 14 skin di 4 kategori, dengan nama samaran, rarity, nomor, dan Signature Celebration masing-masing: `docs/pb07-roster-signature-spec.md`.

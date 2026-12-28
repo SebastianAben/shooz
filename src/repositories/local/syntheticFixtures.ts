@@ -111,14 +111,14 @@ function buildSyntheticPrompt(seed: SyntheticPromptSeed): TriviaPromptServerReco
         hintEra: seed.tiers.screamer.hintEra,
       },
       {
-        id: `${id}-ans-krillion`,
+        id: `${id}-ans-shoozillion`,
         promptId: id,
         canonicalName: seed.tiers.half_field.canonicalName,
         aliases: [
           ...seed.tiers.half_field.aliases,
           `Fixture Half Field Answer ${n}`,
           `halffield ${n}`,
-          `krillion ${n}`,
+          `shoozillion ${n}`,
         ],
         rarityTier: "half_field",
         basePoints: GOAL_TIER_BASE_POINTS.half_field,

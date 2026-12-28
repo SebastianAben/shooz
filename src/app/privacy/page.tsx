@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Privacy — Football Krillion",
+  title: "Privacy — Shooz",
 };
 
 function Part({ title, children }: { readonly title: string; readonly children: ReactNode }) {
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
             Back to the game
           </Link>
           <h1 className="font-display text-display-2 text-gold">Privacy</h1>
-          <p>What Football Krillion keeps about you, and how to remove it.</p>
+          <p>What Shooz keeps about you, and how to remove it.</p>
         </header>
 
         <Part title="When you play as a guest">

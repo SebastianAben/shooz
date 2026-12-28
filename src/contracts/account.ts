@@ -1,6 +1,6 @@
 import type { GoalTier } from "./game";
 
-export const PLAYER_TAG_HEADER = "x-fk-player-tag" as const;
+export const PLAYER_TAG_HEADER = "x-shooz-player-tag" as const;
 
 export type IdentityEventCode =
   | "PLAYER_CHANGED"
@@ -14,7 +14,7 @@ export interface IdentityEvent {
 }
 
 export interface GuestPreview {
-  readonly krillCoins: number;
+  readonly shoozCoins: number;
   readonly gachaTickets: number;
   readonly jerseyShards: number;
   readonly ownedSkinIds: readonly string[];

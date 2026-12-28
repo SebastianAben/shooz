@@ -4,7 +4,7 @@ import { MATCH_CONFIG, type GameMode, type GoalOutcome } from "@/contracts/game"
 import type { SkinDefinition } from "@/contracts/skins";
 import {
   applyRarityUpgradeIfAvailable,
-  calculateKrillCoinsReward,
+  calculateShoozCoinsReward,
   calculateScoreBreakdown,
   getEffectiveAnswerDurationMs,
   hasAvailableMatchHint,
@@ -54,7 +54,7 @@ const SKIN_R_TIME = makeTestSkin("R", [
 
 const SKIN_SR = makeTestSkin("SR", [
   { type: "score_percent", value: 10, description: "+10% Casual Score" },
-  { type: "krill_coins_percent", value: 10, description: "+10% Krill Coins" },
+  { type: "shooz_coins_percent", value: 10, description: "+10% Shooz Coins" },
 ]);
 
 const SKIN_SSR = makeTestSkin("SSR", [
@@ -103,7 +103,7 @@ describe("casualBonus — strict Ranked & Daily 0-bonus invariant", () => {
         expect(upgrade.upgraded).toBe(false);
         expect(upgrade.consumedUpgrade).toBe(false);
 
-        const coins = calculateKrillCoinsReward(mode, 500, skin);
+        const coins = calculateShoozCoinsReward(mode, 500, skin);
         expect(coins.skinBonusCoins).toBe(0);
         expect(coins.bonusPercent).toBe(0);
         expect(coins.dailyBonusCoins).toBe(
@@ -207,13 +207,13 @@ describe("casualBonus — Casual Mode rarity effects", () => {
     expect(alreadyUsed.consumedUpgrade).toBe(false);
   });
 
-  it("calculates base Krill Coins plus Casual krill_coins_percent bonus", () => {
-    const noBonus = calculateKrillCoinsReward("casual", 500, SKIN_C);
+  it("calculates base Shooz Coins plus Casual shooz_coins_percent bonus", () => {
+    const noBonus = calculateShoozCoinsReward("casual", 500, SKIN_C);
     expect(noBonus.baseCoins).toBeGreaterThan(0);
     expect(noBonus.skinBonusCoins).toBe(0);
     expect(noBonus.totalCoins).toBe(noBonus.baseCoins);
 
-    const srBonus = calculateKrillCoinsReward("casual", 500, SKIN_SR);
+    const srBonus = calculateShoozCoinsReward("casual", 500, SKIN_SR);
     expect(srBonus.baseCoins).toBe(noBonus.baseCoins);
     expect(srBonus.bonusPercent).toBe(10);
     expect(srBonus.skinBonusCoins).toBe(

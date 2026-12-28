@@ -11,7 +11,7 @@ afterEach(cleanup);
 
 const summary = (patch: Partial<MatchSummary>): MatchSummary => ({
   matchId: "m", mode: "casual", totalPrompts: 7, correctCount: 0, baseScore: 270, skinBonusScore: 28, totalScore: 298,
-  maxBaseScore: 700, skinBonusActive: true, equippedSkinId: "skin-samba-star", krillCoinsEarned: 52, gachaTicketsEarned: 0,
+  maxBaseScore: 700, skinBonusActive: true, equippedSkinId: "skin-samba-star", shoozCoinsEarned: 52, gachaTicketsEarned: 0,
   results: [], dailyDateUtc: null, completedAtIso: "2026-12-26T09:00:00Z", ...patch,
 });
 const fullTime = (patch: Partial<MatchSummary>) => render(
@@ -21,11 +21,11 @@ const fullTime = (patch: Partial<MatchSummary>) => render(
 
 describe("Full Time coins", () => {
   it("say which part came from the skin", () => {
-    fullTime({ krillCoinsSkinBonus: 5 });
-    expect(screen.getByText(/\+52 Krill Coins \(5 from your skin\)/)).toBeTruthy();
+    fullTime({ shoozCoinsSkinBonus: 5 });
+    expect(screen.getByText(/\+52 Shooz Coins \(5 from your skin\)/)).toBeTruthy();
   });
   it("say nothing about the skin when it added none", () => {
-    fullTime({ krillCoinsEarned: 47 });
+    fullTime({ shoozCoinsEarned: 47 });
     expect(screen.queryByText(/from your skin/)).toBeNull();
   });
 });
@@ -37,7 +37,7 @@ describe("the lobby", () => {
   );
   it("names every Casual bonus next to the button", () => {
     lobby("casual");
-    expect(screen.getByTestId("lobby-casual-perks").textContent).toBe("+20% score · +10% Krill Coins · 1 rarity upgrade per match");
+    expect(screen.getByTestId("lobby-casual-perks").textContent).toBe("+20% score · +10% Shooz Coins · 1 rarity upgrade per match");
   });
   it.each(["daily", "ranked"] as const)("promises no bonus in %s", (mode) => {
     lobby(mode);

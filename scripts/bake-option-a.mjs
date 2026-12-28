@@ -178,7 +178,7 @@ async function main() {
 
   const vitePort = await getFreePort();
   const cdpPort = await getFreePort();
-  const userDataDir = mkdtempSync(join(tmpdir(), "krillion-option-a-baker-"));
+  const userDataDir = mkdtempSync(join(tmpdir(), "shooz-option-a-baker-"));
 
   const vite = await createViteServer({
     root: ROOT_DIR,

@@ -9,7 +9,7 @@ import {
   type AccountStatus,
 } from "@/contracts/account";
 import { SKIN_RARITIES, type SkinDefinition } from "@/contracts/skins";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { amount } from "@/components/tabs/gachaText";
 import { useDevicePixelRatio } from "@/components/tabs/LockerRoomCanvas";
 import { Sheet } from "@/components/ui/Sheet";
@@ -175,9 +175,9 @@ function SetupForm({
           </ul>
           <p className="tabular flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-secondary">
             <span className="inline-flex items-center gap-1.5">
-              <KrillIcon className="h-4 w-4 shrink-0" />
-              <span className="sr-only">Krill Coins</span>
-              <span className="font-display text-display-1 text-krill">{amount(guest.krillCoins)}</span>
+              <ShoozIcon className="h-4 w-4 shrink-0" />
+              <span className="sr-only">Shooz Coins</span>
+              <span className="font-display text-display-1 text-coin">{amount(guest.shoozCoins)}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               Shards <span className="font-display text-display-1 text-shard">{amount(guest.jerseyShards)}</span>
@@ -191,7 +191,7 @@ function SetupForm({
 
       <div className="grid gap-1.5">
         <NameField
-          id="fk-player-name"
+          id="shooz-player-name"
           label="Your player name"
           value={name}
           onChange={setName}
@@ -388,7 +388,7 @@ function ChangeNameSheet({
     <Sheet open title="Change name" subtitle="You can do this once every 30 days." onClose={onClose}>
       <div className="grid gap-4">
         <div className="grid gap-1.5">
-          <NameField id="fk-new-name" label="New name" value={name} onChange={setName} />
+          <NameField id="shooz-new-name" label="New name" value={name} onChange={setName} />
           <p className="text-xs text-fg-muted">3 to 16 letters, digits or underscores.</p>
           <ErrorText>{error}</ErrorText>
         </div>
@@ -448,7 +448,7 @@ function DeleteAccountSheet({
     >
       <div className="grid gap-4">
         <div className="grid gap-1.5">
-          <NameField id="fk-delete-name" label={`Type ${name} to confirm`} value={typed} onChange={setTyped} />
+          <NameField id="shooz-delete-name" label={`Type ${name} to confirm`} value={typed} onChange={setTyped} />
           <ErrorText>{error}</ErrorText>
         </div>
         <div className="grid gap-2.5">

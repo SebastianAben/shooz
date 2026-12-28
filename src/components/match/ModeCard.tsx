@@ -12,7 +12,7 @@ import type {
   CasualSkinBonusEffect,
   SkinDefinition,
 } from "@/contracts/skins";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import {
   GOAL_TIER_TOKENS,
   SKIN_RARITY_TOKENS,
@@ -39,19 +39,19 @@ export const MODE_DISPLAY_META: Readonly<
     chip: "DAILY",
     title: "Daily Challenge",
     subtitle: "Same 7 prompts for everyone today.",
-    accentVar: "var(--fk-gold)",
+    accentVar: "var(--shooz-gold)",
   },
   casual: {
     chip: "CASUAL",
     title: "Casual Mode",
     subtitle: "Unlimited matches. Your skin boosts your score.",
-    accentVar: "var(--fk-emerald)",
+    accentVar: "var(--shooz-emerald)",
   },
   ranked: {
     chip: "RANKED",
     title: "Ranked Mode",
     subtitle: "Pure skill. Weekly ladder, resets Monday 00:00 UTC.",
-    accentVar: "var(--fk-tier-outside-box)",
+    accentVar: "var(--shooz-tier-outside-box)",
   },
 };
 
@@ -59,8 +59,8 @@ function formatCasualPerkChip(effect: CasualSkinBonusEffect): string {
   switch (effect.type) {
     case "score_percent":
       return `Skin bonus +${effect.value}%`;
-    case "krill_coins_percent":
-      return `+${effect.value}% Krill Coins`;
+    case "shooz_coins_percent":
+      return `+${effect.value}% Shooz Coins`;
     case "match_hint":
       return `${effect.value}× Hint per match`;
     case "extra_time_seconds":
@@ -155,7 +155,7 @@ export interface ModeCardProps {
   readonly casualPerks: readonly CasualSkinBonusEffect[];
   readonly hasEquippedSkin: boolean;
   readonly equippedSkin?: SkinDefinition | null;
-  readonly krillCoins?: number;
+  readonly shoozCoins?: number;
   readonly dailyDateUtc?: string;
   readonly dailyNumber?: number;
   readonly dailyResetAtIso?: string;
@@ -177,7 +177,7 @@ export function ModeCard({
   casualPerks,
   hasEquippedSkin,
   equippedSkin,
-  krillCoins,
+  shoozCoins,
   dailyDateUtc,
   dailyNumber,
   dailyResetAtIso,
@@ -276,10 +276,10 @@ export function ModeCard({
         style={{
           borderWidth: selected ? "2px" : "1px",
           borderStyle: "solid",
-          borderColor: selected ? meta.accentVar : "var(--fk-border-subtle)",
+          borderColor: selected ? meta.accentVar : "var(--shooz-border-subtle)",
           backgroundColor: selected
             ? tintedChipBackground(meta.accentVar)
-            : "var(--fk-bg-raised)",
+            : "var(--shooz-bg-raised)",
         }}
       >
         {/* Top-right 8x8 pixel radio pip (colour is never the only signal) */}
@@ -290,7 +290,7 @@ export function ModeCard({
             backgroundColor: selected ? meta.accentVar : "transparent",
             border: selected
               ? `1px solid ${meta.accentVar}`
-              : "1px solid var(--fk-border-strong)",
+              : "1px solid var(--shooz-border-strong)",
           }}
         />
 
@@ -435,10 +435,10 @@ export function ModeCard({
                       key={`${perk.type}-${perk.value}`}
                       className="notch-chip border px-2 py-0.5 text-xs font-semibold"
                       style={{
-                        color: "var(--fk-emerald)",
-                        borderColor: "var(--fk-emerald)",
+                        color: "var(--shooz-emerald)",
+                        borderColor: "var(--shooz-emerald)",
                         backgroundColor: tintedChipBackground(
-                          "var(--fk-emerald)"
+                          "var(--shooz-emerald)"
                         ),
                       }}
                     >
@@ -455,14 +455,14 @@ export function ModeCard({
                 )}
               </div>
 
-              {krillCoins !== undefined ? (
+              {shoozCoins !== undefined ? (
                 <div className="flex items-center gap-1.5">
                   <span
-                    data-testid="casual-krill-coins"
-                    className="notch-chip tabular inline-flex items-center gap-1.5 border border-line-strong bg-surface px-2 py-0.5 text-xs font-semibold text-krill"
+                    data-testid="casual-shooz-coins"
+                    className="notch-chip tabular inline-flex items-center gap-1.5 border border-line-strong bg-surface px-2 py-0.5 text-xs font-semibold text-coin"
                   >
-                    <KrillIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{krillCoins.toLocaleString("en-US")} Krill Coins</span>
+                    <ShoozIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{shoozCoins.toLocaleString("en-US")} Shooz Coins</span>
                   </span>
                 </div>
               ) : null}
@@ -473,10 +473,10 @@ export function ModeCard({
             <span
               className="notch-chip border px-2 py-0.5 text-xs font-semibold"
               style={{
-                color: "var(--fk-tier-outside-box)",
-                borderColor: "var(--fk-tier-outside-box)",
+                color: "var(--shooz-tier-outside-box)",
+                borderColor: "var(--shooz-tier-outside-box)",
                 backgroundColor: tintedChipBackground(
-                  "var(--fk-tier-outside-box)"
+                  "var(--shooz-tier-outside-box)"
                 ),
               }}
             >

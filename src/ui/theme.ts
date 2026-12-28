@@ -2,8 +2,8 @@ import { THEME_IDS, type ThemeId } from "@/contracts/game";
 import type { UserPreferencesRepository } from "@/contracts/repositories";
 import { createLocalUserPreferencesRepository } from "@/repositories/local/userPreferencesRepository";
 
-export const THEME_COOKIE_NAME = "fk_theme" as const;
-export const MOTION_COOKIE_NAME = "fk_motion" as const;
+export const THEME_COOKIE_NAME = "shooz_theme" as const;
+export const MOTION_COOKIE_NAME = "shooz_motion" as const;
 export const THEME_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
 export type MotionPreference = "system" | "reduce" | "full";
@@ -29,7 +29,7 @@ export function isMotionPreference(value: unknown): value is MotionPreference {
 }
 
 /**
- * Winter Krillion ("christmas") is the seasonal default during December (month index 11).
+ * Winter Shooz ("christmas") is the seasonal default during December (month index 11).
  * Outside December, defaults to Matchday Night ("matchday").
  */
 export function getDefaultThemeForDate(now: Date = new Date()): ThemeId {
@@ -37,7 +37,7 @@ export function getDefaultThemeForDate(now: Date = new Date()): ThemeId {
 }
 
 /**
- * Resolves the initial theme from an explicit fk_theme cookie if valid,
+ * Resolves the initial theme from an explicit shooz_theme cookie if valid,
  * otherwise falls back to the seasonal December default.
  */
 export function resolveInitialTheme(
@@ -99,7 +99,7 @@ export function buildCookieAssignment(
 
 /**
  * Client-side theme setter:
- * 1. Writes the fk_theme cookie for SSR consistency on next load.
+ * 1. Writes the shooz_theme cookie for SSR consistency on next load.
  * 2. Updates <html data-theme="..."> immediately with zero reload.
  * 3. Mirrors the choice to UserPreferencesRepository.
  */

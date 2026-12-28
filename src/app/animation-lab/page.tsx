@@ -3,7 +3,7 @@ import { AnimationLabView } from "@/prototypes/animation-lab/AnimationLabView";
 import { ProductionClipInspector } from "@/prototypes/animation-lab/ProductionClipInspector";
 
 export const metadata: Metadata = {
-  title: "Animation Lab — Football Krillion",
+  title: "Animation Lab — Shooz",
 };
 
 export default function AnimationLabPage() {

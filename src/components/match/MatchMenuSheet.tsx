@@ -3,14 +3,14 @@
 import { Snowflake, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { GameMode, ThemeId } from "@/contracts/game";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { Sheet } from "@/components/ui/Sheet";
 import type { MotionPreference } from "@/ui/theme";
 
 export interface MatchMenuSheetProps {
   readonly open: boolean;
   readonly mode?: GameMode;
-  readonly krillCoins?: number;
+  readonly shoozCoins?: number;
   readonly clockRunning: boolean;
   readonly theme: ThemeId;
   readonly isMuted: boolean;
@@ -35,7 +35,7 @@ export function MatchMenuSheet({
   open,
   mode = "casual",
   clockRunning,
-  krillCoins,
+  shoozCoins,
   theme,
   isMuted,
   motionPref,
@@ -99,13 +99,13 @@ export function MatchMenuSheet({
         </div>
       ) : (
         <div className="space-y-4">
-          {krillCoins !== undefined ? (
+          {shoozCoins !== undefined ? (
             <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-raised px-3 py-2.5 min-[420px]:hidden">
               <span className="flex items-center gap-2 text-sm font-semibold text-fg">
-                <KrillIcon className="h-4 w-4" /> Krill Coins
+                <ShoozIcon className="h-4 w-4" /> Shooz Coins
               </span>
-              <span className="tabular font-display text-display-1 text-krill">
-                {krillCoins.toLocaleString("en-US")}
+              <span className="tabular font-display text-display-1 text-coin">
+                {shoozCoins.toLocaleString("en-US")}
               </span>
             </div>
           ) : null}
@@ -134,16 +134,16 @@ export function MatchMenuSheet({
             </button>
           </div>
 
-          {/* Winter Krillion Theme Toggle */}
+          {/* Winter Shooz Theme Toggle */}
           <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-raised px-3 py-2.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-fg">
               <Snowflake className="h-4 w-4 text-frost" aria-hidden="true" />
-              <span>Winter Krillion theme</span>
+              <span>Winter Shooz theme</span>
             </div>
             <button
               type="button"
               role="switch"
-              aria-label="Winter Krillion theme"
+              aria-label="Winter Shooz theme"
               aria-checked={theme === "christmas"}
               onClick={onToggleTheme}
               className="tactile-press notch-chip inline-flex h-11 min-w-16 items-center justify-center border border-line-strong bg-surface px-3 text-xs font-semibold text-fg"

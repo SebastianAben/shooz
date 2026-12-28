@@ -22,8 +22,8 @@ export function readStageLayoutInsets(element: HTMLElement, width: number, heigh
   return resolveStageLayoutInsets(
     width,
     height,
-    parseFloat(styles.getPropertyValue("--fk-safe-top")) || 0,
-    parseFloat(styles.getPropertyValue("--fk-safe-bottom")) || 0
+    parseFloat(styles.getPropertyValue("--shooz-safe-top")) || 0,
+    parseFloat(styles.getPropertyValue("--shooz-safe-bottom")) || 0
   );
 }
 
@@ -68,11 +68,11 @@ export interface CountdownTokenSpec {
 }
 
 export const GOAL_TIER_COLOR = {
-  tap_in: "var(--fk-tier-tap-in)",
-  inside_box: "var(--fk-tier-inside-box)",
-  outside_box: "var(--fk-tier-outside-box)",
-  screamer: "var(--fk-tier-screamer)",
-  half_field: "var(--fk-tier-half-field)",
+  tap_in: "var(--shooz-tier-tap-in)",
+  inside_box: "var(--shooz-tier-inside-box)",
+  outside_box: "var(--shooz-tier-outside-box)",
+  screamer: "var(--shooz-tier-screamer)",
+  half_field: "var(--shooz-tier-half-field)",
 } as const satisfies Record<GoalTier, string>;
 
 export const GOAL_TIER_TOKENS = {
@@ -83,7 +83,7 @@ export const GOAL_TIER_TOKENS = {
     shortLabel: "Tap In",
     points: 10,
     pips: 1,
-    inkVar: "var(--fk-bg-base)",
+    inkVar: "var(--shooz-bg-base)",
   },
   inside_box: {
     tier: "inside_box",
@@ -92,7 +92,7 @@ export const GOAL_TIER_TOKENS = {
     shortLabel: "Inside the Box",
     points: 25,
     pips: 2,
-    inkVar: "var(--fk-bg-base)",
+    inkVar: "var(--shooz-bg-base)",
   },
   outside_box: {
     tier: "outside_box",
@@ -101,7 +101,7 @@ export const GOAL_TIER_TOKENS = {
     shortLabel: "Outside the Box",
     points: 50,
     pips: 3,
-    inkVar: "var(--fk-bg-base)",
+    inkVar: "var(--shooz-bg-base)",
   },
   screamer: {
     tier: "screamer",
@@ -110,7 +110,7 @@ export const GOAL_TIER_TOKENS = {
     shortLabel: "Screamer",
     points: 75,
     pips: 4,
-    inkVar: "var(--fk-bg-base)",
+    inkVar: "var(--shooz-bg-base)",
   },
   half_field: {
     tier: "half_field",
@@ -119,7 +119,7 @@ export const GOAL_TIER_TOKENS = {
     shortLabel: "Half Field Shot",
     points: 100,
     pips: 5,
-    inkVar: "var(--fk-bg-base)",
+    inkVar: "var(--shooz-bg-base)",
   },
 } as const satisfies Record<GoalTier, GoalTierTokenSpec>;
 
@@ -131,21 +131,21 @@ export const GOAL_OUTCOME_TOKENS = {
   half_field: { ...GOAL_TIER_TOKENS.half_field, outcome: "half_field" },
   miss: {
     outcome: "miss",
-    colorVar: "var(--fk-text-muted)",
+    colorVar: "var(--shooz-text-muted)",
     label: "SAVED!",
     shortLabel: "No Goal",
     points: 0,
     pips: 0,
-    inkVar: "var(--fk-bg-base)",
+    inkVar: "var(--shooz-bg-base)",
   },
 } as const satisfies Record<GoalOutcome, GoalOutcomeTokenSpec>;
 
 export const RARITY_COLOR = {
-  C: "var(--fk-rarity-c)",
-  R: "var(--fk-rarity-r)",
-  SR: "var(--fk-rarity-sr)",
-  SSR: "var(--fk-rarity-ssr)",
-  UR: "var(--fk-rarity-ur)",
+  C: "var(--shooz-rarity-c)",
+  R: "var(--shooz-rarity-r)",
+  SR: "var(--shooz-rarity-sr)",
+  SSR: "var(--shooz-rarity-ssr)",
+  UR: "var(--shooz-rarity-ur)",
 } as const satisfies Record<SkinRarity, string>;
 
 export const SKIN_RARITY_TOKENS = {
@@ -197,9 +197,9 @@ export const SKIN_RARITY_TOKENS = {
 } as const satisfies Record<SkinRarity, SkinRarityTokenSpec>;
 
 export const COUNTDOWN_COLOR = {
-  safe: "var(--fk-clock-safe)",
-  warning: "var(--fk-clock-warning)",
-  critical: "var(--fk-clock-critical)",
+  safe: "var(--shooz-clock-safe)",
+  warning: "var(--shooz-clock-warning)",
+  critical: "var(--shooz-clock-critical)",
 } as const satisfies Record<CountdownState, string>;
 
 export const COUNTDOWN_TOKENS = {
@@ -244,5 +244,5 @@ export function getCountdownToken(msLeft: number): CountdownTokenSpec {
  * Computes the WCAG-verified 14% tinted chip fill per docs/design-system.md §3.5.
  */
 export function tintedChipBackground(colorVar: string): string {
-  return `color-mix(in srgb, ${colorVar} 14%, var(--fk-bg-raised))`;
+  return `color-mix(in srgb, ${colorVar} 14%, var(--shooz-bg-raised))`;
 }

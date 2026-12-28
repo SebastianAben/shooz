@@ -384,7 +384,7 @@ Other animal skins follow the same rule: full-body replacement, back-view silhou
 
 | System | Back-view rule |
 | --- | --- |
-| Trails (PB04 §5.7) | Samples are stored **in 3D** and re-projected every frame (they stay glued through dollies). Width = `min(spec width, floor(LOD/2))`. Tier mapping unchanged: none / `chalk_streak` / `cyan_ribbon` / `blaze` / `krillion_comet` (+ lightning), grey ribbon for the fingertip save. |
+| Trails (PB04 §5.7) | Samples are stored **in 3D** and re-projected every frame (they stay glued through dollies). Width = `min(spec width, floor(LOD/2))`. Tier mapping unchanged: none / `chalk_streak` / `cyan_ribbon` / `blaze` / `shoozillion_comet` (+ lightning), grey ribbon for the fingertip save. |
 | Shake (PB04 §5.4) | Unchanged: trauma², max **±8 × ±6 px**, 1.6/s real-time decay, applied after projection to the scene root. The DOM never shakes. |
 | Hit-stop (PB04 §5.5) | Unchanged: freezes the animation clock (camera curve included). Shake, banner and audio keep running. Cap 150 ms, Reduce motion 83 ms. |
 | `snow_puff` | At projected contact points. Use `snow_puff_s` (8×6) where `depth > 14 m` (keeper dives at the M and S LODs). |
@@ -459,9 +459,9 @@ Rows 1–3 are inside the 6-yard box, 4–6 are around the penalty spot, 7–9 a
 | 10 | 2700 | 700 | 1000 | 50 | 117 (bar) | 0.85 (6) | `blaze` | `blast` (+200 ms) | – | `snowburst` + fireworks |
 | 11 | 2800 | 800 | 1133 | 33 impact frame + 100 | 100 | 0.85 (6) | `blaze` | `blast` | – | `snowburst` + fireworks |
 | 12 | 2700 | 650 | 1250 | 50 | 117 | 0.85 (6) | `blaze` | `blast` | – | `snowburst` + fireworks |
-| 13 | 3400 | 500 | 2067 | 67 | 150 | 1.0 (8) | `krillion_comet` | `legend` | 400 ms @ 0.35× | `aurora_flash` + `sleigh_silhouette` |
-| 14 | 3500 | 600 | 1867 | 33 impact frame + 34 | 150 | 1.0 (8) | `krillion_comet` + lightning | `legend` | 300 ms @ 0.35× | `aurora_flash` + `sleigh_silhouette` |
-| 15 | 3500 | 700 | 2267 | 67 | 150 + 2× punch-in | 1.0 (8) | `krillion_comet` | `legend` | 300 ms @ 0.35× | `aurora_flash` + `sleigh_silhouette` |
+| 13 | 3400 | 500 | 2067 | 67 | 150 | 1.0 (8) | `shoozillion_comet` | `legend` | 400 ms @ 0.35× | `aurora_flash` + `sleigh_silhouette` |
+| 14 | 3500 | 600 | 1867 | 33 impact frame + 34 | 150 | 1.0 (8) | `shoozillion_comet` + lightning | `legend` | 300 ms @ 0.35× | `aurora_flash` + `sleigh_silhouette` |
+| 15 | 3500 | 700 | 2267 | 67 | 150 + 2× punch-in | 1.0 (8) | `shoozillion_comet` | `legend` | 300 ms @ 0.35× | `aurora_flash` + `sleigh_silhouette` |
 | 16 | 1700 | 400 | 700 | – | 83 (glove) | 0.3 (1) | grey ribbon | `brush` (+200 ms) | – | – |
 | 17 | 1700 | 400 | 620 | – | 100 (post) | 0.5 (2) | `chalk_streak` | none | – | – |
 | 18 | 1700 | 400 | 1000 | – | 0 | 0 (0) | `chalk_streak` | none | – | – |

@@ -70,8 +70,8 @@ export function Toast({ toast, isInMatch, onDismiss }: ToastProps) {
           : "translate-y-2 opacity-0"
       }`}
       style={isInMatch || toast?.atTop ? {
-        top: "calc(var(--fk-hud-bottom-now) + 8px)",
-        transform: "translateY(var(--fk-vv-top))",
+        top: "calc(var(--shooz-hud-bottom-now) + 8px)",
+        transform: "translateY(var(--shooz-vv-top))",
       } : { bottom: "calc(76px + env(safe-area-inset-bottom))" }}
     >
       {toast ? (

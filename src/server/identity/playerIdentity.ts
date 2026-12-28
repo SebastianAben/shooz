@@ -5,7 +5,7 @@ import type { NextResponse } from "next/server";
 import { PLAYER_TAG_HEADER } from "@/contracts/account";
 import { DEVICE_ID_COOKIE } from "@/contracts/gacha";
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
-import { getDb, logDbError, players, type FootballKrillionDb } from "@/db";
+import { getDb, logDbError, players, type ShoozDb } from "@/db";
 import {
   getAuthConfig,
   getAuthInstance,
@@ -78,6 +78,7 @@ const playerContextStorage = new AsyncLocalStorage<ResolvedPlayer>();
  */
 export function computePlayerTag(playerId: string): string {
   const hex = createHash("sha256")
+    // "fk" is from the old game name. Changing it would change every player tag.
     .update(`fk-player-tag:v1:${playerId.toLowerCase()}`)
     .digest("hex");
   return `pt_${hex.slice(0, 24)}`;
@@ -163,7 +164,7 @@ export function assertMatchingPlayerTag(
 }
 
 export async function touchPlayerLastSeenIfStale(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   playerId: string,
   lastSeenAt: Date
 ): Promise<void> {
@@ -265,7 +266,7 @@ export function checkAccountSession(
 }
 
 async function lookupAccountPlayer(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   userId: string
 ): Promise<{ readonly id: string; readonly lastSeenAt: Date }> {
   try {
@@ -294,7 +295,7 @@ async function lookupAccountPlayer(
 }
 
 async function lookupAndGuardGuestPlayer(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   playerId: string
 ): Promise<{ readonly lastSeenAt: Date } | null> {
   try {
@@ -369,7 +370,7 @@ export async function resolvePlayer(
     };
   }
 
-  const headerId = request.headers.get("x-fk-client-id");
+  const headerId = request.headers.get("x-shooz-client-id");
   const rawCandidate =
     headerId !== null ? headerId : options.fallbackGuestDeviceId;
 
@@ -378,7 +379,7 @@ export async function resolvePlayer(
       throw new TriviaServiceError(
         400,
         "INVALID_CLIENT_ID",
-        "A valid device UUID is required in the x-fk-client-id header."
+        "A valid device UUID is required in the x-shooz-client-id header."
       );
     }
     assertMatchingPlayerTag(request, undefined);
@@ -389,7 +390,7 @@ export async function resolvePlayer(
     throw new TriviaServiceError(
       400,
       "INVALID_CLIENT_ID",
-      "A valid device UUID is required in the x-fk-client-id header."
+      "A valid device UUID is required in the x-shooz-client-id header."
     );
   }
 
@@ -417,7 +418,7 @@ export async function resolvePlayer(
 
 /** The guest of this browser, also while somebody is signed in. */
 export function readGuestDeviceId(request: Request): string | null {
-  const fromHeader = request.headers.get("x-fk-client-id")?.trim();
+  const fromHeader = request.headers.get("x-shooz-client-id")?.trim();
   if (fromHeader && DEVICE_ID_PATTERN.test(fromHeader)) {
     return fromHeader.toLowerCase();
   }

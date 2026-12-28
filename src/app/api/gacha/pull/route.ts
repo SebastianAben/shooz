@@ -40,11 +40,11 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
       );
     }
 
-    if (body.payWith !== "krill_coins" && body.payWith !== "gacha_tickets") {
+    if (body.payWith !== "shooz_coins" && body.payWith !== "gacha_tickets") {
       throw new TriviaServiceError(
         400,
         "INVALID_PAYMENT",
-        'payWith must be "krill_coins" or "gacha_tickets".'
+        'payWith must be "shooz_coins" or "gacha_tickets".'
       );
     }
 

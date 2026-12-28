@@ -10,51 +10,51 @@ export interface StorageKeyDefinition {
 }
 
 export const COMPLETED_MATCH_STORAGE_PREFIX =
-  "football_krillion:completed_local_match:v1:";
-export const PLAYER_TAG_STORAGE_KEY = "football_krillion:player_tag:v1";
+  "shooz:completed_local_match:v1:";
+export const PLAYER_TAG_STORAGE_KEY = "shooz:player_tag:v1";
 
 /**
- * Single source of truth classifying every `football_krillion:` and `fk_` storage/cookie key
+ * Single source of truth classifying every `shooz:` and `shooz_` storage/cookie key
  * in `src/` as either "device" (survives sign-out) or "player" (wiped on sign-out and non-bring login).
  */
 export const STORAGE_KEYS = [
   {
-    key: "fk_theme",
+    key: "shooz_theme",
     match: "exact",
     scope: "device",
     medium: "cookie",
     note: "Visual theme preference (matchday/christmas).",
   },
   {
-    key: "fk_motion",
+    key: "shooz_motion",
     match: "exact",
     scope: "device",
     medium: "cookie",
     note: "Reduced motion preference.",
   },
   {
-    key: "fk_device_id",
+    key: "shooz_device_id",
     match: "exact",
     scope: "device",
     medium: "cookie",
     note: "Guest device UUID backup cookie; cleared by server only on bring.",
   },
   {
-    key: "football_krillion:device_id:v1",
+    key: "shooz:device_id:v1",
     match: "exact",
     scope: "device",
     medium: "localStorage",
     note: "Guest device UUID; stays on sign-out unless moved to an account.",
   },
   {
-    key: "football_krillion:user_preferences:v1",
+    key: "shooz:user_preferences:v1",
     match: "exact",
     scope: "device",
     medium: "localStorage",
     note: "Device preferences (sound, theme, reducedMotion stay; goalSkinId and equippedSkinId cleared on player switch).",
   },
   {
-    key: "fk_session_marker",
+    key: "shooz_session_marker",
     match: "exact",
     scope: "player",
     medium: "cookie",
@@ -68,28 +68,28 @@ export const STORAGE_KEYS = [
     note: "Opaque tag of the last active player to detect non-bring logins.",
   },
   {
-    key: "football_krillion:wallet_view:v1",
+    key: "shooz:wallet_view:v1",
     match: "exact",
     scope: "player",
     medium: "localStorage",
     note: "Cached server wallet snapshot tagged by player.",
   },
   {
-    key: "football_krillion:open_pull:v1",
+    key: "shooz:open_pull:v1",
     match: "exact",
     scope: "player",
     medium: "sessionStorage",
     note: "Unfinished gacha pull tagged by player.",
   },
   {
-    key: "football_krillion:daily_progress:v1",
+    key: "shooz:daily_progress:v1",
     match: "exact",
     scope: "player",
     medium: "localStorage",
     note: "Local Daily streak and history cache.",
   },
   {
-    key: "football_krillion:recent_matches:v1",
+    key: "shooz:recent_matches:v1",
     match: "exact",
     scope: "player",
     medium: "localStorage",
@@ -103,7 +103,7 @@ export const STORAGE_KEYS = [
     note: "Prefix for completed local match summaries.",
   },
   {
-    key: "fk_reports",
+    key: "shooz_reports",
     match: "exact",
     scope: "player",
     medium: "localStorage",

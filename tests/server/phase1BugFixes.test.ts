@@ -252,7 +252,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const res = await answerMatchRoute(
       new NextRequest(`http://localhost/api/matches/${match.matchId}/answer`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-fk-client-id": DEVICE_A },
+        headers: { "Content-Type": "application/json", "x-shooz-client-id": DEVICE_A },
         body: JSON.stringify({
           promptId: match.prompts[0]!.id,
           rawInput: "",
@@ -278,7 +278,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const res2 = await answerMatchRoute(
       new NextRequest(`http://localhost/api/matches/${match.matchId}/answer`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-fk-client-id": DEVICE_A },
+        headers: { "Content-Type": "application/json", "x-shooz-client-id": DEVICE_A },
         body: JSON.stringify({
           promptId: match.prompts[1]!.id,
           rawInput: "",
@@ -372,13 +372,13 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const wrongAuth = await createReportRoute(
       new NextRequest("http://localhost/api/reports", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-fk-client-id": DEVICE_B },
+        headers: { "Content-Type": "application/json", "x-shooz-client-id": DEVICE_B },
         body: JSON.stringify({ matchId: match.matchId, promptId, answer: "Zidane", note: "" }),
       })
     );
     expect(wrongAuth.status).toBe(403);
 
-    // Owner via createApiRepositories -> sends x-fk-client-id and succeeds (201)
+    // Owner via createApiRepositories -> sends x-shooz-client-id and succeeds (201)
     const { triviaRepo, matchRepo } = createApiRepositories({
       fetchImpl: async (input, init) => {
         const url = String(input).startsWith("http") ? String(input) : `http://localhost${String(input)}`;
@@ -465,7 +465,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       statusCode: 404,
       code: "MATCH_NOT_FOUND",
       details: { matchId: "m-123" },
-      [Symbol.for("football_krillion.TriviaServiceError")]: true,
+      [Symbol.for("shooz.TriviaServiceError")]: true,
     });
     expect(crossReloadError instanceof TriviaServiceError).toBe(false);
 
@@ -514,7 +514,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     await completeMatchRoute(
       new NextRequest(`http://localhost/api/matches/${matchId}/complete`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-fk-client-id": DEVICE_A },
+        headers: { "Content-Type": "application/json", "x-shooz-client-id": DEVICE_A },
         body: JSON.stringify({ forfeit: true }),
       }),
       { params: Promise.resolve({ matchId }) }
@@ -575,7 +575,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     }
   });
 
-  it("USER DECISION: Daily with only timeouts followed by quit/forfeit yields 0 Krill Coins and forfeitedWithoutAnswers=true", async () => {
+  it("USER DECISION: Daily with only timeouts followed by quit/forfeit yields 0 Shooz Coins and forfeitedWithoutAnswers=true", async () => {
     const dataset = buildDataset(20);
     let nowMs = BASE_TIME;
     const service = createServerTriviaService({
@@ -598,7 +598,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       DEVICE_A
     );
     expect(timeoutForfeit.summary.forfeitedWithoutAnswers).toBe(true);
-    expect(timeoutForfeit.summary.krillCoinsEarned).toBe(0);
+    expect(timeoutForfeit.summary.shoozCoinsEarned).toBe(0);
 
     // Case 2: player actively submits a wrong answer on prompt 1, then quits Daily -> NOT forfeitedWithoutAnswers,
     // and under PB08 coin rules quitting yields 0 base coins + points/10 = 0 coins.
@@ -615,7 +615,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       DEVICE_B
     );
     expect(submittedForfeit.summary.forfeitedWithoutAnswers).toBeUndefined();
-    expect(submittedForfeit.summary.krillCoinsEarned).toBe(0);
+    expect(submittedForfeit.summary.shoozCoinsEarned).toBe(0);
   });
 
   it("route handler advance/hint work with the new idempotency and preview guards", async () => {
@@ -637,7 +637,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
     const earlyHint = await hintMatchRoute(
       new NextRequest(`http://localhost/api/matches/${match.matchId}/hint`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-fk-client-id": DEVICE_A },
+        headers: { "Content-Type": "application/json", "x-shooz-client-id": DEVICE_A },
         body: JSON.stringify({ promptId: match.prompts[0]!.id }),
       }),
       { params: Promise.resolve({ matchId: match.matchId }) }
@@ -651,7 +651,7 @@ describe("Phase 1 bug fixes — server & persistence", () => {
       advanceMatchRoute(
         new NextRequest(`http://localhost/api/matches/${match.matchId}/advance`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-fk-client-id": DEVICE_A },
+          headers: { "Content-Type": "application/json", "x-shooz-client-id": DEVICE_A },
           body: JSON.stringify({ fromPromptIndex: 0 }),
         }),
         { params: Promise.resolve({ matchId: match.matchId }) }

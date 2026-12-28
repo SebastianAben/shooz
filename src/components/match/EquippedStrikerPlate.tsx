@@ -48,7 +48,7 @@ export function EquippedStrikerPlate({
         onClick={onPress}
         aria-label={`Change striker. Equipped: ${name}. ${modeLine}`}
         className="tactile-press notch-chip flex w-full min-h-11 max-w-full items-center gap-1.5 border border-line-strong px-2 py-1 text-left sm:gap-2 sm:px-2.5 sm:py-1.5"
-        style={{ backgroundColor: "var(--fk-scrim)" }}
+        style={{ backgroundColor: "var(--shooz-scrim)" }}
       >
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">

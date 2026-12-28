@@ -259,7 +259,7 @@ export function paintTunnel(out: Uint8ClampedArray, shape: TunnelShape, light: T
 export function hoardings({ w, cx, feet, hw }: TunnelShape) {
   const list: { readonly x: number; readonly y: number; readonly text: string; readonly color: string }[] = [];
   for (let k = -8; k < 8; k += 1) {
-    const text = (((k % 2) + 2) % 2) === 1 ? "FOOTBALL" : "KRILLION";
+    const text = (((k % 2) + 2) % 2) === 1 ? "FOOTBALL" : "SHOOZ";
     const x = cx + k * 104 + Math.round((104 - text.length * 6) / 2);
     const right = x + text.length * 6;
     if (x < 0 || right > w || (right > cx - hw - 13 && x < cx + hw + 13)) continue;

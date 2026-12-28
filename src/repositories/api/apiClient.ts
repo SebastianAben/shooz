@@ -74,9 +74,9 @@ export interface ApiClientOptions {
 }
 
 export interface ApiRequestBehavior {
-  /** Whether to attach `x-fk-player-tag` on mutating requests (default true). */
+  /** Whether to attach `x-shooz-player-tag` on mutating requests (default true). */
   readonly sendPlayerTag?: boolean;
-  /** Whether to inspect `x-fk-player-tag` from the response (default true). */
+  /** Whether to inspect `x-shooz-player-tag` from the response (default true). */
   readonly observePlayerTag?: boolean;
 }
 
@@ -148,7 +148,7 @@ export function clearApiMatchSessionBridge(bridge: ApiMatchSessionBridge): void 
 
 export function getMatchClientHeaders(bridge: ApiMatchSessionBridge, matchId: string): HeadersInit | undefined {
   const clientId = bridge.clientIdsByMatchId.get(matchId) ?? getDeviceId();
-  return clientId ? { "x-fk-client-id": clientId } : undefined;
+  return clientId ? { "x-shooz-client-id": clientId } : undefined;
 }
 
 /** Drops everything kept for older matches, so a long session does not grow. */

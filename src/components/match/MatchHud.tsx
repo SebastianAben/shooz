@@ -2,7 +2,7 @@
 
 import { Menu, Snowflake, Volume2, VolumeX, Wind } from "lucide-react";
 import { memo } from "react";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import type { GameMode, ThemeId } from "@/contracts/game";
 import type { MotionPreference } from "@/ui/theme";
 import { GOAL_TIER_TOKENS, tintedChipBackground } from "@/ui/tokens";
@@ -19,7 +19,7 @@ export interface MatchHudProps {
   readonly skinBonusScore: number;
   readonly skinBonusActive: boolean;
   readonly compact: boolean;
-  readonly krillCoins: number;
+  readonly shoozCoins: number;
   readonly onOpenMenu: () => void;
   // Desktop-only right controls
   readonly theme: ThemeId;
@@ -60,7 +60,7 @@ export const MatchHud = memo(function MatchHud({
   skinBonusScore,
   skinBonusActive,
   compact,
-  krillCoins,
+  shoozCoins,
   onOpenMenu,
   theme,
   isMuted,
@@ -90,7 +90,7 @@ export const MatchHud = memo(function MatchHud({
       </button>
       <div className="flex shrink-0 items-center gap-2">
         <span data-testid="hud-wordmark" className="font-display wordmark-shadow hidden whitespace-nowrap text-display-2 text-gold uppercase min-[1280px]:inline">
-          FOOTBALL KRILLION
+          SHOOZ
         </span>
         <span
           data-testid="hud-mode"
@@ -136,19 +136,19 @@ export const MatchHud = memo(function MatchHud({
             data-testid="hud-skin-bonus-pill"
             aria-label={`Skin bonus ${skinBonusScore}`}
             className="notch-chip tabular whitespace-nowrap border border-emerald px-1.5 py-0.5 font-display text-display-1 text-emerald"
-            style={{ backgroundColor: tintedChipBackground("var(--fk-emerald)") }}
+            style={{ backgroundColor: tintedChipBackground("var(--shooz-emerald)") }}
           >
             +{skinBonusScore}<span className="hidden md:inline"> Skin bonus</span>
           </span>
         ) : null}
         <div
-          aria-label={`Krill Coins ${krillCoins.toLocaleString("en-US")}`}
-          data-testid="hud-krill-coins"
+          aria-label={`Shooz Coins ${shoozCoins.toLocaleString("en-US")}`}
+          data-testid="hud-shooz-coins"
           className="notch-chip hidden items-center gap-1 border border-line-strong bg-raised px-1.5 py-0.5 min-[420px]:inline-flex"
         >
-          <KrillIcon className="h-4 w-4 shrink-0" />
-          <span className="tabular font-display text-display-1 text-krill">
-            {krillCoins.toLocaleString("en-US")}
+          <ShoozIcon className="h-4 w-4 shrink-0" />
+          <span className="tabular font-display text-display-1 text-coin">
+            {shoozCoins.toLocaleString("en-US")}
           </span>
         </div>
 
@@ -157,8 +157,8 @@ export const MatchHud = memo(function MatchHud({
             type="button"
             onClick={onToggleTheme}
             aria-pressed={theme === "christmas"}
-            aria-label={`Winter Krillion theme: ${theme === "christmas" ? "On" : "Off"}`}
-            title="Winter Krillion theme"
+            aria-label={`Winter Shooz theme: ${theme === "christmas" ? "On" : "Off"}`}
+            title="Winter Shooz theme"
             data-sfx="tap"
             className={`tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border px-2.5 ${
               theme === "christmas"

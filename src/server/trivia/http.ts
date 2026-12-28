@@ -14,7 +14,7 @@ export function jsonNoStore<T>(body: T, status = 200): NextResponse<T> {
 }
 
 export function getMatchClientId(request: NextRequest): string | undefined {
-  return request.headers.get("x-fk-client-id") ?? undefined;
+  return request.headers.get("x-shooz-client-id") ?? undefined;
 }
 
 export function requireClientId(request: NextRequest): string {
@@ -23,7 +23,7 @@ export function requireClientId(request: NextRequest): string {
     throw new TriviaServiceError(
       400,
       "INVALID_CLIENT_ID",
-      "A valid device UUID is required in the x-fk-client-id header."
+      "A valid device UUID is required in the x-shooz-client-id header."
     );
   }
   return raw.toLowerCase();

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { FastForward } from "lucide-react";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { SKIN_RARITIES, type GachaPullItem, type SkinDefinition } from "@/contracts/skins";
 import type { TunnelCue, TunnelScene } from "@/engine/tunnel/player";
 import type { TunnelView } from "@/engine/tunnel/layout";
@@ -276,7 +276,7 @@ function AgainButton({ again }: { readonly again: NonNullable<GachaRevealProps["
     <button type="button" disabled={again.disabled} onClick={again.onPress} aria-label={`${again.label} for ${again.price}`} className="btn btn-secondary">
       <span className="btn-face gacha-two">
         {again.label}
-        <small>{again.price.endsWith("coins") ? <KrillIcon className="h-3.5 w-3.5" /> : null}{again.price}</small>
+        <small>{again.price.endsWith("coins") ? <ShoozIcon className="h-3.5 w-3.5" /> : null}{again.price}</small>
       </span>
     </button>
   );

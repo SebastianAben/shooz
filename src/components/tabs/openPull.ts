@@ -16,7 +16,7 @@ export interface OpenPull {
   readonly playerTag?: string | null;
 }
 
-const KEY = "football_krillion:open_pull:v1";
+const KEY = "shooz:open_pull:v1";
 /** For a browser that blocks storage. */
 let memory: string | null = null;
 

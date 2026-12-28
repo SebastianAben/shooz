@@ -8,7 +8,7 @@ import {
   authVerifications,
   getDb,
   getPgErrorCode,
-  type FootballKrillionDb,
+  type ShoozDb,
 } from "@/db";
 import {
   SESSION_MARKER_COOKIE,
@@ -48,7 +48,7 @@ function extractSafeErrorSummary(value: unknown): string | null {
   return code ? `(${code}) ${cleanMsg}` : cleanMsg;
 }
 
-function buildAuthInstance(config: ResolvedAuthEnv, db: FootballKrillionDb) {
+function buildAuthInstance(config: ResolvedAuthEnv, db: ShoozDb) {
   return betterAuth({
     baseURL: config.baseUrl,
     secret: config.secret,
@@ -156,12 +156,12 @@ function buildAuthInstance(config: ResolvedAuthEnv, db: FootballKrillionDb) {
   });
 }
 
-export type FootballKrillionAuth = ReturnType<typeof buildAuthInstance>;
+export type ShoozAuth = ReturnType<typeof buildAuthInstance>;
 
 interface GlobalAuthContainer {
-  __fkBetterAuth?: FootballKrillionAuth;
-  __fkBetterAuthKey?: string;
-  __fkBetterAuthDb?: FootballKrillionDb;
+  __shoozBetterAuth?: ShoozAuth;
+  __shoozBetterAuthKey?: string;
+  __shoozBetterAuthDb?: ShoozDb;
 }
 
 const globalForAuth = globalThis as unknown as GlobalAuthContainer;
@@ -184,7 +184,7 @@ function configFingerprint(config: ResolvedAuthEnv): string {
  * Lazily returns the Better Auth instance when all 5 auth env vars are set, or null otherwise.
  * Never throws at import or build time when env vars are missing.
  */
-export function getAuthInstance(): FootballKrillionAuth | null {
+export function getAuthInstance(): ShoozAuth | null {
   const state = getAuthConfig();
   if (!state.enabled) {
     return null;
@@ -197,24 +197,24 @@ export function getAuthInstance(): FootballKrillionAuth | null {
 
   const key = configFingerprint(state.config);
   if (
-    globalForAuth.__fkBetterAuth &&
-    globalForAuth.__fkBetterAuthKey === key &&
-    globalForAuth.__fkBetterAuthDb === db
+    globalForAuth.__shoozBetterAuth &&
+    globalForAuth.__shoozBetterAuthKey === key &&
+    globalForAuth.__shoozBetterAuthDb === db
   ) {
-    return globalForAuth.__fkBetterAuth;
+    return globalForAuth.__shoozBetterAuth;
   }
 
   const instance = buildAuthInstance(state.config, db);
-  globalForAuth.__fkBetterAuth = instance;
-  globalForAuth.__fkBetterAuthKey = key;
-  globalForAuth.__fkBetterAuthDb = db;
+  globalForAuth.__shoozBetterAuth = instance;
+  globalForAuth.__shoozBetterAuthKey = key;
+  globalForAuth.__shoozBetterAuthDb = db;
   return instance;
 }
 
 export function resetAuthForTesting(): void {
-  globalForAuth.__fkBetterAuth = undefined;
-  globalForAuth.__fkBetterAuthKey = undefined;
-  globalForAuth.__fkBetterAuthDb = undefined;
+  globalForAuth.__shoozBetterAuth = undefined;
+  globalForAuth.__shoozBetterAuthKey = undefined;
+  globalForAuth.__shoozBetterAuthDb = undefined;
 }
 
 export function parseCookieHeader(header: string | null): Map<string, string> {

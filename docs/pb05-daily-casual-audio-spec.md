@@ -11,14 +11,14 @@
 | Daily pack is deterministic per UTC date: scheduled prompts first, then FNV-1a + Mulberry32 shuffle seeded `fk-daily-v1:{date}`. | `serverTriviaService.ts` `selectDailyPrompts` |
 | **No single-play lock exists.** `createMatch` accepts any valid client `dailyDateUtc` (`input.dailyDateUtc ?? formatUtcDate(now)`), so a client can open tomorrow's pack (spoiler) or replay any day. | `serverTriviaService.ts` `createMatch` |
 | O5 anti-spoiler is already enforced: `getPostMatchRareExamples("daily", …)` returns `{}`. | `serverTriviaService.ts` |
-| `completeMatch` is idempotent (returns the stored summary on repeat calls) and computes `krillCoinsEarned` with `calculateKrillCoinsReward` for every mode, Daily included (base coins only outside Casual). | `serverTriviaService.ts`, `casualBonus.ts` |
-| Casual prompt selection (`selectPoolPrompts`) keeps no history. The Winter Krillion theme gives festive prompts up to 3 slots. | `serverTriviaService.ts` |
-| Wallet is `useState(300)` in the shell, incremented by `prev + krillCoinsEarned` on every completion, and **not persisted**. `PlayerSkinInventory.krillCoins` already exists in the local inventory repo (`football_krillion:skin_inventory:v1`). | `FootballKrillionShell.tsx`, `localSkinInventoryRepository.ts` |
-| Mute already persists as `UserPreferences.isMuted` (`football_krillion:user_preferences:v1`), toggled by `handleToggleSound` from the top bar **and** `MatchMenuSheet`. | `userPreferencesRepository.ts`, shell |
+| `completeMatch` is idempotent (returns the stored summary on repeat calls) and computes `shoozCoinsEarned` with `calculateShoozCoinsReward` for every mode, Daily included (base coins only outside Casual). | `serverTriviaService.ts`, `casualBonus.ts` |
+| Casual prompt selection (`selectPoolPrompts`) keeps no history. The Winter Shooz theme gives festive prompts up to 3 slots. | `serverTriviaService.ts` |
+| Wallet is `useState(300)` in the shell, incremented by `prev + shoozCoinsEarned` on every completion, and **not persisted**. `PlayerSkinInventory.shoozCoins` already exists in the local inventory repo (`shooz:skin_inventory:v1`). | `ShoozShell.tsx`, `localSkinInventoryRepository.ts` |
+| Mute already persists as `UserPreferences.isMuted` (`shooz:user_preferences:v1`), toggled by `handleToggleSound` from the top bar **and** `MatchMenuSheet`. | `userPreferencesRepository.ts`, shell |
 | Sound hooks already exist: `MatchSoundEvent = lock_in · kickoff_whistle · tick · time_up · goal_{tier} · miss · full_time_whistle`, emitted only from `useMatchFlow`. | `useMatchFlow.ts` |
 | Stage emits only `StageAnimationEvent.type = "impact" \| "complete"`. Boot contact exists only as `contactTimeMs` inside `backViewTimeline.ts`. | `stadiumStageController.ts` |
 | `dailyResetAtIso` is computed once (`useState`) and never rolls over. | shell |
-| Design system uses pixel sprites and glyphs (krill 12×12 icon), not emoji, in UI chrome. Emoji appear only in share text (`GOAL_OUTCOME_SHARE_SYMBOLS`). | `docs/design-system.md`, `shareResult.ts` |
+| Design system uses pixel sprites and glyphs (boot 12×12 icon), not emoji, in UI chrome. Emoji appear only in share text (`GOAL_OUTCOME_SHARE_SYMBOLS`). | `docs/design-system.md`, `shareResult.ts` |
 
 ---
 
@@ -39,7 +39,7 @@ The shell replaces the one-shot `dailyResetAtIso` state with a `useUtcDayClock()
 
 ### 1.2 Server single-play guard (resolves PB02 O2 for Daily)
 
-**Client identity.** `src/repositories/local/clientIdentity.ts` creates `crypto.randomUUID()` once and stores it at `football_krillion:client_id:v1` through `createSafeLocalStorage()`. It is sent as `clientId` in `POST /api/matches` for **every** mode (Daily lock + Casual anti-repeat). Validation: `/^[0-9a-f-]{36}$/i`, otherwise 400 `INVALID_CLIENT_ID`. It is **required** when `mode === "daily"` (400 `CLIENT_ID_REQUIRED`).
+**Client identity.** `src/repositories/local/clientIdentity.ts` creates `crypto.randomUUID()` once and stores it at `shooz:client_id:v1` through `createSafeLocalStorage()`. It is sent as `clientId` in `POST /api/matches` for **every** mode (Daily lock + Casual anti-repeat). Validation: `/^[0-9a-f-]{36}$/i`, otherwise 400 `INVALID_CLIENT_ID`. It is **required** when `mode === "daily"` (400 `CLIENT_ID_REQUIRED`).
 
 **Date.** The server ignores any date it did not derive: `dailyDateUtc = formatUtcDate(now())`. If the client sends a `dailyDateUtc` that differs, the server returns 409 `DAILY_DATE_ROLLED` with `{ todayUtc }`. The client refreshes the lobby clock, and nobody can open another day's pack. Note: `apiTriviaRepository.getDailyPack` is implemented as `POST /api/matches {mode:"daily"}`, so under this lock it **consumes the day's attempt**. It must never be called from the lobby or for previews; `createMatch` is the only Daily entry point.
 
@@ -73,7 +73,7 @@ listRecentPromptIds(clientId: string, mode: "casual", matchCount: number): reado
 
 ### 1.3 Local progress & streak (`src/engine/daily/dailyProgress.ts`, pure)
 
-Storage key: **`football_krillion:daily_progress:v1`**. This deliberately deviates from the brief's `fk_daily_progress` to match the repo's `football_krillion:<name>:v1` convention. Accessed through a new `DailyProgressRepository` (`getProgress()`, `recordCompletion(entry)`) in `src/contracts/repositories.ts`, local adapter in `src/repositories/local/localDailyProgressRepository.ts`.
+Storage key: **`shooz:daily_progress:v1`**. This deliberately deviates from the brief's `fk_daily_progress` to match the repo's `shooz:<name>:v1` convention. Accessed through a new `DailyProgressRepository` (`getProgress()`, `recordCompletion(entry)`) in `src/contracts/repositories.ts`, local adapter in `src/repositories/local/localDailyProgressRepository.ts`.
 
 ```ts
 interface DailyEntry { dateUtc: string; matchId: string; totalScore: number; maxBaseScore: number;
@@ -100,7 +100,7 @@ Recording: `onMatchCompleted(summary)` with `summary.mode === "daily"` builds th
 
 `ModeCard` stays a `role="radio"`, so **no buttons are nested inside it**. All actions live in the existing sticky CTA bar, which becomes mode-aware. This supersedes the PB02 §1.2 row "disables selection": a completed Daily stays selectable so its result is readable.
 
-**Streak pill:** 12×12 pixel flame sprite (inline SVG, `shape-rendering="crispEdges"`, 3-step ramp `--fk-krill` → `--fk-gold` → `#FFF3C4`), then `3-day streak` (Barlow 600 `text-xs`, tabular). Zero streak: grey flame + `Start a streak today`. Never an emoji in the UI.
+**Streak pill:** 12×12 pixel flame sprite (inline SVG, `shape-rendering="crispEdges"`, 3-step ramp `--shooz-coin` → `--shooz-gold` → `#FFF3C4`), then `3-day streak` (Barlow 600 `text-xs`, tabular). Zero streak: grey flame + `Start a streak today`. Never an emoji in the UI.
 
 **State A: not yet played today**
 
@@ -127,13 +127,13 @@ CTA bar: [ PLAY CASUAL ]  [ Share result ]         primary + secondary pair
 | --- | --- |
 | `Play Daily` | Calls `createMatch({mode:"daily", clientId})`. If 409 `DAILY_IN_PROGRESS`, the match resumes (§1.2). If 409 `DAILY_ALREADY_PLAYED`, the card switches to State B with toast `You've already played today's Daily.` |
 | `Play Casual` | Selects Casual (persists `lastMode`) **and** starts a Casual match in one tap. |
-| `Share result` | `formatMatchShareText` built from the stored entry (a `MatchSummary`-shaped adapter). Share flow per PB02 §1.8. Title stays `Football Krillion — Daily Challenge`; add `Daily #12` to the first line. |
+| `Share result` | `formatMatchShareText` built from the stored entry (a `MatchSummary`-shaped adapter). Share flow per PB02 §1.8. Title stays `Shooz — Daily Challenge`; add `Daily #12` to the first line. |
 | Countdown | `Next Daily in HH:MM:SS` from `useUtcDayClock`. SR text updates once a minute only (`aria-live="off"` on the ticking span, separate visually hidden `Next Daily in 5 hours 12 minutes`). |
 | Midnight rollover | State B → State A in place. Streak pill re-resolves (still alive for the new day). |
 
 ### 1.5 Daily Full Time
 
-Unchanged from PB02 §1.8, plus: header line `Daily #12 · 12 Dec UTC`; streak pill under the total (`4-day streak` and, when a record, `New best!` in gold); action row `Share result` (primary) · `Play Casual` · `Switch mode`. Krill Coins chip is shown (Daily earns base coins). **O5:** the shot list never renders rare examples in Daily. The server already returns `{}`; the UI additionally gates on `mode !== "daily"` (defence in depth, tested).
+Unchanged from PB02 §1.8, plus: header line `Daily #12 · 12 Dec UTC`; streak pill under the total (`4-day streak` and, when a record, `New best!` in gold); action row `Share result` (primary) · `Play Casual` · `Switch mode`. Shooz Coins chip is shown (Daily earns base coins). **O5:** the shot list never renders rare examples in Daily. The server already returns `{}`; the UI additionally gates on `mode !== "daily"` (defence in depth, tested).
 
 ---
 
@@ -151,17 +151,17 @@ The ladder filters `effectivePool` **before** the `packId` filter and the Christ
 
 ### 2.2 Wallet persistence
 
-- Contract: `SkinInventoryRepository.creditKrillCoins(amount: number, sourceMatchId: string): Promise<PlayerSkinInventory>`. **Idempotent by `sourceMatchId`**: the local adapter keeps `creditedMatchIds` (newest 100) inside the inventory blob. Rejects non-integer or negative amounts.
-- Shell: drop `useState(300)`. Hydrate `krillCoins` from `getInventory()` on mount (the inventory's existing default is the starting balance). Replace `setKrillCoins(prev + …)` with `await inventoryRepo.creditKrillCoins(summary.krillCoinsEarned, summary.matchId)` → set state from the returned inventory. This applies to **every** mode (PRD §5.3: coins come from Daily and Casual). Ranked inherits it until PB10 decides otherwise.
-- Coin values stay `PROVISIONAL_KRILL_COINS_CONFIG` (PRD §11.3 TBD) and are labelled as such in handoff, not in UI.
+- Contract: `SkinInventoryRepository.creditShoozCoins(amount: number, sourceMatchId: string): Promise<PlayerSkinInventory>`. **Idempotent by `sourceMatchId`**: the local adapter keeps `creditedMatchIds` (newest 100) inside the inventory blob. Rejects non-integer or negative amounts.
+- Shell: drop `useState(300)`. Hydrate `shoozCoins` from `getInventory()` on mount (the inventory's existing default is the starting balance). Replace `setShoozCoins(prev + …)` with `await inventoryRepo.creditShoozCoins(summary.shoozCoinsEarned, summary.matchId)` → set state from the returned inventory. This applies to **every** mode (PRD §5.3: coins come from Daily and Casual). Ranked inherits it until PB10 decides otherwise.
+- Coin values stay `PROVISIONAL_SHOOZ_COINS_CONFIG` (PRD §11.3 TBD) and are labelled as such in handoff, not in UI.
 
 ### 2.3 Lobby: Casual card + CTA
 
 ```
 ┌ CASUAL ─ Casual Mode ────────────────────── ●┐
 │ Unlimited matches. Your skin boosts your score. │
-│ [▲ SR Playmaker #10 · Sample] [Skin bonus +10%] [+10% Krill Coins] │
-│ [krill 1,240 Krill Coins]                     │
+│ [▲ SR Playmaker #10 · Sample] [Skin bonus +10%] [+10% Shooz Coins] │
+│ [boot 1,240 Shooz Coins]                     │
 └──────────────────────────────────────────────┘
 CTA bar: [ PLAY CASUAL ]
 ```
@@ -170,7 +170,7 @@ CTA bar: [ PLAY CASUAL ]
 | --- | --- |
 | Skin summary | Rarity glyph + code + name (fixture suffix stripped, `Sample` micro-chip for synthetic skins). |
 | Bonus chips | Exactly `resolveEffectiveSkinBonuses("casual", skin)`, the same source the server applies. That keeps the preview honest: it shows what will be scored. If the result is empty or no skin is equipped: neutral chip `Starter skin · cosmetic preview` (brief string). PB09 only changes the data source, not this layout. |
-| Wallet | `KrillIcon` + `1,240 Krill Coins` (`toLocaleString("en-US")`, `--fk-krill`). Same number as the top bar. |
+| Wallet | `ShoozIcon` + `1,240 Shooz Coins` (`toLocaleString("en-US")`, `--shooz-coin`). Same number as the top bar. |
 | CTA | `Play Casual`. Ranked keeps `Kick off`. |
 
 ### 2.4 Casual Full Time
@@ -178,7 +178,7 @@ CTA bar: [ PLAY CASUAL ]
 | Part | Copy / rule |
 | --- | --- |
 | Score | `Total` 270 · `Base score 245 · Skin bonus +25` (emerald). A bonus of 0 still shows `Skin bonus +0` so the breakdown stays explainable. |
-| Rewards | `+44 Krill Coins`, then a tick-up of the top-bar balance (600 ms, reduced motion: instant). |
+| Rewards | `+44 Shooz Coins`, then a tick-up of the top-bar balance (600 ms, reduced motion: instant). |
 | Rare examples (O5: Casual shows them) | In each **expanded** `ShotRow`: `Rare answer: {canonicalName}` + tier chip (`SCREAMER`, etc.) from `rareExamples[promptId]`. Hidden when the entry is missing or when it equals the player's own matched canonical. Collapsed rows never show it. |
 | Actions | `Play again` is **primary** (one tap → `starting`, same mode/theme/skin, new `createMatch` with `clientId`). `Share result` and `Switch mode` are secondary. Keyboard focus lands on `Play again` after the total's count-up. |
 
@@ -299,7 +299,7 @@ Gains are per-voice peak, before bus/master. `P` = priority (1 low … 5 high), 
 
 ### 3.7 Feel check (manual, log honestly in handoff)
 
-Desktop Chrome, iOS Safari (silent switch **off**), Android Chrome: first tap unlocks; type fast in the combobox (no clicks pile up); spam buttons (no clipping); fanfare tiers audibly escalate; Christmas chime only in Winter Krillion; mute mid-fanfare cuts within ~30 ms; tab away and back on iOS still plays.
+Desktop Chrome, iOS Safari (silent switch **off**), Android Chrome: first tap unlocks; type fast in the combobox (no clicks pile up); spam buttons (no clipping); fanfare tiers audibly escalate; Christmas chime only in Winter Shooz; mute mid-fanfare cuts within ~30 ms; tab away and back on iOS still plays.
 
 ---
 
@@ -312,7 +312,7 @@ Desktop Chrome, iOS Safari (silent switch **off**), Android Chrome: first tap un
 | `PB05-3` | Server Daily lock | Service with injected `now`: same pack for two clientIds on one date. Second create, same clientId → 409 `DAILY_IN_PROGRESS`; after complete → 409 `DAILY_ALREADY_PLAYED` with summary. Mismatched `dailyDateUtc` → 409 `DAILY_DATE_ROLLED`. Missing clientId → 400. New UTC day → 201. Forfeit-complete counts unanswered prompts as misses. |
 | `PB05-4` | O5 anti-spoiler | `completeMatch` on Daily → `rareExamples` is `{}`. Rendered Daily Full Time contains no `Rare answer:` text even with a stubbed non-empty map. Casual renders it in expanded rows only. |
 | `PB05-5` | Casual anti-repeat | Seeded rng + pool of 21: three consecutive matches for one clientId share no prompt with the previous two. Pool of 10 falls back to level 2, pool of 7 to level 3. No clientId → old behaviour. Christmas theme still yields festive prompts when available. |
-| `PB05-6` | Wallet persistence | `creditKrillCoins(44, "m1")` twice → balance +44 once. Survives a repository re-create (same storage). Negative/non-integer rejected. Shell hydrates from inventory (no hard-coded 300). Daily completion credits base coins. |
+| `PB05-6` | Wallet persistence | `creditShoozCoins(44, "m1")` twice → balance +44 once. Survives a repository re-create (same storage). Negative/non-integer rejected. Shell hydrates from inventory (no hard-coded 300). Daily completion credits base coins. |
 | `PB05-7` | Lobby states | Daily not played: `Play Daily`, streak pill, `0 Skin Bonus · Fair Field`. Completed: `Daily complete`, `485 / 700`, 7 pips, `Next Daily in`, CTA pair `Play Casual` + `Share result`, no button nested in `role="radio"`. Fake timers across 00:00 UTC → State A. Casual chips equal `resolveEffectiveSkinBonuses("casual")`; empty → `Starter skin · cosmetic preview`. |
 | `PB05-8` | Audio safety | (a) Module import + every method under jsdom without `AudioContext` → no throw. (b) With a mock ctor: no context before a gesture; `pointerdown` creates + resumes it; listeners removed when running. (c) `setMuted(true)` stops all active voices and drops new cues. (d) Cooldown: 5 `ui_tap` at t = 0, 25, 50, 75, 100 ms → 3 played (0, 50, 100) (40 ms CD, injected `now`). (e) Voice cap: 15th low-priority cue dropped, a `goal_fanfare` steals the oldest P1. (f) No `exponentialRampToValueAtTime(0, …)` anywhere (spy). (g) `soundRouter` table: every row of §3.5, `christmas_chime` iff theme is christmas, `miss_groan` follows woodwork/save; clicking a `data-sfx="none"` button (Lock in, Sound toggle) plays no `ui_tap`, and Lock in plays `ui_lockin` exactly once. (h) Contact fallback fires once when the stage never emits `contact`. |
 
@@ -329,7 +329,7 @@ Device checks (not automatable, must be run and logged): §3.7 feel check, plus 
 | CTAs | `Play Daily` · `Play Casual` · `Play again` · `Share result` (Ranked keeps `Kick off`) |
 | Daily errors | `You've already played today's Daily.` · `A new Daily just started. Refreshing…` (on `DAILY_DATE_ROLLED`) |
 | Daily quit | `Quit today's Daily?` · `Your Daily ends here and unanswered prompts count as misses. You can't replay it today.` · `Keep playing` · `Quit Daily` |
-| Casual | `Starter skin · cosmetic preview` · `{n} Krill Coins` · `+{n} Krill Coins` · `Rare answer: {name}` |
+| Casual | `Starter skin · cosmetic preview` · `{n} Shooz Coins` · `+{n} Shooz Coins` · `Rare answer: {name}` |
 
 ---
 
@@ -341,7 +341,7 @@ Device checks (not automatable, must be run and logged): §3.7 feel check, plus 
 | D2 | Guest `clientId` is a soft guard only. Acceptable until accounts? | Yes; hard guard keyed by `userId` in PB10/PB11. |
 | D3 | `DAILY_EPOCH_UTC` (which day is Daily #1)? | `2026-12-01` **PLACEHOLDER** (so 12 Dec = `Daily #12`, matching the mockups). |
 | D4 | Lobby CTA becomes mode-labelled (`Play Daily` / `Play Casual`), superseding PB02's `Kick off` for those modes and its "disable completed Daily" rule. | As §1.4 / §2.3. |
-| D5 | Should Daily keep awarding Krill Coins (PRD §5.3 says yes; values TBD §11.3)? | Yes, base coins only. |
+| D5 | Should Daily keep awarding Shooz Coins (PRD §5.3 says yes; values TBD §11.3)? | Yes, base coins only. |
 | D6 | Full-time whistle pattern: brief says long-short-long; many leagues use three blasts with the last long. | Long-short-long. |
 
 **Implementation scope reminder:** new files `src/engine/daily/*`, `src/engine/audio/*`, `src/components/audio/useSoundEngine.ts`, `src/repositories/local/{clientIdentity,localDailyProgressRepository}.ts`. Contract changes in `src/contracts/repositories.ts`, `StageAnimationEvent`, `MatchSoundEvent`, `ServerTriviaStore`, `POST /api/matches`. Do not touch scoring or `isSkinBonusActive` (Ranked/Daily stay at 0 bonus).

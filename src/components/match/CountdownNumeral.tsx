@@ -48,7 +48,7 @@ export function CountdownNumeral({
   }, [shouldPulse, snapshot.seconds]);
 
   const color =
-    shouldPulse && pulseHigh ? "var(--fk-text-primary)" : token.colorVar;
+    shouldPulse && pulseHigh ? "var(--shooz-text-primary)" : token.colorVar;
 
   const sizeClass = isCritical
     ? "text-display-3 lg:text-display-4"

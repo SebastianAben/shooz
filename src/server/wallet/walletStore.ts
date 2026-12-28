@@ -42,7 +42,7 @@ export type StoredWalletRequest =
     };
 
 export interface StoredWallet {
-  readonly krillCoins: number;
+  readonly shoozCoins: number;
   readonly gachaTickets: number;
   readonly jerseyShards: number;
   readonly ownedSkinIds: readonly string[];
@@ -86,7 +86,7 @@ export interface CreateLocalWalletStoreOptions {
 
 export function createDefaultWallet(): StoredWallet {
   return {
-    krillCoins: GACHA_ECONOMY.startingKrillCoins,
+    shoozCoins: GACHA_ECONOMY.startingShoozCoins,
     gachaTickets: GACHA_ECONOMY.startingGachaTickets,
     jerseyShards: 0,
     ownedSkinIds: [GACHA_ECONOMY.starterSkinId],
@@ -100,7 +100,7 @@ export function createDefaultWallet(): StoredWallet {
 
 export function cloneWallet(wallet: StoredWallet): StoredWallet {
   return {
-    krillCoins: wallet.krillCoins,
+    shoozCoins: wallet.shoozCoins,
     gachaTickets: wallet.gachaTickets,
     jerseyShards: wallet.jerseyShards,
     ownedSkinIds: [...wallet.ownedSkinIds],
@@ -171,7 +171,7 @@ function isValidStoredRequest(value: unknown): value is StoredWalletRequest {
 export function isValidStoredWallet(value: unknown): value is StoredWallet {
   if (!isPlainObject(value)) return false;
   if (
-    !isNonNegativeInt(value.krillCoins) ||
+    !isNonNegativeInt(value.shoozCoins) ||
     !isNonNegativeInt(value.gachaTickets) ||
     !isNonNegativeInt(value.jerseyShards) ||
     !Array.isArray(value.ownedSkinIds) ||

@@ -1,4 +1,4 @@
-# Curating Football Krillion trivia
+# Curating Shooz trivia
 
 Use the [Stage 1 batch plan](pb03a-batch-plan.md) to pick a topic. Every candidate starts as **DRAFT / UNVERIFIED** outside both production JSON files. Keep incomplete evidence and unresolved claims marked **PLACEHOLDER**. Synthetic test examples belong in tests as `SYNTHETIC_FIXTURE`.
 

@@ -36,7 +36,7 @@ const TAG_ACCOUNT = "pt_acct22222222222222222";
 const SAMPLE_WALLET: WalletView = {
   ownedSkinIds: ["skin-penguin", "skin-lion"],
   equippedSkinId: "skin-lion",
-  krillCoins: 750,
+  shoozCoins: 750,
   gachaTickets: 2,
   jerseyShards: 120,
   pityByBanner: {},
@@ -73,7 +73,7 @@ function seedFullPlayerAndDeviceBrowserData(): void {
       request: {
         bannerId: "all-star-mix",
         count: 1,
-        payWith: "krill_coins",
+        payWith: "shooz_coins",
         requestId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       },
       failed: true,
@@ -98,7 +98,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
     vi.restoreAllMocks();
   });
 
-  it("remembers X-FK-Player-Tag from responses, sends it on mutations, and emits identity events (S4)", async () => {
+  it("remembers X-Shooz-Player-Tag from responses, sends it on mutations, and emits identity events (S4)", async () => {
     const events: IdentityEvent[] = [];
     const unsubscribe = subscribeIdentityEvents((ev) => events.push(ev));
 
@@ -142,7 +142,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
       request: {
         bannerId: "all-star-mix",
         count: 1 as const,
-        payWith: "krill_coins" as const,
+        payWith: "shooz_coins" as const,
         requestId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       },
       failed: true,
@@ -181,7 +181,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
     localStorage.setItem(DEVICE_ID_STORAGE_KEY, DEVICE_1);
     const seenIds: string[] = [];
     const fetchImpl = vi.fn<typeof fetch>(async (_input, init) => {
-      const id = new Headers(init?.headers).get("x-fk-client-id") ?? "";
+      const id = new Headers(init?.headers).get("x-shooz-client-id") ?? "";
       seenIds.push(id);
       if (seenIds.length === 1) {
         return new Response(
@@ -231,7 +231,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
     );
     const repo = createApiWalletRepository({ fetchImpl });
     const requestId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-    await expect(repo.pull({ bannerId: "all-star-mix", count: 1, payWith: "krill_coins", requestId }))
+    await expect(repo.pull({ bannerId: "all-star-mix", count: 1, payWith: "shooz_coins", requestId }))
       .rejects.toMatchObject({ code: "GUEST_MOVED" });
     await expect(repo.buyWithShards({ skinId: "skin-gorilla", requestId }))
       .rejects.toMatchObject({ code: "GUEST_MOVED" });
@@ -241,7 +241,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
 
   it("sends an unfinished pull under the player who made it, also before the page knows who is playing", async () => {
     writeOpenPull({
-      request: { bannerId: "all-star-mix", count: 1, payWith: "krill_coins", requestId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" },
+      request: { bannerId: "all-star-mix", count: 1, payWith: "shooz_coins", requestId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" },
       failed: false,
     }, TAG_GUEST);
     setCurrentPlayerTag(null);
@@ -263,7 +263,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
     const other = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     const seen: string[] = [];
     const fetchImpl = vi.fn<typeof fetch>(async (_input, init) => {
-      seen.push(new Headers(init?.headers).get("x-fk-client-id") ?? "");
+      seen.push(new Headers(init?.headers).get("x-shooz-client-id") ?? "");
       if (seen.length > 1) return new Response(JSON.stringify({ wallet: SAMPLE_WALLET, banners: [] }), { status: 200 });
       localStorage.setItem(DEVICE_ID_STORAGE_KEY, other);
       return new Response(JSON.stringify({ error: { code: "GUEST_MOVED", message: "Moved." } }), { status: 409 });
@@ -344,7 +344,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
         request: {
           bannerId: "all-star-mix",
           count: 1,
-          payWith: "krill_coins",
+          payWith: "shooz_coins",
           requestId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
         },
         failed: false,
@@ -398,7 +398,7 @@ describe("Client identity, player tagging, sign-out cleanup, GUEST_MOVED retry, 
       request: {
         bannerId: "all-star-mix",
         count: 1 as const,
-        payWith: "krill_coins" as const,
+        payWith: "shooz_coins" as const,
         requestId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
       },
       failed: true,

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Play, Target, Ticket } from "lucide-react";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import {
   EFFECTIVE_DROP_RATES,
   GACHA_ECONOMY,
@@ -116,10 +116,10 @@ export function GachaPage({
     const tickets = banner.costGachaTickets * count;
     // Trying again costs what the open pull cost, and may have been paid already.
     const open = openPull?.failed && openPull.request.count === count ? openPull.request.payWith : null;
-    if (open === "krill_coins") return { payWith: open, price: `${amount(banner.costKrillCoins * count)} coins`, short: 0 };
+    if (open === "shooz_coins") return { payWith: open, price: `${amount(banner.costShoozCoins * count)} coins`, short: 0 };
     if (open || (wallet && wallet.gachaTickets >= tickets)) return { payWith: "gacha_tickets", price: plural(tickets, "ticket"), short: 0 };
-    const coins = banner.costKrillCoins * count;
-    return { payWith: "krill_coins", price: `${amount(coins)} coins`, short: Math.max(0, coins - (wallet?.krillCoins ?? 0)) };
+    const coins = banner.costShoozCoins * count;
+    return { payWith: "shooz_coins", price: `${amount(coins)} coins`, short: Math.max(0, coins - (wallet?.shoozCoins ?? 0)) };
   }, [banner, wallet, openPull]);
 
   async function send<T>(call: () => Promise<T>, onFailure: (keepRequest: boolean) => void): Promise<T | null> {
@@ -387,13 +387,13 @@ export function GachaPage({
                         aria-describedby={pay.short > 0 ? "gacha-short" : undefined}
                         onClick={() => void pull(count)}
                         // A free ticket comes first. Without one both buttons look the same.
-                        className={`btn ${count === 10 && one.payWith === "gacha_tickets" && pay.payWith === "krill_coins" ? "btn-secondary" : "btn-primary"}`}
+                        className={`btn ${count === 10 && one.payWith === "gacha_tickets" && pay.payWith === "shooz_coins" ? "btn-secondary" : "btn-primary"}`}
                       >
                         <span className="btn-face gacha-two">
                           Pull ×{count}
                           <small>
-                            {pay.payWith === "krill_coins"
-                              ? <KrillIcon className="h-3.5 w-3.5" />
+                            {pay.payWith === "shooz_coins"
+                              ? <ShoozIcon className="h-3.5 w-3.5" />
                               : <Ticket className="h-3.5 w-3.5" aria-hidden="true" />}
                             {pay.price}
                           </small>

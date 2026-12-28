@@ -7,11 +7,11 @@ import {
 import { DEVICE_ID_STORAGE_KEY, getDeviceId } from "@/repositories/local/deviceId";
 import { LOCAL_PREFERENCES_STORAGE_KEY } from "@/repositories/local/userPreferencesRepository";
 
-const OLD_INVENTORY_KEY = "football_krillion:skin_inventory:v1";
+const OLD_INVENTORY_KEY = "shooz:skin_inventory:v1";
 
 const wallet = {
   ownedSkinIds: ["skin-penguin"], equippedSkinId: "skin-penguin",
-  krillCoins: 300, gachaTickets: 1, jerseyShards: 0, pityByBanner: {},
+  shoozCoins: 300, gachaTickets: 1, jerseyShards: 0, pityByBanner: {},
 };
 const DEVICE = "123e4567-e89b-42d3-a456-426614174000";
 
@@ -31,7 +31,7 @@ function setup(saved: Readonly<Record<string, string>> = {}, answer = () => Resp
 describe("wallet in the browser", () => {
   it("loads the wallet directly without calling /api/wallet/import even when old coins remain in localStorage (PB10 D5)", async () => {
     const withOldCoins = setup({
-      [OLD_INVENTORY_KEY]: JSON.stringify({ krillCoins: 870 }),
+      [OLD_INVENTORY_KEY]: JSON.stringify({ shoozCoins: 870 }),
       [LOCAL_PREFERENCES_STORAGE_KEY]: "{}",
     });
     await expect(withOldCoins.repo.getWallet()).resolves.toEqual(wallet);
@@ -47,7 +47,7 @@ describe("wallet in the browser", () => {
     expect(repo.getCachedWallet()).toBeNull();
     await repo.getWallet();
     expect(repo.getCachedWallet()).toEqual(wallet);
-    for (const bad of ["{", "null", '{"krillCoins":5}']) {
+    for (const bad of ["{", "null", '{"shoozCoins":5}']) {
       values.set(WALLET_CACHE_STORAGE_KEY, bad);
       expect(repo.getCachedWallet()).toBeNull();
     }

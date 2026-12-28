@@ -29,7 +29,7 @@ export type KeeperPose =
   | "rush"
   | "beaten"
   | "recover";
-export type TrailStyle = "none" | "chalk_streak" | "cyan_ribbon" | "grey_ribbon" | "blaze" | "krillion_comet";
+export type TrailStyle = "none" | "chalk_streak" | "cyan_ribbon" | "grey_ribbon" | "blaze" | "shoozillion_comet";
 export type NetPreset = "soft" | "firm" | "rip" | "blast" | "legend" | "brush" | "none";
 export type ChristmasSpecialFx = "none" | "net_snow_shake" | "snowburst" | "aurora_sleigh";
 
@@ -419,7 +419,7 @@ export const ANIMATION_TIMELINES: { readonly [Id in GoalAnimationId]: AnimationT
     freezeFrameMs: 150,
     netPreset: "legend",
     shakeTrauma: 1,
-    trailStyle: "krillion_comet",
+    trailStyle: "shoozillion_comet",
     christmasSpecialFx: "aurora_sleigh",
     keeperReaction: { startMs: 1780, diveMs: 420, to: [1794, 279], pose: "dive_high", afterImpact: "beaten" },
     ballPath: {
@@ -446,7 +446,7 @@ export const ANIMATION_TIMELINES: { readonly [Id in GoalAnimationId]: AnimationT
     freezeFrameMs: 150,
     netPreset: "legend",
     shakeTrauma: 1,
-    trailStyle: "krillion_comet",
+    trailStyle: "shoozillion_comet",
     christmasSpecialFx: "aurora_sleigh",
     keeperReaction: { startMs: 1750, diveMs: 117, to: [1778, 278], pose: "dive_high", afterImpact: "beaten" },
     chargeAuraFromMs: 435,
@@ -473,7 +473,7 @@ export const ANIMATION_TIMELINES: { readonly [Id in GoalAnimationId]: AnimationT
     freezeFrameMs: 150,
     netPreset: "legend",
     shakeTrauma: 1,
-    trailStyle: "krillion_comet",
+    trailStyle: "shoozillion_comet",
     christmasSpecialFx: "aurora_sleigh",
     keeperReaction: { startMs: 2100, diveMs: 167, to: [1758, 294], pose: "dive_high", afterImpact: "beaten" },
     ballPath: {

@@ -809,7 +809,7 @@ it("keeps one fullscreen stage from lobby to summary to a paused page and back",
     observe() {}
     disconnect() {}
   });
-  const { FootballKrillionShell } = await import("@/components/shell/FootballKrillionShell");
+  const { ShoozShell } = await import("@/components/shell/ShoozShell");
   const { SYNTHETIC_FIXTURE_PROMPTS } = await import("@/repositories/local");
   const prompt = SYNTHETIC_FIXTURE_PROMPTS[0]!;
   const canvas = document.createElement("canvas");
@@ -842,13 +842,13 @@ it("keeps one fullscreen stage from lobby to summary to a paused page and back",
   const summary = {
     matchId: match.matchId, mode: match.mode, totalPrompts: 1, correctCount: 1,
     baseScore: 75, skinBonusScore: 0, totalScore: 75, maxBaseScore: 100,
-    skinBonusActive: true, equippedSkinId: null, krillCoinsEarned: 0,
+    skinBonusActive: true, equippedSkinId: null, shoozCoinsEarned: 0,
     gachaTicketsEarned: 0, results: [result], dailyDateUtc: null,
     completedAtIso: "2026-12-12T00:00:10Z",
   } as const;
 
   await act(async () => {
-    render(<FootballKrillionShell
+    render(<ShoozShell
       initialTheme="matchday"
       initialMotionPreference="reduce"
       initialUtcNowMs={Date.parse(match.startedAtIso)}

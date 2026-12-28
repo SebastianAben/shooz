@@ -8,7 +8,7 @@ import { DEFAULT_STAGE_VIEWPORT_CONFIG, type StageState } from "@/contracts/stag
 import type { StageCoverFitResult } from "@/engine/stage/fitStage";
 import { GOAL_OUTCOME_TOKENS, tintedChipBackground } from "@/ui/tokens";
 
-const STORAGE_KEY = "fk-debug-drawer";
+const STORAGE_KEY = "shooz-debug-drawer";
 const controlClass = "tactile-press inline-flex h-8 items-center gap-1 rounded-control border border-line-strong bg-raised px-2 text-xs font-semibold text-fg";
 
 interface StageDebugDrawerProps {
@@ -65,14 +65,14 @@ export function StageDebugDrawer({
       <button
         type="button"
         aria-expanded={expanded}
-        aria-controls="fk-debug-controls"
+        aria-controls="shooz-debug-controls"
         onClick={toggleDrawer}
         className="tactile-press notch-chip border border-gold bg-raised px-2 py-1 font-display text-display-1 text-gold"
       >
         DEBUG {expanded ? "▾" : "▸"}
       </button>
       {expanded ? (
-        <div id="fk-debug-controls" className="space-y-2.5 pt-2">
+        <div id="shooz-debug-controls" className="space-y-2.5 pt-2">
           <p className="tabular text-fg-secondary">
             {stageState.rendererBackend.toUpperCase()} · <span className="text-emerald">{stageState.fps} FPS</span>
           </p>

@@ -267,7 +267,7 @@ describe("PB02 Check 3 — formatMatchShareText glossary & anti-spoiler invarian
         maxBaseScore: 700,
         skinBonusActive: mode === "casual",
         equippedSkinId: "fixture-skin-mascot-crossover",
-        krillCoinsEarned: 50,
+        shoozCoinsEarned: 50,
         gachaTicketsEarned: 0,
         results,
         dailyDateUtc: mode === "daily" ? "2026-12-10" : null,
@@ -368,7 +368,7 @@ describe("PB02 Check 6 & 7 — bannerFit, miss titles, ceil clock, hint & rare-e
     expect(afterWhitespace.hintUsed).toBe(false);
   });
 
-  it("localTriviaRepository supports real requestHint, fk_reports persistence, and anti-spoiler rare examples", async () => {
+  it("localTriviaRepository supports real requestHint, shooz_reports persistence, and anti-spoiler rare examples", async () => {
     const repo = createLocalTriviaRepository();
     const promptIds = SYNTHETIC_FIXTURE_PROMPTS.map((p) => p.id);
 
@@ -376,7 +376,7 @@ describe("PB02 Check 6 & 7 — bannerFit, miss titles, ceil clock, hint & rare-e
     const hint = await repo.requestHint("m-1", promptIds[0]!);
     expect(hint).toEqual({ text: "Initials C.R. · Portugal" });
 
-    // 2. Report persisted to localStorage under fk_reports
+    // 2. Report persisted to localStorage under shooz_reports
     await repo.reportMissingAnswer({
       matchId: "m-1",
       promptId: promptIds[0]!,

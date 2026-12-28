@@ -163,7 +163,7 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     expect(await matchRepo.listRecentMatches(1)).toEqual([summary]);
     expect((await matchRepo.getMatch(match.matchId))?.results[0]).toEqual(answer);
     const otherList = await fetchImpl("/api/matches", {
-      headers: { "x-fk-client-id": OTHER_DEVICE },
+      headers: { "x-shooz-client-id": OTHER_DEVICE },
     });
     const { matches } = await otherList.json();
     expect(matches.map((item: { matchId: string }) => item.matchId)).toEqual([other.matchId]);
@@ -173,13 +173,13 @@ describe("Next.js App Router API routes & Client API repositories", () => {
     }
 
     const path = `/api/matches/${match.matchId}`;
-    expect((await fetchImpl(path, { headers: { "x-fk-client-id": owner } })).status).toBe(200);
+    expect((await fetchImpl(path, { headers: { "x-shooz-client-id": owner } })).status).toBe(200);
     for (const response of [
       await fetchImpl(path),
       await fetchImpl(`${path}?clientId=${encodeURIComponent(owner)}`),
       await fetchImpl(`${path}?clientId=${OTHER_DEVICE}`),
-      await fetchImpl(path, { headers: { "x-fk-client-id": OTHER_DEVICE } }),
-      await fetchImpl(`${path}/complete`, { method: "POST", headers: { "x-fk-client-id": OTHER_DEVICE } }),
+      await fetchImpl(path, { headers: { "x-shooz-client-id": OTHER_DEVICE } }),
+      await fetchImpl(`${path}/complete`, { method: "POST", headers: { "x-shooz-client-id": OTHER_DEVICE } }),
     ]) {
       expect(response.status).toBe(403);
       expect(await response.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
@@ -447,14 +447,14 @@ describe("Next.js App Router API routes & Client API repositories", () => {
 
     // Play prompt 1 (correct) and prompt 2 (advance + timeout sync)
     const prompt0 = dataset.prompts.find((p) => p.id === created.prompts[0]!.id)!;
-    const krillion = prompt0.answers.find((a) => a.rarityTier === "half_field")!;
+    const shoozillion = prompt0.answers.find((a) => a.rarityTier === "half_field")!;
     clockMs += MATCH_CONFIG.previewDurationMs;
     const eval0 = await triviaRepo.evaluateAnswer({
       matchId: created.matchId,
       mode: "ranked",
       promptId: prompt0.id,
       promptIndex: 0,
-      rawInput: krillion.canonicalName,
+      rawInput: shoozillion.canonicalName,
       submittedAtMs: clockMs + 5000,
       equippedSkinId: "fixture-skin-mascot-crossover",
     });

@@ -256,7 +256,7 @@ export function createIndexedToonMaterial(
     color: 0xffffff,
     gradientMap,
   });
-  mat.customProgramCacheKey = () => "krillion_lab_gbuf_toon_v1";
+  mat.customProgramCacheKey = () => "shooz-lab-gbuf_toon_v1";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uMatId = { value: matId };
     shader.fragmentShader =

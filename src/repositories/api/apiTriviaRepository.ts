@@ -72,7 +72,7 @@ export function createApiTriviaRepository(
             "/api/matches/daily-status",
             {
               method: "GET",
-              headers: deviceId ? { "x-fk-client-id": deviceId } : undefined,
+              headers: deviceId ? { "x-shooz-client-id": deviceId } : undefined,
             },
             options,
             (response) => {

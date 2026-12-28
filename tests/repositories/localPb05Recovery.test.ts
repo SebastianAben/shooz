@@ -29,7 +29,7 @@ describe("local match completion", () => {
     const match = await repo.createMatch(dailyInput);
     const summary = await repo.completeMatch(match.matchId, { forfeit: true });
 
-    expect(summary).toMatchObject({ krillCoinsEarned: 0, forfeitedWithoutAnswers: true });
+    expect(summary).toMatchObject({ shoozCoinsEarned: 0, forfeitedWithoutAnswers: true });
     expect(summary.results.map((result) => result.promptId)).toEqual(match.prompts.map((prompt) => prompt.id));
     expect(summary.results.every((result) => result.timedOut && result.outcome === "miss")).toBe(true);
     await expect(repo.completeMatch(match.matchId)).resolves.toEqual(summary);
@@ -71,7 +71,7 @@ describe("local match completion", () => {
     });
 
     await expect(repo.completeMatch(match.matchId, { forfeit: true })).resolves.toMatchObject({
-      krillCoinsEarned: 0,
+      shoozCoinsEarned: 0,
       forfeitedWithoutAnswers: true,
     });
   });

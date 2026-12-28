@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
-import { createDb, type FootballKrillionDb } from "@/db";
+import { createDb, type ShoozDb } from "@/db";
 
 const TEST_DB_ADVISORY_LOCK_KEY = 918_273_645;
 
@@ -24,7 +24,7 @@ export function assertSafeTestDatabaseUrl(rawUrl: string): string {
 }
 
 export interface TestPgHandle {
-  readonly db: FootballKrillionDb;
+  readonly db: ShoozDb;
   readonly truncateAll: () => Promise<void>;
   readonly close: () => Promise<void>;
 }

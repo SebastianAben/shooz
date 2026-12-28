@@ -1,4 +1,4 @@
-# Implementation Phases — Football Krillion
+# Implementation Phases — Shooz
 
 | Atribut | Nilai |
 | --- | --- |
@@ -47,21 +47,21 @@ Syarat sebuah PBI berstatus `done`:
 - **Status:** `done` (10 Desember 2026)
 - **Dependency:** Keputusan awal sudah dikunci (Full English UI/trivia, `pnpm`, local-first → self-host home server).
 - **Skill Prioritas:** `nextjs-app-router-patterns`, `react-best-practices`, `pixijs`, `game-development/web-games`, `emil-design-eng`, `game-ui-ux`, `codixel`, `pixelcore`.
-- **Deliverable:** Project Next.js 16.5.1 (`output: 'standalone'`, TypeScript 6.0.3, Tailwind CSS 4.3.5, `pnpm`), Design System (`docs/design-system.md`), domain contracts (`src/contracts/*`), local-first repository adapters (`src/repositories/local/*`), serta PixiJS v8 64-bit guest viewport (`320×180` integer-scaled, `scaleMode: 'nearest'`, Matchday + Winter Krillion starter stadium & 4-category modular rig preview).
+- **Deliverable:** Project Next.js 16.5.1 (`output: 'standalone'`, TypeScript 6.0.3, Tailwind CSS 4.3.5, `pnpm`), Design System (`docs/design-system.md`), domain contracts (`src/contracts/*`), local-first repository adapters (`src/repositories/local/*`), serta PixiJS v8 64-bit guest viewport (`320×180` integer-scaled, `scaleMode: 'nearest'`, Matchday + Winter Shooz starter stadium & 4-category modular rig preview).
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (8 file / 35 test), `pnpm build` PASS (`.next/standalone/server.js`), smoke test HTTP SSR `GET /` = `200` (`data-theme="christmas"` di Desember). *Catatan jujur:* inspeksi visual interaktif WebGL di browser nyata masih menunggu review langsung pengguna / uji browser Phase 1.
 
-### `PB02` — Original Football Krillion UI Shell & 7-Prompt Match Flow
+### `PB02` — Original Shooz UI Shell & 7-Prompt Match Flow
 - **Status:** `done` (10 Desember 2026)
 - **Dependency:** `PB01` (`done`)
 - **Skill Prioritas:** `emil-design-eng`, `animate`, `choreograph`, `game-ui-ux`, plugin `ui-ux-pro-max`.
-- **Deliverable:** Spesifikasi UI lengkap (`docs/pb02-match-ui-spec.md`), pure match state machine & fuzzy/diacritic/alias autocomplete engine (`src/engine/match/*`), komponen UI 7-prompt lengkap (`src/components/match/*` — Play Lobby, Match HUD + 7-pip shot tracker, 3s Preview, 25s `clip-path` Countdown Bar & whole-second numeral, upward mobile Smart Autocomplete ARIA combobox, StageBanner + RevealPanel, Full Time summary + Share Sheet + Report Missing Answer + anti-spoiler rare examples), serta integrasi penuh di `FootballKrillionShell` & `PixelStadiumStage` (`?debug=1` untuk sandbox PB01).
+- **Deliverable:** Spesifikasi UI lengkap (`docs/pb02-match-ui-spec.md`), pure match state machine & fuzzy/diacritic/alias autocomplete engine (`src/engine/match/*`), komponen UI 7-prompt lengkap (`src/components/match/*` — Play Lobby, Match HUD + 7-pip shot tracker, 3s Preview, 25s `clip-path` Countdown Bar & whole-second numeral, upward mobile Smart Autocomplete ARIA combobox, StageBanner + RevealPanel, Full Time summary + Share Sheet + Report Missing Answer + anti-spoiler rare examples), serta integrasi penuh di `ShoozShell` & `PixelStadiumStage` (`?debug=1` untuk sandbox PB01).
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (14 test files / 78 tests, mencakup seluruh 7 automated checks §5 + uji anti-spoiler Daily vs Casual/Ranked), `pnpm build` PASS (standalone), smoke test HTTP SSR `GET /` = `200`. *Catatan jujur:* uji visual perangkat fisik/browser nyata `V-1`–`V-8` belum dijalankan otomatis; disiapkan untuk uji manual (`pnpm dev`) dan audit akhir Phase 1.
 
 ### `PB03` — Curated Trivia Engine & Fixed Editorial Rarity Scoring
 - **Status:** `done` (10 Desember 2026)
 - **Dependency:** `PB01` (`done`), `PB02` (`done`)
 - **Skill Prioritas:** `postgres-best-practices`, `drizzle-orm-expert`, `nextjs-app-router-patterns`, `test-driven-development`.
-- **Deliverable:** Drizzle ORM PostgreSQL schema siap home-server (`src/db/schema.ts`, `src/db/index.ts`, `src/db/seed.ts`, `drizzle.config.ts`), dataset trivia English terkurasi & terverifikasi penuh (`src/data/trivia/prompts.json`: **35/35 soal terverifikasi catatan resmi FIFA/UEFA/liga/RSSSF**, **434 jawaban** lengkap 5 tier, 8 soal bertag Natal; `src/data/trivia/entities.json`: **449 entitas global**), server-authoritative trivia engine (`src/server/trivia/*`), 8 Next.js API routes (`/api/entities`, `/api/matches/*`, `/api/reports`), client API repositories (`src/repositories/api/*`), perbaikan `answerEntityType` untuk seluruh 35 soal, serta penyambungan penuh ke `FootballKrillionShell` & `useMatchFlow`.
+- **Deliverable:** Drizzle ORM PostgreSQL schema siap home-server (`src/db/schema.ts`, `src/db/index.ts`, `src/db/seed.ts`, `drizzle.config.ts`), dataset trivia English terkurasi & terverifikasi penuh (`src/data/trivia/prompts.json`: **35/35 soal terverifikasi catatan resmi FIFA/UEFA/liga/RSSSF**, **434 jawaban** lengkap 5 tier, 8 soal bertag Natal; `src/data/trivia/entities.json`: **449 entitas global**), server-authoritative trivia engine (`src/server/trivia/*`), 8 Next.js API routes (`/api/entities`, `/api/matches/*`, `/api/reports`), client API repositories (`src/repositories/api/*`), perbaikan `answerEntityType` untuk seluruh 35 soal, serta penyambungan penuh ke `ShoozShell` & `useMatchFlow`.
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**18 test files / 100 tests**, termasuk `curatedDatasetIntegrity.test.ts`), `pnpm build` PASS (standalone mem-bundle `prompts.json` & `entities.json` byte-for-byte), live HTTP smoke test `.next/standalone/server.js` PASS, dan audit fakta independen 35/35 soal oleh `codex/gpt-6.2-sol` (`high`) PASS. *Catatan jujur:* `rarityTier` & `seedPickCount` tetap ditandai sebagai editorial placeholder (belum telemetri pemain nyata), dan `seed.ts` ke PostgreSQL live belum dijalankan karena dev masih local-first tanpa `DATABASE_URL`.
 
 ### `PB03a` — Perluasan Bank Soal Trivia (Curated Prompt Bank Expansion)
@@ -103,7 +103,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Status:** `done` (12 Desember 2026 — tinggal uji visual perangkat fisik iPhone/Android bersama `PB05`)
 - **Dependency:** `PB02`, `PB04`, `PB05`
 - **Skill Prioritas:** `emil-design-eng`, `game-ui-ux`, `animate`, `choreograph`, `pixijs`, plugin `ui-ux-pro-max`.
-- **Deliverable:** Spesifikasi lengkap (`docs/pb05a-fullscreen-stage-ui-spec.md`, Claude Opus 5.5), algoritma PAR-driven `computeStageCoverFit` (`src/engine/stage/fitStage.ts`), PixiJS v8 *windowed overscan* (pitch terus terproyeksi mulus melewati baris 359, sky fill, snow density/wrap, letterbox & punch-in berbasis window di `stadiumStageController.ts`, `netLattice.ts`, `pixelArtFactory.ts`), satu `PixelStadiumStage` persisten `fixed inset-0` lintas mode (`lobby`/`match`/`summary`/`page` dengan `SET_PAUSED` di `page`), Top Floating HUD responsif + Krill Coins + rilis skor/pip tepat saat `STAGE_IMPACT`, Floating Bottom-Center `MatchDock` (otomatis *collapse/fade-out* saat `reveal_awaiting_impact`), `RevealPill` 2 baris dengan hold bar 3 px, `AnswerCombobox` selalu membuka ke atas (`useKeyboardSafeLayout` aman terhadap *safe area* & *virtual keyboard*), serta floating debug drawer (`?debug=1`).
+- **Deliverable:** Spesifikasi lengkap (`docs/pb05a-fullscreen-stage-ui-spec.md`, Claude Opus 5.5), algoritma PAR-driven `computeStageCoverFit` (`src/engine/stage/fitStage.ts`), PixiJS v8 *windowed overscan* (pitch terus terproyeksi mulus melewati baris 359, sky fill, snow density/wrap, letterbox & punch-in berbasis window di `stadiumStageController.ts`, `netLattice.ts`, `pixelArtFactory.ts`), satu `PixelStadiumStage` persisten `fixed inset-0` lintas mode (`lobby`/`match`/`summary`/`page` dengan `SET_PAUSED` di `page`), Top Floating HUD responsif + Shooz Coins + rilis skor/pip tepat saat `STAGE_IMPACT`, Floating Bottom-Center `MatchDock` (otomatis *collapse/fade-out* saat `reveal_awaiting_impact`), `RevealPill` 2 baris dengan hold bar 3 px, `AnswerCombobox` selalu membuka ke atas (`useKeyboardSafeLayout` aman terhadap *safe area* & *virtual keyboard*), serta floating debug drawer (`?debug=1`).
 - **Verifikasi:** `pnpm typecheck` PASS, `pnpm lint` PASS (0 warning), `pnpm test` PASS (**39 file, 781/781 tes**, termasuk 19/19 `fitStageCover.test.ts`, `useKeyboardSafeLayout.test.tsx`, `stadiumStageLifecycle.test.tsx`), `pnpm build` PASS, `git diff --check` PASS, serta cek browser HUD tanpa overflow di 8 lebar viewport + simulasi iOS keyboard pan (Codex). *Catatan jujur:* uji perangkat fisik iPhone/Android masih terbuka bersama `PB05`.
 
 ### `PB05b` — Cohesive Pixel-Arcade Animation Overhaul, Rare-Goal NPC Gimmicks & Generic Tiered Celebrations
@@ -168,7 +168,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Status:** `done` — 26 Desember 2026: D1–D7 diputuskan pemilik dan semuanya dibangun (spec dan hasil: `docs/pb09-casual-bonus-spec.md` §6, bukti `docs/pb09-proof/`). Jejak pelangi Mythic disetujui pemilik dan dinyalakan. Verifikasi: 2.028 tes, typecheck, lint, build di salinan, cek di Chrome. Bug search 3 agent Phase 2 selesai: 31 temuan, 30 diperbaiki (`.agent/sessionHandoff.md` §0y). Belum diuji: Safari dan HP fisik.
 - **Dependency:** `PB05`, `PB08`
 - **Skill Prioritas:** `game-balance-analysis`, `game-ui-ux`, `test-driven-development`.
-- **Deliverable:** Aktivasi bonus skin sesuai rarity (C/R/SR/SSR/UR) **khusus di Casual Mode** (`+score%`, `+extra time`, `1x Hint`, `1x Rarity Upgrade`, `+Krill Coins`) dengan tampilan skor transparan (`Base + Skin Bonus`).
+- **Deliverable:** Aktivasi bonus skin sesuai rarity (C/R/SR/SSR/UR) **khusus di Casual Mode** (`+score%`, `+extra time`, `1x Hint`, `1x Rarity Upgrade`, `+Shooz Coins`) dengan tampilan skor transparan (`Base + Skin Bonus`).
 
 ---
 
@@ -184,7 +184,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Status:** `planned`
 - **Dependency:** `PB03a` (minimal Tahap 2), `PB09`, `PB10`
 - **Skill Prioritas:** `game-balance-analysis`, `test-driven-development`, `postgres-best-practices`.
-- **Deliverable:** Ranked Mode yang menampilkan skin pemain secara kosmetik dengan **0 bonus gameplay/skor**, validasi jawaban & batas waktu 25 detik di server (toleransi ±1.5s), dan sistem divisi (*Sunday League* → *Krillion Legend*).
+- **Deliverable:** Ranked Mode yang menampilkan skin pemain secara kosmetik dengan **0 bonus gameplay/skor**, validasi jawaban & batas waktu 25 detik di server (toleransi ±1.5s), dan sistem divisi (*Sunday League* → *Shooz Legend*).
 
 ### `PB12` — Daily, Weekly Ranked & Global Player Leaderboards
 - **Status:** `planned`

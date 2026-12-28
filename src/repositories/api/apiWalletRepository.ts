@@ -16,7 +16,7 @@ import {
 import { getCurrentPlayerTag } from "./clientIdentity";
 
 /** Last answer of the server, shown until the next one arrives. Never sent back. */
-export const WALLET_CACHE_STORAGE_KEY = "football_krillion:wallet_view:v1";
+export const WALLET_CACHE_STORAGE_KEY = "shooz:wallet_view:v1";
 
 export interface ApiWalletRepositoryOptions extends ApiClientOptions {
   readonly store?: KeyValueStore;
@@ -34,7 +34,7 @@ interface TaggedWalletCache {
 function isWalletView(value: unknown): value is WalletView {
   const wallet = value as Partial<WalletView> | null;
   return Boolean(wallet) && Array.isArray(wallet!.ownedSkinIds) && typeof wallet!.equippedSkinId === "string" &&
-    [wallet!.krillCoins, wallet!.gachaTickets, wallet!.jerseyShards].every((n) => Number.isSafeInteger(n));
+    [wallet!.shoozCoins, wallet!.gachaTickets, wallet!.jerseyShards].every((n) => Number.isSafeInteger(n));
 }
 
 function isTaggedWalletCache(value: unknown): value is TaggedWalletCache {
@@ -72,7 +72,7 @@ export function createApiWalletRepository({
           {
             method: body === undefined ? "GET" : "POST",
             headers: {
-              "x-fk-client-id": id,
+              "x-shooz-client-id": id,
               ...(playerTag ? { [PLAYER_TAG_HEADER]: playerTag } : {}),
             },
             ...(body === undefined ? {} : { body: JSON.stringify(body) }),

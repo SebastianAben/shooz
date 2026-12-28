@@ -138,7 +138,7 @@ export function createApiMatchRepository(
             "/api/matches",
             {
               method: "POST",
-              headers: usedClientId ? { "x-fk-client-id": usedClientId } : undefined,
+              headers: usedClientId ? { "x-shooz-client-id": usedClientId } : undefined,
               body: JSON.stringify({
                 mode: input.mode,
                 theme: input.theme,
@@ -369,7 +369,7 @@ export function createApiMatchRepository(
             `/api/matches?${query}`,
             {
               method: "GET",
-              headers: clientId ? { "x-fk-client-id": clientId } : undefined,
+              headers: clientId ? { "x-shooz-client-id": clientId } : undefined,
             },
             options
           )

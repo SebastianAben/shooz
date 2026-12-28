@@ -12,7 +12,7 @@ import type {
 } from "@/contracts/repositories";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 
-export const LOCAL_DAILY_PROGRESS_STORAGE_KEY = "football_krillion:daily_progress:v1";
+export const LOCAL_DAILY_PROGRESS_STORAGE_KEY = "shooz:daily_progress:v1";
 const MAX_DAILY_ENTRIES = 30;
 const MAX_RECENT_CASUAL_PROMPTS = 2 * MATCH_CONFIG.promptsPerMatch;
 

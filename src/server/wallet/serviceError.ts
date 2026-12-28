@@ -1,5 +1,5 @@
 export const TRIVIA_SERVICE_ERROR_BRAND = Symbol.for(
-  "football_krillion.TriviaServiceError"
+  "shooz.TriviaServiceError"
 );
 
 const VALID_SERVICE_STATUS_CODES = new Set<number>([

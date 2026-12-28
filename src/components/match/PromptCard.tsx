@@ -166,8 +166,8 @@ export function PromptCard({
                     data-testid="active-hint-badge"
                     className="rounded-[2px] border px-2 py-0.5 text-sm font-semibold text-fg"
                     style={{
-                      borderColor: "var(--fk-emerald)",
-                      backgroundColor: tintedChipBackground("var(--fk-emerald)"),
+                      borderColor: "var(--shooz-emerald)",
+                      backgroundColor: tintedChipBackground("var(--shooz-emerald)"),
                     }}
                   >
                     Hint · {hintText}
@@ -178,9 +178,9 @@ export function PromptCard({
                     data-testid="extra-time-chip"
                     className="notch-chip tabular border px-1.5 py-0.5 text-xs font-semibold"
                     style={{
-                      color: "var(--fk-emerald)",
-                      borderColor: "var(--fk-emerald)",
-                      backgroundColor: tintedChipBackground("var(--fk-emerald)"),
+                      color: "var(--shooz-emerald)",
+                      borderColor: "var(--shooz-emerald)",
+                      backgroundColor: tintedChipBackground("var(--shooz-emerald)"),
                     }}
                   >
                     +{extraTimeSeconds}s skin bonus

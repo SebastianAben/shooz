@@ -128,7 +128,7 @@ export const GOAL_TIER_METADATA: Readonly<Record<GoalTier, GoalTierMetadata>> =
     },
     half_field: {
       tier: "half_field",
-      rarityLabel: "One in a Krillion",
+      rarityLabel: "One in a Shoozillion",
       goalName: "Half Field Shot",
       bannerTitle: "HALF FIELD SHOT!",
       basePoints: GOAL_TIER_BASE_POINTS.half_field,

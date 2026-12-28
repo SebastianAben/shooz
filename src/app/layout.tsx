@@ -25,7 +25,7 @@ const barlowSans = Barlow_Semi_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "Football Krillion",
+  title: "Shooz",
   description:
     "Rarity-based football trivia web game with 64-bit pixel art goal animations, collectible skins, and fair weekly ranked leaderboards.",
 };

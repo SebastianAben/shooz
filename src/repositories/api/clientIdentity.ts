@@ -88,7 +88,7 @@ export function registerPlayerMemoryCleaner(cleaner: () => void): () => void {
 }
 
 /**
- * Captures `X-FK-Player-Tag` from an identity route response.
+ * Captures `X-Shooz-Player-Tag` from an identity route response.
  * On first response in this tab, adopts the tag. If a later response carries a
  * different player's tag, emits `PLAYER_CHANGED` without overwriting the tab's tag
  * so any mutating call from this stale tab is still rejected by the server.

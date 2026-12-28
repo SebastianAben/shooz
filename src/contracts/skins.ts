@@ -47,7 +47,7 @@ export const GACHA_PITY_CONFIG = {
 export type CasualBonusType =
   | "score_percent"
   | "extra_time_seconds"
-  | "krill_coins_percent"
+  | "shooz_coins_percent"
   | "match_hint"
   | "rarity_upgrade_once";
 
@@ -85,7 +85,7 @@ export interface SkinDefinition {
   readonly shardConversionValue: number;
 }
 
-export type GachaCurrency = "krill_coins" | "gacha_tickets" | "jersey_shards";
+export type GachaCurrency = "shooz_coins" | "gacha_tickets" | "jersey_shards";
 
 export type GachaBannerType =
   | "all_star_mix"
@@ -100,7 +100,7 @@ export interface GachaBanner {
   readonly description: string;
   readonly featuredSkinIds: readonly string[];
   readonly poolSkinIds: readonly string[];
-  readonly costKrillCoins: number;
+  readonly costShoozCoins: number;
   readonly costGachaTickets: number;
   readonly tenPullDiscountPercent: number;
   readonly isActive: boolean;

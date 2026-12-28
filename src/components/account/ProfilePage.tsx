@@ -135,11 +135,11 @@ export function ProfilePage({
           </div>
         ) : null}
         <dl className="profile__stats" aria-busy={!profile && !failed}>
-          <Stat label="Daily streak" value={profile?.streak.current} color="var(--fk-gold)" />
+          <Stat label="Daily streak" value={profile?.streak.current} color="var(--shooz-gold)" />
           <Stat label="Best streak" value={profile?.streak.best} />
           <Stat label="Matches" value={profile?.matchesPlayed} />
-          <Stat label="Best Daily" value={profile?.bestDailyScore} color="var(--fk-gold)" />
-          <Stat label="Best Casual" value={profile?.bestCasualScore} color="var(--fk-emerald)" />
+          <Stat label="Best Daily" value={profile?.bestDailyScore} color="var(--shooz-gold)" />
+          <Stat label="Best Casual" value={profile?.bestCasualScore} color="var(--shooz-emerald)" />
         </dl>
 
         <div className="profile__box">

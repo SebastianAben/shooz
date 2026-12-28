@@ -205,15 +205,15 @@ const BACKENDS: readonly StoreBackend[] = [
 describe("TEST_DATABASE_URL safety guard & HMR store invalidation", () => {
   it("refuses any database whose name does not end in _test", () => {
     expect(() =>
-      assertSafeTestDatabaseUrl("postgresql://localhost:5432/football_krillion_dev")
+      assertSafeTestDatabaseUrl("postgresql://localhost:5432/shooz_dev")
     ).toThrow(/_test/);
     expect(() =>
       assertSafeTestDatabaseUrl("postgresql://localhost:5432/postgres")
     ).toThrow(/_test/);
     expect(() => assertSafeTestDatabaseUrl("not-a-url")).toThrow(/valid PostgreSQL URL/);
     expect(
-      assertSafeTestDatabaseUrl("postgresql://localhost:5432/football_krillion_test")
-    ).toBe("postgresql://localhost:5432/football_krillion_test");
+      assertSafeTestDatabaseUrl("postgresql://localhost:5432/shooz_test")
+    ).toBe("postgresql://localhost:5432/shooz_test");
   });
 
   it("discards stale pre-HMR store objects left on globalThis", async () => {
@@ -222,10 +222,10 @@ describe("TEST_DATABASE_URL safety guard & HMR store invalidation", () => {
     );
     const { getServerWalletService } = await import("@/server/wallet");
     const globals = globalThis as unknown as {
-      __fkServerWalletService?: unknown;
-      __fkServerWalletStore?: unknown;
-      __fkServerTriviaService?: unknown;
-      __fkServerTriviaStore?: unknown;
+      __shoozServerWalletService?: unknown;
+      __shoozServerWalletStore?: unknown;
+      __shoozServerTriviaService?: unknown;
+      __shoozServerTriviaStore?: unknown;
     };
 
     const oldWalletStore = { getWallet: () => null, updateWallet: () => null };
@@ -233,16 +233,16 @@ describe("TEST_DATABASE_URL safety guard & HMR store invalidation", () => {
       getMatch: () => null,
       listPlayedUnfinishedMatchIds: () => [],
     };
-    globals.__fkServerWalletStore = oldWalletStore;
-    globals.__fkServerWalletService = { __serviceVersion: 3 };
-    globals.__fkServerTriviaStore = oldTriviaStore;
-    globals.__fkServerTriviaService = { __serviceVersion: 11 };
+    globals.__shoozServerWalletStore = oldWalletStore;
+    globals.__shoozServerWalletService = { __serviceVersion: 3 };
+    globals.__shoozServerTriviaStore = oldTriviaStore;
+    globals.__shoozServerTriviaService = { __serviceVersion: 11 };
 
     try {
       const freshWallet = getServerWalletService();
-      expect(globals.__fkServerWalletStore).not.toBe(oldWalletStore);
+      expect(globals.__shoozServerWalletStore).not.toBe(oldWalletStore);
       await expect(freshWallet.getWallet(randomUUID())).resolves.toMatchObject({
-        krillCoins: GACHA_ECONOMY.startingKrillCoins,
+        shoozCoins: GACHA_ECONOMY.startingShoozCoins,
       });
 
       const freshTriviaStore = getSharedServerTriviaStore();
@@ -389,8 +389,8 @@ for (const backend of BACKENDS) {
 
       const creditedCount = results.filter((r) => r.credited).length;
       expect(creditedCount).toBe(1);
-      expect((await wallet.getWallet(playerId)).krillCoins).toBe(
-        GACHA_ECONOMY.startingKrillCoins + 50
+      expect((await wallet.getWallet(playerId)).shoozCoins).toBe(
+        GACHA_ECONOMY.startingShoozCoins + 50
       );
     });
 
@@ -404,28 +404,28 @@ for (const backend of BACKENDS) {
       await wallet.pull(playerId, {
         bannerId: ALL_STAR_MIX.id,
         count: 1,
-        payWith: "krill_coins",
+        payWith: "shooz_coins",
         requestId: randomUUID(),
       });
       await wallet.pull(playerId, {
         bannerId: ALL_STAR_MIX.id,
         count: 1,
-        payWith: "krill_coins",
+        payWith: "shooz_coins",
         requestId: randomUUID(),
       });
-      expect((await wallet.getWallet(playerId)).krillCoins).toBe(100);
+      expect((await wallet.getWallet(playerId)).shoozCoins).toBe(100);
 
       const settled = await Promise.allSettled([
         wallet.pull(playerId, {
           bannerId: ALL_STAR_MIX.id,
           count: 1,
-          payWith: "krill_coins",
+          payWith: "shooz_coins",
           requestId: randomUUID(),
         }),
         wallet.pull(playerId, {
           bannerId: ALL_STAR_MIX.id,
           count: 1,
-          payWith: "krill_coins",
+          payWith: "shooz_coins",
           requestId: randomUUID(),
         }),
       ]);
@@ -438,7 +438,7 @@ for (const backend of BACKENDS) {
         statusCode: 409,
         code: "NOT_ENOUGH_COINS",
       });
-      expect((await wallet.getWallet(playerId)).krillCoins).toBe(0);
+      expect((await wallet.getWallet(playerId)).shoozCoins).toBe(0);
     });
 
     it("the same requestId twice at the same time gives one charge and the same items", async () => {
@@ -450,20 +450,20 @@ for (const backend of BACKENDS) {
         wallet.pull(playerId, {
           bannerId: ALL_STAR_MIX.id,
           count: 1,
-          payWith: "krill_coins",
+          payWith: "shooz_coins",
           requestId,
         }),
         wallet.pull(playerId, {
           bannerId: ALL_STAR_MIX.id,
           count: 1,
-          payWith: "krill_coins",
+          payWith: "shooz_coins",
           requestId,
         }),
       ]);
 
       expect(first.items).toEqual(second.items);
-      expect((await wallet.getWallet(playerId)).krillCoins).toBe(
-        GACHA_ECONOMY.startingKrillCoins - ALL_STAR_MIX.costKrillCoins
+      expect((await wallet.getWallet(playerId)).shoozCoins).toBe(
+        GACHA_ECONOMY.startingShoozCoins - ALL_STAR_MIX.costShoozCoins
       );
     });
 
@@ -587,7 +587,7 @@ for (const backend of BACKENDS) {
       }
 
       const completed = await serviceBeforeCrash.completeMatch(created.matchId, {}, playerId);
-      expect(completed.summary.krillCoinsEarned).toBe(27);
+      expect(completed.summary.shoozCoinsEarned).toBe(27);
       expect((await harness.triviaStore.getMatch(created.matchId))?.coinsPending).toBe(true);
 
       // Restart with healthy stores/services.
@@ -602,12 +602,12 @@ for (const backend of BACKENDS) {
 
       // Next wallet read pays once and clears coinsPending.
       const afterFirstRead = await healthyWallet.getWallet(playerId);
-      expect(afterFirstRead.krillCoins).toBe(GACHA_ECONOMY.startingKrillCoins + 27);
+      expect(afterFirstRead.shoozCoins).toBe(GACHA_ECONOMY.startingShoozCoins + 27);
       expect((await restarted.triviaStore.getMatch(created.matchId))?.coinsPending).toBeFalsy();
 
       // Reading again never pays twice.
       const afterSecondRead = await healthyWallet.getWallet(playerId);
-      expect(afterSecondRead.krillCoins).toBe(GACHA_ECONOMY.startingKrillCoins + 27);
+      expect(afterSecondRead.shoozCoins).toBe(GACHA_ECONOMY.startingShoozCoins + 27);
     });
   });
 }
@@ -677,7 +677,7 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
     const walletsAfter = await Promise.all(
       playersList.map((playerId) => wallet.getWallet(playerId))
     );
-    expect(walletsAfter.every((w) => w.krillCoins === GACHA_ECONOMY.startingKrillCoins + 1)).toBe(
+    expect(walletsAfter.every((w) => w.shoozCoins === GACHA_ECONOMY.startingShoozCoins + 1)).toBe(
       true
     );
   });
@@ -735,7 +735,7 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
             maxBaseScore: 100,
             skinBonusActive: true,
             equippedSkinId: GACHA_ECONOMY.starterSkinId,
-            krillCoinsEarned: 0,
+            shoozCoinsEarned: 0,
             gachaTicketsEarned: 0,
             results: [],
             dailyDateUtc: null,
@@ -829,7 +829,7 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
     // changed:false writes nothing even inside updateWallet
     await walletStore.updateWallet(ghostId, () => ({
       wallet: {
-        krillCoins: 300,
+        shoozCoins: 300,
         gachaTickets: 1,
         jerseyShards: 0,
         ownedSkinIds: [GACHA_ECONOMY.starterSkinId],
@@ -941,8 +941,8 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
         },
       });
       await wallet.getWallet(playerId);
-      expect((await wallet.getWallet(playerId)).krillCoins).toBe(
-        GACHA_ECONOMY.startingKrillCoins + 10
+      expect((await wallet.getWallet(playerId)).shoozCoins).toBe(
+        GACHA_ECONOMY.startingShoozCoins + 10
       );
     } finally {
       release();
@@ -952,7 +952,7 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
 
   it("returns 503 with no SQL or connection text and creates no file when the database is down", async () => {
     const deadPort = await getUnusedLocalPort();
-    const deadUrl = `postgresql://127.0.0.1:${deadPort}/football_krillion_test`;
+    const deadUrl = `postgresql://127.0.0.1:${deadPort}/shooz_test`;
     const tempDir = mkdtempSync(join(tmpdir(), "fk-db-down-"));
     const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(tempDir);
 
@@ -967,7 +967,7 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
       const playerId = randomUUID();
       const walletRes = await getWalletRoute(
         new NextRequest("http://localhost:3000/api/wallet", {
-          headers: { "x-fk-client-id": playerId },
+          headers: { "x-shooz-client-id": playerId },
         })
       );
       expect(walletRes.status).toBe(503);
@@ -976,7 +976,7 @@ describePgOnly("PostgreSQL-specific guarantees", () => {
 
       const statusRes = await getDailyStatusRoute(
         new NextRequest("http://localhost:3000/api/matches/daily-status", {
-          headers: { "x-fk-client-id": playerId },
+          headers: { "x-shooz-client-id": playerId },
         })
       );
       expect(statusRes.status).toBe(503);

@@ -28,7 +28,7 @@ function emptyPost(path: string, text?: string) {
     },
   });
   return new NextRequest(`http://localhost:3000${path}`, {
-    method: "POST", body, duplex: "half", headers: { "x-fk-client-id": DEVICE },
+    method: "POST", body, duplex: "half", headers: { "x-shooz-client-id": DEVICE },
   } as never);
 }
 
@@ -86,7 +86,7 @@ describe("resuming a Daily over HTTP", () => {
   }
   const resume = (matchId: string, clientId = DEVICE) =>
     resumeRoute(
-      new NextRequest(`http://localhost:3000/api/matches/${matchId}/resume`, { method: "POST", headers: { "x-fk-client-id": clientId } }),
+      new NextRequest(`http://localhost:3000/api/matches/${matchId}/resume`, { method: "POST", headers: { "x-shooz-client-id": clientId } }),
       { params: Promise.resolve({ matchId }) }
     );
 

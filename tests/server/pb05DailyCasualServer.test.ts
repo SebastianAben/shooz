@@ -105,7 +105,7 @@ describe("PB05 Daily Challenge", () => {
     const service = createServerTriviaService({ dataset: fixturePool(21), now: () => now });
     setServerTriviaServiceForTesting(service);
     const statusRequest = new NextRequest("http://localhost/api/matches/daily-status", {
-      headers: { "x-fk-client-id": CLIENT },
+      headers: { "x-shooz-client-id": CLIENT },
     });
     const before = await getDailyStatus(statusRequest);
     expect(before.headers.get("Cache-Control")).toBe("no-store");
@@ -135,7 +135,7 @@ describe("PB05 Daily Challenge", () => {
     now += MATCH_CONFIG.previewDurationMs;
     const result = await service.evaluateAnswer(matchId, { promptId: prompts[0].id, rawInput: answer.canonicalName }, CLIENT);
     const done = await completeMatch(new NextRequest("http://localhost/api/matches/complete", {
-      method: "POST", body: JSON.stringify({ forfeit: true }), headers: { "x-fk-client-id": CLIENT },
+      method: "POST", body: JSON.stringify({ forfeit: true }), headers: { "x-shooz-client-id": CLIENT },
     }), { params: Promise.resolve({ matchId }) });
     expect(done.status).toBe(200);
     const { summary, rareExamples } = await done.json();
@@ -143,7 +143,7 @@ describe("PB05 Daily Challenge", () => {
     expect(summary.results).toHaveLength(7);
     expect(summary.results[0]).toEqual(result);
     expect(summary.baseScore).toBe(result.basePoints);
-    expect(summary.krillCoinsEarned).toBeGreaterThan(0);
+    expect(summary.shoozCoinsEarned).toBeGreaterThan(0);
     for (const shot of summary.results.slice(1)) {
       expect(shot).toMatchObject({ outcome: "miss", totalPoints: 0, timedOut: true });
     }
@@ -195,14 +195,14 @@ describe("PB05 Daily Challenge", () => {
   it("replaces outdated HMR singletons and serves Daily status", async () => {
     const service = createService();
     setServerTriviaServiceForTesting(service);
-    const globals = globalThis as typeof globalThis & { __fkServerTriviaService: object };
-    const current = globals.__fkServerTriviaService;
+    const globals = globalThis as typeof globalThis & { __shoozServerTriviaService: object };
+    const current = globals.__shoozServerTriviaService;
     expect(getServerTriviaService()).toBe(service);
     const stale = { ...service, __serviceVersion: 1 };
-    globals.__fkServerTriviaService = stale;
+    globals.__shoozServerTriviaService = stale;
     const refreshed = getServerTriviaService();
     expect(refreshed).not.toBe(stale);
-    globals.__fkServerTriviaService = { ...current, getDailyStatus: undefined };
+    globals.__shoozServerTriviaService = { ...current, getDailyStatus: undefined };
     const response = await getDailyStatus(new NextRequest("http://localhost/api/matches/daily-status"));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ attempt: null });
@@ -215,7 +215,7 @@ describe("PB05 Daily Challenge", () => {
     const { matchId } = await (await postMatch(payload)).json();
     const finish = (forfeit: boolean) => completeMatch(new NextRequest(
       `http://localhost/api/matches/${matchId}/complete`,
-      { method: "POST", body: JSON.stringify({ forfeit }), headers: { "x-fk-client-id": CLIENT } }
+      { method: "POST", body: JSON.stringify({ forfeit }), headers: { "x-shooz-client-id": CLIENT } }
     ), { params: Promise.resolve({ matchId }) });
     const incomplete = await finish(false);
     expect(incomplete.status).toBe(409);
@@ -223,7 +223,7 @@ describe("PB05 Daily Challenge", () => {
     const forfeited = await finish(true);
     expect(forfeited.status).toBe(200);
     const { summary } = await forfeited.json();
-    expect(summary).toMatchObject({ baseScore: 0, krillCoinsEarned: 0, forfeitedWithoutAnswers: true });
+    expect(summary).toMatchObject({ baseScore: 0, shoozCoinsEarned: 0, forfeitedWithoutAnswers: true });
     expect(summary.results.map(({ outcome }: { outcome: string }) => outcome)).toEqual(Array(7).fill("miss"));
     expect((await postMatch(payload)).status).toBe(409);
     expect(await (await finish(true)).json()).toMatchObject({ summary });

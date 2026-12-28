@@ -56,7 +56,7 @@ export function createApiAccountRepository(
         "/api/account",
         {
           method: "GET",
-          headers: guestId ? { "x-fk-client-id": guestId } : undefined,
+          headers: guestId ? { "x-shooz-client-id": guestId } : undefined,
         },
         options,
         (response) => {
@@ -123,7 +123,7 @@ export function createApiAccountRepository(
         "/api/account/start",
         {
           method: "POST",
-          headers: guestId ? { "x-fk-client-id": guestId } : undefined,
+          headers: guestId ? { "x-shooz-client-id": guestId } : undefined,
           body: JSON.stringify({
             choice: input.choice,
             displayName: input.displayName,

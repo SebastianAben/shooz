@@ -258,7 +258,7 @@ function drawContactSpark(
 }
 
 /**
- * Mounts an isolated 640x360 Football Krillion Matchday Back-View stage panel
+ * Mounts an isolated 640x360 Shooz Matchday Back-View stage panel
  * comparing Option A (2D Multi-Pose Sprite Sheet + 2D Smear) vs Option B (3D Cel-Shaded Rig)
  * or A/B 500ms Blink Overlay using a single shared Three.js WebGL context.
  */

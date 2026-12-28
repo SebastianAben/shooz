@@ -20,9 +20,9 @@ export interface ShareSummaryStats {
 }
 
 const MODE_SHARE_TITLES: Readonly<Record<GameMode, string>> = {
-  daily: "Football Krillion — Daily Challenge",
-  casual: "Football Krillion — Casual Mode",
-  ranked: "Football Krillion — Ranked Mode",
+  daily: "Shooz — Daily Challenge",
+  casual: "Shooz — Casual Mode",
+  ranked: "Shooz — Ranked Mode",
 } as const;
 
 export function getShareSummaryStats(

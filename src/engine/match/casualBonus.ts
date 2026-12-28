@@ -13,8 +13,8 @@ import {
   type SkinDefinition,
 } from "@/contracts/skins";
 
-/** Krill Coins of a match, approved by the owner in PB08 (docs/pb08-gacha-spec.md §6). */
-export const KRILL_COINS_CONFIG = {
+/** Shooz Coins of a match, approved by the owner in PB08 (docs/pb08-gacha-spec.md §6). */
+export const SHOOZ_COINS_CONFIG = {
   matchCompletionBase: 20,
   basePointsPerCoin: 10,
 } as const;
@@ -34,7 +34,7 @@ export interface RarityUpgradeResolution {
   readonly consumedUpgrade: boolean;
 }
 
-export interface KrillCoinsRewardBreakdown {
+export interface ShoozCoinsRewardBreakdown {
   readonly baseCoins: number;
   readonly dailyBonusCoins: number;
   readonly skinBonusCoins: number;
@@ -42,7 +42,7 @@ export interface KrillCoinsRewardBreakdown {
   readonly bonusPercent: number;
 }
 
-export interface CalculateKrillCoinsOptions {
+export interface CalculateShoozCoinsOptions {
   readonly completedAllPrompts?: boolean;
   readonly hasSubmittedAnswer?: boolean;
 }
@@ -180,19 +180,19 @@ export function applyRarityUpgradeIfAvailable(
 }
 
 /**
- * Computes earned Krill Coins for a match:
+ * Computes earned Shooz Coins for a match:
  * - 20 completion base coins only when all prompts were played (not by quitting)
  *   and at least one real answer was submitted
  * - points / 10 always
  * - Daily finished that way adds GACHA_ECONOMY.dailyFinishedBonusCoins
- * - Casual-only krill_coins_percent skin bonus applies strictly in Casual Mode
+ * - Casual-only shooz_coins_percent skin bonus applies strictly in Casual Mode
  */
-export function calculateKrillCoinsReward(
+export function calculateShoozCoinsReward(
   mode: GameMode,
   totalBasePoints: number,
   skin: SkinDefinition | null,
-  options: CalculateKrillCoinsOptions = {}
-): KrillCoinsRewardBreakdown {
+  options: CalculateShoozCoinsOptions = {}
+): ShoozCoinsRewardBreakdown {
   const safePoints =
     Number.isFinite(totalBasePoints) && totalBasePoints > 0
       ? totalBasePoints
@@ -202,11 +202,11 @@ export function calculateKrillCoinsReward(
   const qualifiedForCompletion = completedAllPrompts && hasSubmittedAnswer;
 
   const completionBase = qualifiedForCompletion
-    ? KRILL_COINS_CONFIG.matchCompletionBase
+    ? SHOOZ_COINS_CONFIG.matchCompletionBase
     : 0;
   const baseCoins =
     completionBase +
-    Math.floor(safePoints / KRILL_COINS_CONFIG.basePointsPerCoin);
+    Math.floor(safePoints / SHOOZ_COINS_CONFIG.basePointsPerCoin);
   const dailyBonusCoins =
     mode === "daily" && qualifiedForCompletion
       ? GACHA_ECONOMY.dailyFinishedBonusCoins
@@ -222,7 +222,7 @@ export function calculateKrillCoinsReward(
     };
   }
 
-  const bonusPercent = sumBonusEffectValue(mode, skin, "krill_coins_percent");
+  const bonusPercent = sumBonusEffectValue(mode, skin, "shooz_coins_percent");
   const skinBonusCoins = Math.round((baseCoins * bonusPercent) / 100);
 
   return {

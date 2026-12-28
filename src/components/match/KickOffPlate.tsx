@@ -15,7 +15,7 @@ export function KickOffPlate({ visible }: KickOffPlateProps) {
     >
       <div
         className="notch-chip border border-gold px-3 py-1 text-center"
-        style={{ backgroundColor: "var(--fk-scrim)" }}
+        style={{ backgroundColor: "var(--shooz-scrim)" }}
       >
         <span className="font-display wordmark-shadow text-display-2 text-gold uppercase">
           KICK OFF!

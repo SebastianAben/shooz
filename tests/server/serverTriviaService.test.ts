@@ -89,7 +89,7 @@ function buildMultiPromptDataset(count = 16): LoadedTriviaDataset {
       sourceNote: "Test Fixture",
       verifiedAt: "2026-12-10",
       packId: isFestive ? "christmas-special" : "curated-core",
-      packLabel: isFestive ? "Winter Krillion Pack" : "Curated Core",
+      packLabel: isFestive ? "Winter Shooz Pack" : "Curated Core",
       hintMetadataAvailable: true,
       answers,
     });
@@ -166,7 +166,7 @@ describe("serverTriviaService", () => {
     const created = await service.createMatch({ mode: "ranked" });
     const firstPromptId = created.prompts[0]!.id;
     const firstServerPrompt = dataset.prompts.find((p) => p.id === firstPromptId)!;
-    const krillionAnswer = firstServerPrompt.answers.find(
+    const shoozillionAnswer = firstServerPrompt.answers.find(
       (a) => a.rarityTier === "half_field"
     )!;
 
@@ -189,7 +189,7 @@ describe("serverTriviaService", () => {
     clockMs = expectedDeadlineMs + MATCH_CONFIG.serverLatencyToleranceMs;
     const onTimeResult = await service.evaluateAnswer(created.matchId, {
       promptId: firstPromptId,
-      rawInput: krillionAnswer.canonicalName,
+      rawInput: shoozillionAnswer.canonicalName,
       timedOut: false,
     });
     expect(onTimeResult.isCorrect).toBe(true);
@@ -205,7 +205,7 @@ describe("serverTriviaService", () => {
     const secondServerPrompt = dataset.prompts.find(
       (p) => p.id === secondPromptId
     )!;
-    const secondKrillion = secondServerPrompt.answers.find(
+    const secondShoozillion = secondServerPrompt.answers.find(
       (a) => a.rarityTier === "half_field"
     )!;
 
@@ -213,7 +213,7 @@ describe("serverTriviaService", () => {
     clockMs = Date.parse(advanced.answerDeadlineIso) + 2000;
     const expiredResult = await service.evaluateAnswer(created.matchId, {
       promptId: secondPromptId,
-      rawInput: secondKrillion.canonicalName,
+      rawInput: secondShoozillion.canonicalName,
       timedOut: false,
     });
     expect(expiredResult.isCorrect).toBe(false);
@@ -386,24 +386,24 @@ describe("serverTriviaService", () => {
       const firstPrompt = dataset.prompts.find(
         (p) => p.id === match.prompts[0]!.id
       )!;
-      const krillion = firstPrompt.answers.find(
+      const shoozillion = firstPrompt.answers.find(
         (a) => a.rarityTier === "half_field"
       )!;
 
       const beforePickCount = await store.getPickCount(
         firstPrompt.id,
-        krillion.normalizedCanonical,
-        krillion.pickCount
+        shoozillion.normalizedCanonical,
+        shoozillion.pickCount
       );
       clockMs = Date.parse(match.previewEndsAtIso);
       const evaluation = await service.evaluateAnswer(match.matchId, {
         promptId: firstPrompt.id,
-        rawInput: krillion.aliases[0]!,
+        rawInput: shoozillion.aliases[0]!,
       });
       const afterPickCount = await store.getPickCount(
         firstPrompt.id,
-        krillion.normalizedCanonical,
-        krillion.pickCount
+        shoozillion.normalizedCanonical,
+        shoozillion.pickCount
       );
       expect(afterPickCount).toBe(beforePickCount + 1);
       expect(evaluation.communityPickPercentage).not.toBeNull();
@@ -411,7 +411,7 @@ describe("serverTriviaService", () => {
       const completed = await service.completeMatch(match.matchId, { forfeit: true });
       expect(Object.keys(completed.rareExamples)).toHaveLength(7);
       expect(completed.rareExamples[firstPrompt.id]).toEqual({
-        canonicalName: krillion.canonicalName,
+        canonicalName: shoozillion.canonicalName,
         tier: "half_field",
       });
     }

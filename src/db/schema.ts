@@ -243,7 +243,7 @@ export const wallets = pgTable(
     playerId: text("player_id")
       .primaryKey()
       .references(() => players.id, { onDelete: "cascade" }),
-    krillCoins: integer("krill_coins").notNull(),
+    shoozCoins: integer("shooz_coins").notNull(),
     gachaTickets: integer("gacha_tickets").notNull(),
     jerseyShards: integer("jersey_shards").notNull(),
     equippedSkinId: text("equipped_skin_id").notNull(),
@@ -261,7 +261,7 @@ export const wallets = pgTable(
       .notNull(),
   },
   (table) => [
-    check("wallets_krill_coins_non_negative", sql`${table.krillCoins} >= 0`),
+    check("wallets_shooz_coins_non_negative", sql`${table.shoozCoins} >= 0`),
     check("wallets_gacha_tickets_non_negative", sql`${table.gachaTickets} >= 0`),
     check("wallets_jersey_shards_non_negative", sql`${table.jerseyShards} >= 0`),
   ]

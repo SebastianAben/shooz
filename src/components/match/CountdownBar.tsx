@@ -94,9 +94,9 @@ export function CountdownBar({
       ? {
           backgroundImage: `repeating-linear-gradient(to right, transparent 0, transparent calc(${
             100 / totalSeconds
-          }% - 2px), var(--fk-bg-surface) calc(${
+          }% - 2px), var(--shooz-bg-surface) calc(${
             100 / totalSeconds
-          }% - 2px), var(--fk-bg-surface) ${100 / totalSeconds}%)`,
+          }% - 2px), var(--shooz-bg-surface) ${100 / totalSeconds}%)`,
         }
       : undefined;
 

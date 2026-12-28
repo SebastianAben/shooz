@@ -76,7 +76,7 @@ export function formatCountdownSpoken(ms: number): string {
 /**
  * Builds an offline provisional forfeit summary when the server forfeit call fails.
  * Rule: if the player never submitted an answer (0 results or only timeouts),
- * `forfeitedWithoutAnswers` is true (0 Krill Coins, no streak).
+ * `forfeitedWithoutAnswers` is true (0 Shooz Coins, no streak).
  */
 export function buildForfeitedDailySummary(engine: MatchEngineState): MatchSummary {
   const completedAtIso = new Date().toISOString();
@@ -115,7 +115,7 @@ export function buildForfeitedDailySummary(engine: MatchEngineState): MatchSumma
     maxBaseScore: totalPrompts * MATCH_CONFIG.maxBasePointsPerPrompt,
     skinBonusActive: false,
     equippedSkinId: engine.equippedSkin?.id ?? null,
-    krillCoinsEarned: 0,
+    shoozCoinsEarned: 0,
     forfeitedWithoutAnswers: !hasSubmittedAnswer,
     provisional: true,
     gachaTicketsEarned: 0,
@@ -204,7 +204,7 @@ export function formatDailyEntryShareText(entry: DailyEntry): string {
     maxBaseScore: MATCH_CONFIG.promptsPerMatch * MATCH_CONFIG.maxBasePointsPerPrompt,
     skinBonusActive: false,
     equippedSkinId: null,
-    krillCoinsEarned: 0,
+    shoozCoinsEarned: 0,
     gachaTicketsEarned: 0,
     results,
     dailyDateUtc: entry.dateUtc,

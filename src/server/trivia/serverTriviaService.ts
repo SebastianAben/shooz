@@ -49,7 +49,7 @@ import {
 } from "@/engine/match/animationSelector";
 import {
   applyRarityUpgradeIfAvailable,
-  calculateKrillCoinsReward,
+  calculateShoozCoinsReward,
   calculateScoreBreakdown,
   getEffectiveAnswerDurationMs,
   hasAvailableMatchHint,
@@ -98,7 +98,7 @@ export const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 13;
+const SERVICE_VERSION = 14;
 const TRIVIA_STORE_VERSION = 3;
 
 export interface StoredServerMatch {
@@ -697,11 +697,11 @@ export function createLocalServerStore(
             match.clientId === normalized &&
             match.coinsPending === true &&
             match.summary &&
-            match.summary.krillCoinsEarned > 0
+            match.summary.shoozCoinsEarned > 0
           ) {
             pending.push({
               matchId: match.matchId,
-              coins: match.summary.krillCoinsEarned,
+              coins: match.summary.shoozCoinsEarned,
               payKey: getMatchPayKey(match),
             });
           }
@@ -990,6 +990,7 @@ export function createServerTriviaService(
       a.id.localeCompare(b.id, "en")
     );
     const seededRng = createMulberry32(
+      // "fk" is from the old game name. Changing it would change the questions of every Daily.
       hashSeedString(`fk-daily-v1:${dailyDateUtc}`)
     );
     const shuffled = shuffleWithRng(canonicalSorted, seededRng);
@@ -2032,12 +2033,12 @@ export function createServerTriviaService(
             promptIds: match.promptIds,
             clientId: match.clientId,
             payKey: getMatchPayKey(match),
-            coins: match.summary.krillCoinsEarned,
+            coins: match.summary.shoozCoinsEarned,
             shouldPay: Boolean(
               match.coinsPending === true &&
                 wallet &&
                 match.clientId &&
-                match.summary.krillCoinsEarned > 0
+                match.summary.shoozCoinsEarned > 0
             ),
           };
         }
@@ -2056,18 +2057,18 @@ export function createServerTriviaService(
               totalCoins: 0,
               bonusPercent: 0,
             }
-          : calculateKrillCoinsReward(
+          : calculateShoozCoinsReward(
               match.mode,
               match.baseScore,
               resolveSkin(match.equippedSkinId),
               { completedAllPrompts, hasSubmittedAnswer }
             );
-        const krillCoinsEarned = coinReward.totalCoins;
-        const krillCoinsDailyBonus =
+        const shoozCoinsEarned = coinReward.totalCoins;
+        const shoozCoinsDailyBonus =
           coinReward.dailyBonusCoins > 0
             ? coinReward.dailyBonusCoins
             : undefined;
-        const krillCoinsSkinBonus = coinReward.skinBonusCoins || undefined;
+        const shoozCoinsSkinBonus = coinReward.skinBonusCoins || undefined;
         const completedAtIso = new Date(nowMs).toISOString();
         const results = [...match.results];
         let animationSelector = match.animationSelector;
@@ -2096,11 +2097,11 @@ export function createServerTriviaService(
             match.promptIds.length * MATCH_CONFIG.maxBasePointsPerPrompt,
           skinBonusActive: match.skinBonusActive,
           equippedSkinId: match.equippedSkinId,
-          krillCoinsEarned,
-          ...(krillCoinsDailyBonus !== undefined
-            ? { krillCoinsDailyBonus }
+          shoozCoinsEarned,
+          ...(shoozCoinsDailyBonus !== undefined
+            ? { shoozCoinsDailyBonus }
             : {}),
-          ...(krillCoinsSkinBonus !== undefined ? { krillCoinsSkinBonus } : {}),
+          ...(shoozCoinsSkinBonus !== undefined ? { shoozCoinsSkinBonus } : {}),
           ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
           gachaTicketsEarned: 0,
           results,
@@ -2110,7 +2111,7 @@ export function createServerTriviaService(
 
         // Save first with the coins still owed: if anything stops here, the next wallet read pays them.
         const owesCoins = Boolean(
-          wallet && match.clientId && krillCoinsEarned > 0
+          wallet && match.clientId && shoozCoinsEarned > 0
         );
         await tx.saveMatch({
           ...match,
@@ -2128,7 +2129,7 @@ export function createServerTriviaService(
           promptIds: match.promptIds,
           clientId: match.clientId,
           payKey: getMatchPayKey(match),
-          coins: krillCoinsEarned,
+          coins: shoozCoinsEarned,
           shouldPay: owesCoins,
         };
       });
@@ -2232,19 +2233,19 @@ type VersionedTriviaStore = ServerTriviaStore & {
 };
 
 interface GlobalTriviaServiceContainer {
-  __fkServerTriviaService?: ServerTriviaService & {
+  __shoozServerTriviaService?: ServerTriviaService & {
     readonly __serviceVersion: number;
     readonly __isDefaultSingleton?: boolean;
     readonly __dbUrl?: string;
   };
-  __fkServerTriviaStore?: VersionedTriviaStore;
+  __shoozServerTriviaStore?: VersionedTriviaStore;
 }
 
 const globalForService = globalThis as unknown as GlobalTriviaServiceContainer;
 
 export function getSharedServerTriviaStore(): ServerTriviaStore {
   const dbUrl = process.env.DATABASE_URL?.trim() ?? "";
-  const existing = globalForService.__fkServerTriviaStore;
+  const existing = globalForService.__shoozServerTriviaStore;
   // A store left on globalThis by older code before HMR or for a different DATABASE_URL must not be reused.
   if (
     existing?.__storeVersion === TRIVIA_STORE_VERSION &&
@@ -2262,7 +2263,7 @@ export function getSharedServerTriviaStore(): ServerTriviaStore {
     __storeVersion: TRIVIA_STORE_VERSION,
     __dbUrl: dbUrl,
   });
-  globalForService.__fkServerTriviaStore = tagged;
+  globalForService.__shoozServerTriviaStore = tagged;
   return tagged;
 }
 
@@ -2272,7 +2273,7 @@ export function getSharedLocalTriviaStore(): ServerTriviaStore {
 
 export function getServerTriviaService(): ServerTriviaService {
   const dbUrl = process.env.DATABASE_URL?.trim() ?? "";
-  const existing = globalForService.__fkServerTriviaService;
+  const existing = globalForService.__shoozServerTriviaService;
   if (
     existing?.__serviceVersion === SERVICE_VERSION &&
     typeof existing.getDailyStatus === "function" &&
@@ -2295,7 +2296,7 @@ export function getServerTriviaService(): ServerTriviaService {
       __dbUrl: dbUrl,
     }
   );
-  globalForService.__fkServerTriviaService = service;
+  globalForService.__shoozServerTriviaService = service;
   return service;
 }
 
@@ -2303,11 +2304,11 @@ export function setServerTriviaServiceForTesting(
   service: ServerTriviaService | undefined
 ): void {
   if (!service) {
-    globalForService.__fkServerTriviaService = undefined;
-    globalForService.__fkServerTriviaStore = undefined;
+    globalForService.__shoozServerTriviaService = undefined;
+    globalForService.__shoozServerTriviaStore = undefined;
     return;
   }
-  globalForService.__fkServerTriviaService = Object.assign(service, {
+  globalForService.__shoozServerTriviaService = Object.assign(service, {
     __serviceVersion: SERVICE_VERSION,
     __isDefaultSingleton: false,
   });

@@ -8,14 +8,14 @@ import {
   resolveEffectiveSkinBonuses,
   type SkinDefinition,
 } from "@/contracts/skins";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { ModeCard, type DailyStreakDisplay } from "./ModeCard";
 
 export interface PlayLobbyProps {
   readonly selectedMode: GameMode;
   readonly onSelectMode: (mode: GameMode) => void;
   readonly equippedSkin: SkinDefinition | null;
-  readonly krillCoins?: number;
+  readonly shoozCoins?: number;
   readonly dailyDateUtc?: string;
   readonly dailyNumber?: number;
   readonly dailyResetAtIso: string;
@@ -38,7 +38,7 @@ export function PlayLobby({
   selectedMode,
   onSelectMode,
   equippedSkin,
-  krillCoins,
+  shoozCoins,
   dailyDateUtc,
   dailyNumber,
   dailyResetAtIso,
@@ -93,7 +93,7 @@ export function PlayLobby({
     }
   };
 
-  const selectedTitleId = `fk-mode-title-${selectedMode}`;
+  const selectedTitleId = `shooz-mode-title-${selectedMode}`;
   const isSelectedDailyComplete =
     selectedMode === "daily" && dailyCompletedEntry != null;
 
@@ -154,7 +154,7 @@ export function PlayLobby({
             casualPerks={casualPerks}
             hasEquippedSkin={equippedSkin !== null}
             equippedSkin={m === "casual" ? equippedSkin : undefined}
-            krillCoins={m === "casual" ? krillCoins : undefined}
+            shoozCoins={m === "casual" ? shoozCoins : undefined}
             dailyDateUtc={m === "daily" ? dailyDateUtc : undefined}
             dailyNumber={m === "daily" ? dailyNumber : undefined}
             dailyResetAtIso={m === "daily" ? dailyResetAtIso : undefined}
@@ -164,7 +164,7 @@ export function PlayLobby({
             dailyCompletedEntry={m === "daily" ? dailyCompletedEntry : undefined}
             dailyInProgress={m === "daily" && dailyInProgress}
             dailyStreak={m === "daily" ? dailyStreak : undefined}
-            titleId={`fk-mode-title-${m}`}
+            titleId={`shooz-mode-title-${m}`}
             buttonRef={(el) => {
               cardRefs.current[m] = el;
               if (selectedMode === m && selectedModeCardRef) {
@@ -208,7 +208,7 @@ export function PlayLobby({
               <span className="btn-face px-3 text-sm sm:text-base">
                 {showWarmingUp ? (
                   <>
-                    <KrillIcon className="h-3.5 w-3.5 animate-spin" />
+                    <ShoozIcon className="h-3.5 w-3.5 animate-spin" />
                     <span>Warming up…</span>
                   </>
                 ) : (
@@ -241,7 +241,7 @@ export function PlayLobby({
             <span className="btn-face px-4 text-base">
               {showWarmingUp ? (
                 <>
-                  <KrillIcon className="h-3.5 w-3.5 animate-spin" />
+                  <ShoozIcon className="h-3.5 w-3.5 animate-spin" />
                   <span>Warming up…</span>
                 </>
               ) : (

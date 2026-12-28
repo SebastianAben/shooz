@@ -55,7 +55,7 @@ describe("WalletStore & WalletService", () => {
     expect(wallet).toEqual({
       ownedSkinIds: [GACHA_ECONOMY.starterSkinId],
       equippedSkinId: GACHA_ECONOMY.starterSkinId,
-      krillCoins: GACHA_ECONOMY.startingKrillCoins,
+      shoozCoins: GACHA_ECONOMY.startingShoozCoins,
       gachaTickets: GACHA_ECONOMY.startingGachaTickets,
       jerseyShards: 0,
       pityByBanner: {},
@@ -77,7 +77,7 @@ describe("WalletStore & WalletService", () => {
     });
     expect(ticketPull.items).toHaveLength(1);
     expect(ticketPull.wallet.gachaTickets).toBe(0);
-    expect(ticketPull.wallet.krillCoins).toBe(300);
+    expect(ticketPull.wallet.shoozCoins).toBe(300);
 
     // 2) Second ticket pull -> 409 NOT_ENOUGH_TICKETS, coins untouched (never mixed)
     await expect(
@@ -88,7 +88,7 @@ describe("WalletStore & WalletService", () => {
         requestId: REQ_2,
       })
     ).rejects.toMatchObject({ statusCode: 409, code: "NOT_ENOUGH_TICKETS" });
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(300);
+    expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(300);
     expect((await service.getWallet(DEVICE_A)).gachaTickets).toBe(0);
 
     // 3) Pull x10 with only 300 coins -> 409 NOT_ENOUGH_COINS, nothing spent
@@ -96,42 +96,42 @@ describe("WalletStore & WalletService", () => {
       service.pull(DEVICE_A, {
         bannerId: ALL_STAR_MIX.id,
         count: 10,
-        payWith: "krill_coins",
+        payWith: "shooz_coins",
         requestId: REQ_2,
       })
     ).rejects.toMatchObject({ statusCode: 409, code: "NOT_ENOUGH_COINS" });
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(300);
+    expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(300);
 
     // 4) Unknown banner -> 404 BANNER_NOT_FOUND, nothing spent
     await expect(
       service.pull(DEVICE_A, {
         bannerId: "no-such-banner",
         count: 1,
-        payWith: "krill_coins",
+        payWith: "shooz_coins",
         requestId: REQ_2,
       })
     ).rejects.toMatchObject({ statusCode: 404, code: "BANNER_NOT_FOUND" });
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(300);
+    expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(300);
 
     // 5) Pull x1 with coins -> spends 100 coins -> 200 left
     const coinPull = await service.pull(DEVICE_A, {
       bannerId: ALL_STAR_MIX.id,
       count: 1,
-      payWith: "krill_coins",
+      payWith: "shooz_coins",
       requestId: REQ_2,
     });
-    expect(coinPull.wallet.krillCoins).toBe(200);
+    expect(coinPull.wallet.shoozCoins).toBe(200);
 
     // 6) Add coins and pull x10 -> spends 1000 coins
     await service.creditMatchCoins(DEVICE_A, "match-rich", 1000);
     const tenPull = await service.pull(DEVICE_A, {
       bannerId: ALL_STAR_MIX.id,
       count: 10,
-      payWith: "krill_coins",
+      payWith: "shooz_coins",
       requestId: REQ_3,
     });
     expect(tenPull.items).toHaveLength(10);
-    expect(tenPull.wallet.krillCoins).toBe(200);
+    expect(tenPull.wallet.shoozCoins).toBe(200);
   });
 
   it("handles requestId repeat (returns stored result with current wallet) and reuse with different body (409 REQUEST_ID_REUSED)", async () => {
@@ -141,10 +141,10 @@ describe("WalletStore & WalletService", () => {
     const first = await service.pull(DEVICE_A, {
       bannerId: ALL_STAR_MIX.id,
       count: 1,
-      payWith: "krill_coins",
+      payWith: "shooz_coins",
       requestId: REQ_1,
     });
-    expect(first.wallet.krillCoins).toBe(200);
+    expect(first.wallet.shoozCoins).toBe(200);
 
     // Wallet changes after the first pull
     await service.creditMatchCoins(DEVICE_A, "m-after-pull", 50);
@@ -153,11 +153,11 @@ describe("WalletStore & WalletService", () => {
     const repeat = await service.pull(DEVICE_A, {
       bannerId: ALL_STAR_MIX.id,
       count: 1,
-      payWith: "krill_coins",
+      payWith: "shooz_coins",
       requestId: REQ_1.toUpperCase(),
     });
     expect(repeat.items).toEqual(first.items);
-    expect(repeat.wallet.krillCoins).toBe(250);
+    expect(repeat.wallet.shoozCoins).toBe(250);
 
     // Reuse REQ_1 with a different body (different count or payWith) -> 409 REQUEST_ID_REUSED, spends nothing
     await expect(
@@ -169,7 +169,7 @@ describe("WalletStore & WalletService", () => {
       })
     ).rejects.toMatchObject({ statusCode: 409, code: "REQUEST_ID_REUSED" });
     expect((await service.getWallet(DEVICE_A)).gachaTickets).toBe(1);
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(250);
+    expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(250);
 
     // Reuse pull REQ_1 in shop -> 409 REQUEST_ID_REUSED
     await service.runDevAction(DEVICE_A, "add_coins");
@@ -186,7 +186,7 @@ describe("WalletStore & WalletService", () => {
     await service.creditMatchCoins(DEVICE_A, "m-after-shop", 25);
     const repeatBuy = await service.buyWithShards(DEVICE_A, { skinId: "skin-gorilla", requestId: REQ_2 });
     expect(repeatBuy.jerseyShards).toBe(430);
-    expect(repeatBuy.krillCoins).toBe(bought.krillCoins + 25);
+    expect(repeatBuy.shoozCoins).toBe(bought.shoozCoins + 25);
 
     // Reuse shop REQ_2 for a different skin -> 409 REQUEST_ID_REUSED
     await expect(
@@ -277,14 +277,14 @@ describe("WalletStore & WalletService", () => {
     const service = createWalletService({ store });
 
     await service.creditMatchCoins(DEVICE_A, "m1", 100);
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(400);
+    expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(400);
 
     failWrite = true;
     await expect(
       service.pull(DEVICE_A, {
         bannerId: ALL_STAR_MIX.id,
         count: 1,
-        payWith: "krill_coins",
+        payWith: "shooz_coins",
         requestId: REQ_1,
       })
     ).rejects.toMatchObject({ statusCode: 503, code: "WALLET_UNAVAILABLE" });
@@ -292,7 +292,7 @@ describe("WalletStore & WalletService", () => {
     // Wallet remains unchanged (400 coins, 1 ticket, 0 pulls)
     failWrite = false;
     const afterFailure = await service.getWallet(DEVICE_A);
-    expect(afterFailure.krillCoins).toBe(400);
+    expect(afterFailure.shoozCoins).toBe(400);
     expect(afterFailure.pityByBanner).toEqual({});
 
     // Real OS-level unwritable path (parent is a regular file -> ENOTDIR) also surfaces 503
@@ -342,8 +342,8 @@ describe("WalletStore & WalletService", () => {
     const reopened = createWalletService({
       store: createLocalWalletStore({ persistFilePath: file }),
     });
-    expect((await reopened.getWallet(DEVICE_A)).krillCoins).toBe(400);
-    expect((await reopened.getWallet(DEVICE_B)).krillCoins).toBe(500);
+    expect((await reopened.getWallet(DEVICE_A)).shoozCoins).toBe(400);
+    expect((await reopened.getWallet(DEVICE_B)).shoozCoins).toBe(500);
     expect(SKIN_ROSTER.length).toBeGreaterThan(0);
   });
 
@@ -355,11 +355,11 @@ describe("WalletStore & WalletService", () => {
     for (let i = 1; i <= 1005; i += 1) {
       await service.creditMatchCoins(DEVICE_A, `m-${i}`, 1);
     }
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(300 + 1005);
+    expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(300 + 1005);
 
     // Repeating match #6 (the 1,000th newest) must NOT pay again
     await service.creditMatchCoins(DEVICE_A, "m-6", 100);
-    expect((await service.getWallet(DEVICE_A)).krillCoins).toBe(300 + 1005);
+    expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(300 + 1005);
 
     // 20 pull requests -> 1st of the 20 is still remembered
     await service.creditMatchCoins(DEVICE_A, "m-fund", 5000);
@@ -369,25 +369,25 @@ describe("WalletStore & WalletService", () => {
     const firstRes = await service.pull(DEVICE_A, {
       bannerId: ALL_STAR_MIX.id,
       count: 1,
-      payWith: "krill_coins",
+      payWith: "shooz_coins",
       requestId: reqIds[0]!,
     });
     for (let i = 1; i < 20; i += 1) {
       await service.pull(DEVICE_A, {
         bannerId: ALL_STAR_MIX.id,
         count: 1,
-        payWith: "krill_coins",
+        payWith: "shooz_coins",
         requestId: reqIds[i]!,
       });
     }
-    const coinsBeforeRepeat = (await service.getWallet(DEVICE_A)).krillCoins;
+    const coinsBeforeRepeat = (await service.getWallet(DEVICE_A)).shoozCoins;
     const repeated = await service.pull(DEVICE_A, {
       bannerId: ALL_STAR_MIX.id,
       count: 1,
-      payWith: "krill_coins",
+      payWith: "shooz_coins",
       requestId: reqIds[0]!,
     });
     expect(repeated.items).toEqual(firstRes.items);
-    expect(repeated.wallet.krillCoins).toBe(coinsBeforeRepeat);
+    expect(repeated.wallet.shoozCoins).toBe(coinsBeforeRepeat);
   });
 });

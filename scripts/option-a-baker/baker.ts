@@ -307,7 +307,7 @@ function createBakeGbufMaterial(
     color: 0xffffff,
     gradientMap,
   });
-  mat.customProgramCacheKey = () => "krillion_option_a_baker_gbuf_v1";
+  mat.customProgramCacheKey = () => "shooz_option_a_baker_gbuf_v1";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uMatId = { value: matId };
     shader.fragmentShader =

@@ -316,7 +316,7 @@ All values stay ≤ 150 ms (game-feel). Overlapping stops keep the existing free
 
 ## Part B — Original Rare-Goal NPC Gimmicks (Tier 3–5)
 
-Every gimmick here is original to Football Krillion. There is no vehicle-parked-in-front-of-goal gag or anything derived from it.
+Every gimmick here is original to Shooz. There is no vehicle-parked-in-front-of-goal gag or anything derived from it.
 
 ### B.0 Shared systems
 
@@ -345,7 +345,7 @@ Gimmick choice is a **fixed function of `animationId`** (B.4), so it is determin
 
 **Kit and palette harmonization** (all ramps are existing `stagePalette.ts` ramps unless marked NEW):
 
-| Role | Matchday ramps | Winter Krillion additions |
+| Role | Matchday ramps | Winter Shooz additions |
 | --- | --- | --- |
 | Rival defender | shirt `crowd_cool` (#191925 → #5E898C), shorts `goal_frame_white`, socks `crowd_cool[1]`, skin `skin_tone_a/b/c` rotated per slot (seeded), hair `hair_dark` | 2 px snow cap on hair and shoulders `xmas_snow_pitch[5] #F2F7F7`; breath puff (2×2, `xmas_snowflake[1]`) every 500 ms in held steps |
 | Referee | kit `board_casing` (#0D0D11 → #31393F), trim + card `floodlight_beam[2] #FBD65D`, whistle `goal_frame_white[3]` | snow swirl particles in the wind blast |
@@ -543,7 +543,7 @@ The ball goes under the bar into `(2.40, 1.90, −2.2)`.
 **Winter:** rotor lights alternate crimson and pine.
 **Reduced motion:** the drone leaves in 2 held steps, glints as B.2.2.
 
-### B.3 Tier 5 — *Half Field Shot / One in a Krillion* (100 pts) · dolly to camZ 16
+### B.3 Tier 5 — *Half Field Shot / One in a Shoozillion* (100 pts) · dolly to camZ 16
 
 #### B.3.1 `t5_off_his_line` — Keeper Drinking, Panic, Net Tumble (`half_field_center_circle_lob`)
 
@@ -562,7 +562,7 @@ Measured readability on the main view: keeper 19 px at 1350 ms (camZ 43.9), 28 p
 **Winter:** the water bottle becomes a cocoa mug with steam puffs. The dropped mug spills a 3 px brown splash.
 **Reduced motion:** the cut-in hard-cuts. The sprint is distance-driven at the same speed (it is information), the tumble arc stays (it carries the ball-over-keeper read). No bottle bounce, just drop and rest.
 
-#### B.3.2 `t5_wind_blast` — Referee Wind Blast + Keeper Blown Back + Krillion Fireworks (`half_field_halfway_meteor_strike`, `half_field_no_look_rabona_wonder`)
+#### B.3.2 `t5_wind_blast` — Referee Wind Blast + Keeper Blown Back + Shoozillion Fireworks (`half_field_halfway_meteor_strike`, `half_field_no_look_rabona_wonder`)
 
 | Clip | Referee `(x, z)` m | Ball at the ref plane (z 30) | Measured | Keeper |
 | --- | --- | --- | --- | --- |
@@ -584,7 +584,7 @@ Measured readability on the main view: keeper 19 px at 1350 ms (camZ 43.9), 28 p
 - Then `tangled_net`, reparented to `inNetBand`.
 - The ball enters at x 1.30, which is 27 px right of the keeper at depth 17.5, so there is no overlap.
 
-**Krillion fireworks & confetti (both clips):**
+**Shoozillion fireworks & confetti (both clips):**
 - Fireworks: the existing ring system extended to 4 slots, firing 3 bursts at `impactAt + freeze`, +180 and +360 ms at sky `(196, 48)`, `(446, 40)`, `(204, 88)` (4th slot `(436, 92)` is used by the C.3 volley). All are **outside the banner centre column x 220–420** and inside the phone band x 184–456 (PB05a §10); the existing slots `(186, 44)` / `(454, 56)` already follow this. Each burst is a ring plus 8 crackle sparks of 1 px.
   - Matchday: `#FF5FC8` / `#38CFE8` / `#FBD65D`.
   - Winter: `xmas_fairy_crimson[0]` / `xmas_fairy_gold[0]` / `xmas_fairy_pine[0]`.

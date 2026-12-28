@@ -110,7 +110,7 @@ function trailBand(style: Exclude<TrailStyle, "none">, theme: ThemeId, frac: num
       const hex = frac < 0.2 ? beam[4] : frac < 0.45 ? beam[2] : frac < 0.75 ? beam[1] : "#FF7A2F";
       return { hex, size: frac < 0.25 ? 4 : frac < 0.55 ? 3 : frac < 0.8 ? 2 : 1, dash: false };
     }
-    case "krillion_comet": {
+    case "shoozillion_comet": {
       const pink = theme === "christmas" ? "#FF6FD0" : "#FF5FC8";
       const size = frac < 0.22 ? 5 : frac < 0.45 ? 4 : frac < 0.7 ? 3 : frac < 0.88 ? 2 : 1;
       return { hex: pink, size, dash: false };

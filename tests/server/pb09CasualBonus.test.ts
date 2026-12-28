@@ -58,9 +58,9 @@ describe("a full Casual match", () => {
     expect(results.map((r) => r.upgradedFromTier)).toEqual([upgrades ? "tap_in" : undefined, ...Array(6).fill(undefined)]);
     expect(results[0]!.outcome).toBe(upgrades ? "inside_box" : "tap_in");
     expect(summary).toMatchObject({
-      baseScore: BASE, skinBonusScore: bonus, totalScore: BASE + bonus, skinBonusActive: true, krillCoinsEarned: BASE_COINS + coins,
+      baseScore: BASE, skinBonusScore: bonus, totalScore: BASE + bonus, skinBonusActive: true, shoozCoinsEarned: BASE_COINS + coins,
     });
-    expect(summary.krillCoinsSkinBonus).toBe(coins || undefined);
+    expect(summary.shoozCoinsSkinBonus).toBe(coins || undefined);
   });
 
   it("covers every rarity and every kind of bonus in the roster", () => {
@@ -79,8 +79,8 @@ describe.each(["daily", "ranked"] as const)("a full %s match", (mode) => {
     expect(results.map((r) => [r.skinBonusPoints, r.upgradedFromTier])).toEqual(Array(7).fill([0, undefined]));
     expect(summary).toMatchObject({
       baseScore: BASE, skinBonusScore: 0, totalScore: BASE, skinBonusActive: false,
-      krillCoinsEarned: BASE_COINS + (mode === "daily" ? GACHA_ECONOMY.dailyFinishedBonusCoins : 0),
+      shoozCoinsEarned: BASE_COINS + (mode === "daily" ? GACHA_ECONOMY.dailyFinishedBonusCoins : 0),
     });
-    expect(summary.krillCoinsSkinBonus).toBeUndefined();
+    expect(summary.shoozCoinsSkinBonus).toBeUndefined();
   });
 });

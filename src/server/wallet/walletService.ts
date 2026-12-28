@@ -25,7 +25,7 @@ import {
   type WalletStore,
 } from "./walletStore";
 
-const WALLET_SERVICE_VERSION = 6;
+const WALLET_SERVICE_VERSION = 7;
 const WALLET_STORE_VERSION = 3;
 const DEV_ADD_COINS_AMOUNT = 1_000;
 const DEV_ADD_SHARDS_AMOUNT = 500;
@@ -109,7 +109,7 @@ function toWalletView(wallet: StoredWallet): WalletView {
   return {
     ownedSkinIds: [...wallet.ownedSkinIds],
     equippedSkinId: wallet.equippedSkinId,
-    krillCoins: wallet.krillCoins,
+    shoozCoins: wallet.shoozCoins,
     gachaTickets: wallet.gachaTickets,
     jerseyShards: wallet.jerseyShards,
     pityByBanner: Object.fromEntries(
@@ -166,7 +166,7 @@ export function createWalletService(
       }
       const nextWallet: StoredWallet = {
         ...wallet,
-        krillCoins: wallet.krillCoins + amount,
+        shoozCoins: wallet.shoozCoins + amount,
         paidMatchIds: [...wallet.paidMatchIds, payKey].slice(
           -MAX_PAID_MATCH_IDS
         ),
@@ -262,13 +262,13 @@ export function createWalletService(
       );
     }
     if (
-      request.payWith !== "krill_coins" &&
+      request.payWith !== "shooz_coins" &&
       request.payWith !== "gacha_tickets"
     ) {
       throw new TriviaServiceError(
         400,
         "INVALID_PAYMENT",
-        'payWith must be "krill_coins" or "gacha_tickets".'
+        'payWith must be "shooz_coins" or "gacha_tickets".'
       );
     }
 
@@ -321,22 +321,22 @@ export function createWalletService(
         );
       }
 
-      let nextCoins = wallet.krillCoins;
+      let nextCoins = wallet.shoozCoins;
       let nextTickets = wallet.gachaTickets;
-      if (request.payWith === "krill_coins") {
+      if (request.payWith === "shooz_coins") {
         const cost =
           request.count === 10
             ? Math.round(
-                banner.costKrillCoins *
+                banner.costShoozCoins *
                   10 *
                   (1 - banner.tenPullDiscountPercent / 100)
               )
-            : banner.costKrillCoins;
-        if (wallet.krillCoins < cost) {
+            : banner.costShoozCoins;
+        if (wallet.shoozCoins < cost) {
           throw new TriviaServiceError(
             409,
             "NOT_ENOUGH_COINS",
-            `Need ${cost} Krill Coins to pull.`
+            `Need ${cost} Shooz Coins to pull.`
           );
         }
         nextCoins -= cost;
@@ -364,7 +364,7 @@ export function createWalletService(
 
       const nextWallet: StoredWallet = {
         ...wallet,
-        krillCoins: nextCoins,
+        shoozCoins: nextCoins,
         gachaTickets: nextTickets,
         jerseyShards: wallet.jerseyShards + pullResult.shardsEarned,
         ownedSkinIds: [...wallet.ownedSkinIds, ...pullResult.newSkinIds],
@@ -479,7 +479,7 @@ export function createWalletService(
       if (action === "add_coins") {
         nextWallet = {
           ...wallet,
-          krillCoins: wallet.krillCoins + DEV_ADD_COINS_AMOUNT,
+          shoozCoins: wallet.shoozCoins + DEV_ADD_COINS_AMOUNT,
           jerseyShards: wallet.jerseyShards + DEV_ADD_SHARDS_AMOUNT,
         };
       } else if (action === "unlock_all") {
@@ -542,18 +542,18 @@ type VersionedWalletStore = WalletStore & {
 };
 
 interface GlobalWalletServiceContainer {
-  __fkServerWalletService?: WalletService & {
+  __shoozServerWalletService?: WalletService & {
     readonly __serviceVersion: number;
     readonly __isDefaultSingleton?: boolean;
     readonly __dbUrl?: string;
   };
-  __fkServerWalletStore?: VersionedWalletStore;
+  __shoozServerWalletStore?: VersionedWalletStore;
 }
 
 const globalForWallet = globalThis as unknown as GlobalWalletServiceContainer;
 
 function getSharedWalletStore(dbUrl: string): WalletStore {
-  const existing = globalForWallet.__fkServerWalletStore;
+  const existing = globalForWallet.__shoozServerWalletStore;
   if (
     existing?.__storeVersion === WALLET_STORE_VERSION &&
     existing.__dbUrl === dbUrl
@@ -568,13 +568,13 @@ function getSharedWalletStore(dbUrl: string): WalletStore {
     __storeVersion: WALLET_STORE_VERSION,
     __dbUrl: dbUrl,
   });
-  globalForWallet.__fkServerWalletStore = tagged;
+  globalForWallet.__shoozServerWalletStore = tagged;
   return tagged;
 }
 
 export function getServerWalletService(): WalletService {
   const dbUrl = process.env.DATABASE_URL?.trim() ?? "";
-  const existing = globalForWallet.__fkServerWalletService;
+  const existing = globalForWallet.__shoozServerWalletService;
   if (
     existing?.__serviceVersion === WALLET_SERVICE_VERSION &&
     (existing.__isDefaultSingleton === false || existing.__dbUrl === dbUrl)
@@ -587,7 +587,7 @@ export function getServerWalletService(): WalletService {
     __isDefaultSingleton: true,
     __dbUrl: dbUrl,
   });
-  globalForWallet.__fkServerWalletService = service;
+  globalForWallet.__shoozServerWalletService = service;
   return service;
 }
 
@@ -602,11 +602,11 @@ export function setServerWalletServiceForTesting(
   service: WalletService | undefined
 ): void {
   if (!service) {
-    globalForWallet.__fkServerWalletService = undefined;
-    globalForWallet.__fkServerWalletStore = undefined;
+    globalForWallet.__shoozServerWalletService = undefined;
+    globalForWallet.__shoozServerWalletStore = undefined;
     return;
   }
-  globalForWallet.__fkServerWalletService = Object.assign(service, {
+  globalForWallet.__shoozServerWalletService = Object.assign(service, {
     __serviceVersion: WALLET_SERVICE_VERSION,
     __isDefaultSingleton: false,
   });

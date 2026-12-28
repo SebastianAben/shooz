@@ -136,7 +136,7 @@ export function RevealPill({
     : null;
   const detail = [answer, pickRate].filter(Boolean).join(" · ");
   const borderColor = result.outcome === "miss"
-    ? "var(--fk-border-strong)"
+    ? "var(--shooz-border-strong)"
     : outcomeToken.colorVar;
 
   return (
@@ -173,7 +173,7 @@ export function RevealPill({
                   className={`notch-chip tabular hidden shrink-0 border border-emerald px-1.5 text-xs font-semibold text-emerald transition-opacity min-[412px]:inline-flex duration-[160ms] ${
                     bonusVisible ? "opacity-100" : "opacity-0"
                   }`}
-                  style={{ backgroundColor: tintedChipBackground("var(--fk-emerald)") }}
+                  style={{ backgroundColor: tintedChipBackground("var(--shooz-emerald)") }}
                 >
                   +{result.skinBonusPoints}<span className="hidden min-[500px]:inline">&nbsp;skin bonus</span>
                 </span>
@@ -184,7 +184,7 @@ export function RevealPill({
                 <span className="text-emerald min-[412px]:hidden">+{result.skinBonusPoints} skin bonus · </span>
               ) : null}
               {answer}
-              {upgrade ? <> · <span data-testid="rarity-upgrade-chip" className="font-semibold" style={{ color: "var(--fk-rarity-ur)" }}>{upgrade}</span></> : null}
+              {upgrade ? <> · <span data-testid="rarity-upgrade-chip" className="font-semibold" style={{ color: "var(--shooz-rarity-ur)" }}>{upgrade}</span></> : null}
               {pickRate ? <> · <span data-testid="reveal-pick-rate">{pickRate}</span></> : null}
             </p>
           </div>

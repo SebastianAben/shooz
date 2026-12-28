@@ -66,7 +66,7 @@ export function PreviewRing({ endsAtPerfMs, durationMs }: PreviewRingProps) {
           cy="10"
           r={RING_RADIUS}
           fill="none"
-          stroke="var(--fk-bg-overlay)"
+          stroke="var(--shooz-bg-overlay)"
           strokeWidth="2"
         />
         <circle
@@ -74,7 +74,7 @@ export function PreviewRing({ endsAtPerfMs, durationMs }: PreviewRingProps) {
           cy="10"
           r={RING_RADIUS}
           fill="none"
-          stroke="var(--fk-text-secondary)"
+          stroke="var(--shooz-text-secondary)"
           strokeWidth="2"
           strokeDasharray={RING_CIRCUMFERENCE}
           strokeDashoffset={animState.running ? 0 : animState.startOffset}

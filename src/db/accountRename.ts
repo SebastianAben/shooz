@@ -6,7 +6,7 @@ import {
   getDb,
   getPgErrorCode,
   players,
-  type FootballKrillionDb,
+  type ShoozDb,
 } from "./index";
 
 export interface RenameAccountResult {
@@ -19,7 +19,7 @@ export interface RenameAccountResult {
  * format, blocklist, and case-insensitive uniqueness on accounts.
  */
 export async function renameAccountDisplayName(
-  db: FootballKrillionDb,
+  db: ShoozDb,
   oldName: string,
   newName: string
 ): Promise<RenameAccountResult> {

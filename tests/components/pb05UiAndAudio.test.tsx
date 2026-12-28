@@ -65,7 +65,7 @@ import {
   type MatchSoundEvent,
 } from "@/components/match";
 import { useUtcDayClock } from "@/components/match/useUtcDayClock";
-import { FootballKrillionShell } from "@/components/shell/FootballKrillionShell";
+import { ShoozShell } from "@/components/shell/ShoozShell";
 import {
   attachUiTapListener,
   playMatchSoundEvent,
@@ -188,7 +188,7 @@ function makeSummary(
     maxBaseScore: 700,
     skinBonusActive,
     equippedSkinId: SKIN_ROSTER[2]!.id,
-    krillCoinsEarned: 44,
+    shoozCoinsEarned: 44,
     gachaTicketsEarned: 0,
     results,
     dailyDateUtc: mode === "daily" ? "2026-12-12" : null,
@@ -313,7 +313,7 @@ describe("PB05-7 — Daily & Casual Lobby states, streak SVG, countdown, and rad
         selectedMode="daily"
         onSelectMode={vi.fn()}
         equippedSkin={srSkin}
-        krillCoins={1240}
+        shoozCoins={1240}
         dailyDateUtc="2026-12-12"
         dailyNumber={12}
         dailyResetAtIso="2026-12-13T00:00:00.000Z"
@@ -342,14 +342,14 @@ describe("PB05-7 — Daily & Casual Lobby states, streak SVG, countdown, and rad
       "Play Daily"
     );
 
-    // Casual card displays equipped skin summary, exact resolved bonuses, and Krill Coins wallet
+    // Casual card displays equipped skin summary, exact resolved bonuses, and Shooz Coins wallet
     const expectedBonuses = resolveEffectiveSkinBonuses("casual", srSkin);
     expect(expectedBonuses.length).toBeGreaterThan(0);
     expect(screen.getByTestId("casual-skin-summary").textContent).toContain(
       "SR"
     );
-    expect(screen.getByTestId("casual-krill-coins").textContent).toContain(
-      "1,240 Krill Coins"
+    expect(screen.getByTestId("casual-shooz-coins").textContent).toContain(
+      "1,240 Shooz Coins"
     );
 
     // No nested clickable buttons inside any role="radio" card
@@ -367,7 +367,7 @@ describe("PB05-7 — Daily & Casual Lobby states, streak SVG, countdown, and rad
         selectedMode="casual"
         onSelectMode={vi.fn()}
         equippedSkin={starterSkin}
-        krillCoins={300}
+        shoozCoins={300}
         dailyDateUtc="2026-12-12"
         dailyNumber={12}
         dailyResetAtIso="2026-12-13T00:00:00.000Z"
@@ -402,7 +402,7 @@ describe("PB05-7 — Daily & Casual Lobby states, streak SVG, countdown, and rad
         selectedMode="daily"
         onSelectMode={vi.fn()}
         equippedSkin={SKIN_ROSTER[2]!}
-        krillCoins={1240}
+        shoozCoins={1240}
         dailyDateUtc="2026-12-12"
         dailyNumber={12}
         dailyResetAtIso="2026-12-13T00:00:00.000Z"
@@ -684,9 +684,9 @@ describe("match progress animation lifetimes", () => {
 });
 
 describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC rollover, wallet persistence, audio wiring", () => {
-  it("hydrates Krill Coins from the wallet (not hard-coded 300), fetches daily-status without calling getDailyPack/createMatch, and syncs mute/theme/unlock", async () => {
+  it("hydrates Shooz Coins from the wallet (not hard-coded 300), fetches daily-status without calling getDailyPack/createMatch, and syncs mute/theme/unlock", async () => {
     const memStore = createMemoryKeyValueStore();
-    const { repo: walletRepo } = createMemoryWallet({ krillCoins: 1240 });
+    const { repo: walletRepo } = createMemoryWallet({ shoozCoins: 1240 });
 
     const localPrefs = createLocalUserPreferencesRepository(memStore);
     const saved = await localPrefs.savePreferences({ isMuted: false, lastMode: "daily" });
@@ -727,7 +727,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     const audio = makeMockSoundEngine();
 
     const { unmount } = render(
-      <FootballKrillionShell
+      <ShoozShell
         initialTheme="matchday"
         initialMotionPreference="reduce"
         soundEngine={audio.engine}
@@ -741,12 +741,12 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId("header-krill-coins").textContent).toContain(
+      expect(screen.getByTestId("header-shooz-coins").textContent).toContain(
         "1,240"
       );
     });
-    expect(screen.getByTestId("casual-krill-coins").textContent).toContain(
-      "1,240 Krill Coins"
+    expect(screen.getByTestId("casual-shooz-coins").textContent).toContain(
+      "1,240 Shooz Coins"
     );
 
     // Lobby fetched daily-status and NEVER called getDailyPack or createMatch
@@ -777,8 +777,8 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       expect((await localPrefs.getPreferences()).isMuted).toBe(true);
     });
 
-    // Toggling Winter Krillion theme updates soundEngine theme
-    fireEvent.click(screen.getByTitle("Winter Krillion theme"));
+    // Toggling Winter Shooz theme updates soundEngine theme
+    fireEvent.click(screen.getByTitle("Winter Shooz theme"));
     expect(audio.setTheme).toHaveBeenLastCalledWith("christmas");
 
     unmount();
@@ -807,12 +807,12 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       const shouldComplete = scenario === "unfinished status";
       // The server pays while it completes the match.
       const completeMatch = vi.fn(async () => {
-        change({ krillCoins: 344 });
+        change({ shoozCoins: 344 });
         return summary;
       });
       const flowOptions = makeFlowOptions();
       const renderShell = () => render(
-        <FootballKrillionShell
+        <ShoozShell
           initialTheme="matchday"
           initialMotionPreference="reduce"
           dailyProgressRepo={dailyProgressRepo}
@@ -835,7 +835,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       const { unmount } = renderShell();
       await screen.findByText("135 / 700");
       await waitFor(() => {
-        expect(screen.getByTestId("header-krill-coins").textContent).toContain(shouldComplete ? "344" : "300");
+        expect(screen.getByTestId("header-shooz-coins").textContent).toContain(shouldComplete ? "344" : "300");
       });
       expect(completeMatch).toHaveBeenCalledTimes(shouldComplete ? 1 : 0);
 
@@ -860,7 +860,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
       const completeMatch = vi.fn(async () => summary);
       const options = makeFlowOptions();
       render(
-        <FootballKrillionShell
+        <ShoozShell
           initialTheme="matchday"
           initialMotionPreference="reduce"
           prefsRepo={prefsRepo}
@@ -948,7 +948,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     const audio = makeMockSoundEngine();
 
     render(
-      <FootballKrillionShell
+      <ShoozShell
         initialTheme="matchday"
         initialMotionPreference="reduce"
         soundEngine={audio.engine}
@@ -1038,7 +1038,7 @@ describe("PB05-6, PB05-7 & PB05-8 — Shell integration: Daily status fetch, UTC
     const audio = makeMockSoundEngine();
 
     render(
-      <FootballKrillionShell
+      <ShoozShell
         initialTheme="matchday"
         initialMotionPreference="reduce"
         soundEngine={audio.engine}
@@ -1803,7 +1803,7 @@ describe("Phase 1 match race regressions", () => {
     expect(dock.getAttribute("aria-hidden")).toBe("true");
     expect(answerInput.className).not.toMatch(/border-(emerald|danger)/);
     expect(screen.getByTestId("prompt-card").textContent).not.toMatch(/Goal|No goal/i);
-    expect(document.activeElement?.id).toBe("fk-shot-sink");
+    expect(document.activeElement?.id).toBe("shooz-shot-sink");
     expect(controller.hudBaseScore).toBe(0);
     expect(controller.hudSkinBonusScore).toBe(0);
     expect(controller.hudShots[0]).toEqual({ status: "current" });
@@ -1842,7 +1842,7 @@ describe("Phase 1 match race regressions", () => {
     await act(async () => { await result.current.startMatch("daily"); });
     await act(async () => result.current.quitToLobby());
     const summary = options.onMatchCompleted.mock.calls[0]?.[0] as MatchSummary;
-    expect(summary).toMatchObject({ forfeitedWithoutAnswers: true, krillCoinsEarned: 0 });
+    expect(summary).toMatchObject({ forfeitedWithoutAnswers: true, shoozCoinsEarned: 0 });
     const entry = summaryToDailyEntry(summary, "2026-12-12");
     const progress = await repo.recordCompletion(entry);
     expect(progress.completedByDateUtc[entry.dateUtc]?.forfeitedWithoutAnswers).toBe(true);

@@ -1,4 +1,4 @@
-# Football Krillion: Visual Design System & 64-Bit Stadium Stage Spec
+# Shooz: Visual Design System & 64-Bit Stadium Stage Spec
 
 | Attribute | Value |
 | --- | --- |
@@ -29,12 +29,12 @@
 
 ### 1.1 Concept
 
-Football Krillion is a **night match under the floodlights, seen through an arcade cabinet**. The stadium stage is the hero: lit, layered, alive hi-bit pixel art. The DOM UI around it is a tactile, high-contrast arcade-sports console built for one thumb.
+Shooz is a **night match under the floodlights, seen through an arcade cabinet**. The stadium stage is the hero: lit, layered, alive hi-bit pixel art. The DOM UI around it is a tactile, high-contrast arcade-sports console built for one thumb.
 
 Four pillars:
 
 1. **The stage is the scoreboard.** Every correct answer becomes a goal on the pitch. UI chrome stays quiet and dark so the floodlit stage carries the emotion.
-2. **Rarity is heat.** The five goal tiers climb a heat scale (chalk steel → turf lime → strike cyan → blaze orange → Krillion pink). The rarer the answer, the hotter the colour, the louder the stage.
+2. **Rarity is heat.** The five goal tiers climb a heat scale (chalk steel → turf lime → strike cyan → blaze orange → Shoozillion pink). The rarer the answer, the hotter the colour, the louder the stage.
 3. **Arcade tactility.** Buttons sit on a hard pixel plinth and physically press down. Panels have chamfered "cabinet" corners. Numbers use a pixel athletic face with tabular digits, so the clock never jitters.
 4. **Pixel honesty.** One art pixel equals one logical stage pixel, scaled only by whole numbers. No blurred upscales, no mixed pixel sizes, no smooth gradients on the stage.
 
@@ -48,8 +48,8 @@ Four pillars:
 
 | Element | Spec |
 | --- | --- |
-| Wordmark | `FOOTBALL KRILLION` set in Jersey 10 at k=2 (37.333px) in `--fk-gold`, with a 2px hard drop shadow in `--fk-bg-base`. Never stretched, never outlined. |
-| Krill motif | A 12×12 px pixel krill (coral ramp, §4.8) is the **Krill Coins** icon and the loading spinner sprite. Accent token `--fk-krill` `#FF7A6B`. |
+| Wordmark | `SHOOZ` set in Jersey 10 at k=2 (37.333px) in `--shooz-gold`, with a 2px hard drop shadow in `--shooz-bg-base`. Never stretched, never outlined. |
+| Boot motif | A 12×12 px pixel football boot (coral, white sole) is the **Shooz Coins** icon and the loading spinner sprite. Accent token `--shooz-coin` `#FF7A6B`. |
 | Cabinet corner | Panels and primary cards use a 6px 45° chamfer on the top-left and bottom-right corners (`clip-path`, §3.6). Chips use a 2px chamfer. Nothing else is chamfered. |
 | Hard plinth | Pressable controls show a 3px solid "plinth" under the face (a pseudo-element, never a blurred shadow). |
 | Scanline-free | No CRT scanlines or curvature filters. The pixel look comes from the art, not from a filter over it. |
@@ -68,12 +68,12 @@ Short, sporty and confident. Sentence case for body copy. UPPERCASE only for dis
 | Ranked skin note | `Cosmetic only · no bonus in Ranked` |
 | Goal banners | `TAP IN!` · `INSIDE THE BOX!` · `OUTSIDE THE BOX!` · `SCREAMER!` · `HALF FIELD SHOT!` |
 | Miss banners | `SAVED!` · `OFF THE WOODWORK!` · `OVER THE BAR!` |
-| Currency | `Krill Coins` · `Gacha Tickets` · `Jersey Shards` |
+| Currency | `Shooz Coins` · `Gacha Tickets` · `Jersey Shards` |
 | Rarity names | `Common (C)` · `Rare (R)` · `Epic (SR)` · `Legendary (SSR)` · `Mythic (UR)` |
 | Input placeholder | `Type a name…` |
 | Lock-in | `Lock in` (button), `Locked in` (state) |
 | Summary | `Full time`, `Share result`, `Play again` |
-| Settings | `Winter Krillion theme`, `Sound`, `Reduce motion` (`System` / `On` / `Off`) |
+| Settings | `Winter Shooz theme`, `Sound`, `Reduce motion` (`System` / `On` / `Off`) |
 
 ---
 
@@ -83,71 +83,71 @@ Short, sporty and confident. Sentence case for body copy. UPPERCASE only for dis
 
 Three layers. Components consume layer 2 (via Tailwind utilities), never raw hex.
 
-1. **Theme values**: CSS custom properties `--fk-*` declared per theme on `:root[data-theme="…"]`.
-2. **Tailwind v4 mapping**: `@theme inline { --color-*: var(--fk-*) }`, so utilities such as `bg-surface` resolve at runtime and swap when `data-theme` changes. Plain `@theme` would bake the values in at build time and break theme switching. That is why `inline` is required here.
+1. **Theme values**: CSS custom properties `--shooz-*` declared per theme on `:root[data-theme="…"]`.
+2. **Tailwind v4 mapping**: `@theme inline { --color-*: var(--shooz-*) }`, so utilities such as `bg-surface` resolve at runtime and swap when `data-theme` changes. Plain `@theme` would bake the values in at build time and break theme switching. That is why `inline` is required here.
 3. **Domain maps (TS)**: `GoalTier` / `SkinRarity` / countdown-state enums map to CSS variables in one module (e.g. `src/ui/tokens.ts`). Enum keys keep snake_case (`tap_in`); CSS names are kebab-case (`--color-tier-tap-in`).
 
 Theme selection:
 
 - `<html data-theme="matchday">` (Theme A, default) or `<html data-theme="christmas">` (Theme B). These values are the scaffold's `ThemeId` union (`src/contracts/game.ts`: `"matchday" | "christmas"`), so the attribute takes the domain value directly with no mapping layer.
-- Winter Krillion is the **default during December** when the player has not chosen a theme (PRD §7). An explicit choice persists in a cookie (`fk_theme`, value = `ThemeId`) and is mirrored to the preferences repository, so the server renders the correct `data-theme` and there is no flash of the wrong theme. `localStorage` is not used for this because it cannot be read during SSR.
+- Winter Shooz is the **default during December** when the player has not chosen a theme (PRD §7). An explicit choice persists in a cookie (`shooz_theme`, value = `ThemeId`) and is mirrored to the preferences repository, so the server renders the correct `data-theme` and there is no flash of the wrong theme. `localStorage` is not used for this because it cannot be read during SSR.
 - Both themes are dark (`color-scheme: dark`). There is no light theme: the product is a night match.
-- `@media (prefers-contrast: more)` swaps `--fk-border-subtle` → `--fk-border-strong` and makes the stage scrim fully opaque (`--fk-scrim` → solid `--fk-bg-base`).
+- `@media (prefers-contrast: more)` swaps `--shooz-border-subtle` → `--shooz-border-strong` and makes the stage scrim fully opaque (`--shooz-scrim` → solid `--shooz-bg-base`).
 
 ### 2.2 Theme A: Matchday Night (default)
 
 | Role | Token | Hex | Use |
 | --- | --- | --- | --- |
-| Background L0 | `--fk-bg-base` | `#070B14` | Page canvas, stage bezel/letterbox |
-| Background L1 | `--fk-bg-surface` | `#0D1322` | Panels, nav bars, HUD |
-| Background L2 | `--fk-bg-raised` | `#141C30` | Cards, input field, list rows |
-| Background L3 | `--fk-bg-overlay` | `#1C2640` | Hover/selected rows, popovers, sheets |
-| Border subtle | `--fk-border-subtle` | `#27324C` | Dividers, decorative panel edges |
-| Border strong | `--fk-border-strong` | `#6878A0` | Input edges, chip outlines, focusable boundaries (≥3:1) |
-| Text primary | `--fk-text-primary` | `#F2F5FA` | Prompts, scores, body |
-| Text secondary | `--fk-text-secondary` | `#B6C0D4` | Labels, supporting copy |
-| Text muted | `--fk-text-muted` | `#8D99B3` | Meta, timestamps, disabled-ish hints (never gameplay-critical) |
-| Floodlight Gold | `--fk-gold` | `#FFC83D` | Primary CTA fill, wordmark, active nav, score highlights |
-| Gold ink | `--fk-gold-ink` | `#1A1300` | Text/icons on gold fills |
-| Pitch Emerald | `--fk-emerald` | `#2FD27F` | Secondary accent, success, `CASUAL` chip, correct-answer state |
-| Emerald ink | `--fk-emerald-ink` | `#03140B` | Text/icons on emerald fills |
-| Danger | `--fk-danger` | `#FF5A6A` | Errors, wrong answer, destructive actions |
-| Focus | `--fk-focus` | `#6FE3FF` | `:focus-visible` ring (2px + 2px offset) |
-| Krill | `--fk-krill` | `#FF7A6B` | Krill Coins icon and amounts accent |
-| Stage scrim | `--fk-scrim` | `rgb(9 14 27 / 0.88)` | Backplate for any DOM text drawn over the live stage |
+| Background L0 | `--shooz-bg-base` | `#070B14` | Page canvas, stage bezel/letterbox |
+| Background L1 | `--shooz-bg-surface` | `#0D1322` | Panels, nav bars, HUD |
+| Background L2 | `--shooz-bg-raised` | `#141C30` | Cards, input field, list rows |
+| Background L3 | `--shooz-bg-overlay` | `#1C2640` | Hover/selected rows, popovers, sheets |
+| Border subtle | `--shooz-border-subtle` | `#27324C` | Dividers, decorative panel edges |
+| Border strong | `--shooz-border-strong` | `#6878A0` | Input edges, chip outlines, focusable boundaries (≥3:1) |
+| Text primary | `--shooz-text-primary` | `#F2F5FA` | Prompts, scores, body |
+| Text secondary | `--shooz-text-secondary` | `#B6C0D4` | Labels, supporting copy |
+| Text muted | `--shooz-text-muted` | `#8D99B3` | Meta, timestamps, disabled-ish hints (never gameplay-critical) |
+| Floodlight Gold | `--shooz-gold` | `#FFC83D` | Primary CTA fill, wordmark, active nav, score highlights |
+| Gold ink | `--shooz-gold-ink` | `#1A1300` | Text/icons on gold fills |
+| Pitch Emerald | `--shooz-emerald` | `#2FD27F` | Secondary accent, success, `CASUAL` chip, correct-answer state |
+| Emerald ink | `--shooz-emerald-ink` | `#03140B` | Text/icons on emerald fills |
+| Danger | `--shooz-danger` | `#FF5A6A` | Errors, wrong answer, destructive actions |
+| Focus | `--shooz-focus` | `#6FE3FF` | `:focus-visible` ring (2px + 2px offset) |
+| Coin | `--shooz-coin` | `#FF7A6B` | Shooz Coins icon and amounts accent |
+| Stage scrim | `--shooz-scrim` | `rgb(9 14 27 / 0.88)` | Backplate for any DOM text drawn over the live stage |
 
-### 2.3 Theme B: Winter Krillion (Christmas seasonal)
+### 2.3 Theme B: Winter Shooz (Christmas seasonal)
 
 Pine-night surfaces, snow text, a gold primary (kept from Theme A so the primary action never moves in the player's head), and crimson, pine and frost as festive accents.
 
 | Role | Token | Hex | Notes |
 | --- | --- | --- | --- |
-| Background L0 | `--fk-bg-base` | `#05110F` | Deep pine night |
-| Background L1 | `--fk-bg-surface` | `#0A1C18` | |
-| Background L2 | `--fk-bg-raised` | `#102822` | |
-| Background L3 | `--fk-bg-overlay` | `#17352D` | |
-| Border subtle | `--fk-border-subtle` | `#1F3D35` | |
-| Border strong | `--fk-border-strong` | `#5C8A7C` | ≥3:1 on all surfaces |
-| Text primary | `--fk-text-primary` | `#F3F8F6` | Snow |
-| Text secondary | `--fk-text-secondary` | `#BCD4CC` | |
-| Text muted | `--fk-text-muted` | `#8FAEA3` | |
-| Festive Gold (primary) | `--fk-gold` | `#F2C14E` | Primary CTA fill |
-| Gold ink | `--fk-gold-ink` | `#1A1200` | |
-| Pitch Emerald | `--fk-emerald` | `#3BCB7E` | |
-| Emerald ink | `--fk-emerald-ink` | `#03140B` | |
-| Christmas Pine (fill) | `--fk-pine` | `#1F7A4D` | **Fill only.** Carries `--fk-text-primary` ink (4.96:1). |
-| Pine (text) | `--fk-pine-text` | `#5FE09A` | Pine-coloured text and icons |
-| Christmas Crimson (fill) | `--fk-crimson` | `#C8102E` | **Fill only.** Carries `--fk-crimson-ink`. Crimson fills always get a 1px `--fk-crimson-text` edge, because the fill itself is under 3:1 against dark surfaces. |
-| Crimson ink | `--fk-crimson-ink` | `#FFFFFF` | Text on crimson fills (5.88:1) |
-| Crimson (text) | `--fk-crimson-text` | `#FF6B7D` | Crimson-coloured text and icons |
-| Frost | `--fk-frost` | `#A8ECFF` | Festive highlights, focus ring |
-| Festive Gold accent | `--fk-festive-gold` | `#F2C14E` | Ornament / star accents (same value as primary gold) |
-| Danger | `--fk-danger` | `#FF6B7D` | |
-| Focus | `--fk-focus` | `#A8ECFF` | |
-| Krill | `--fk-krill` | `#FF7A6B` | |
-| Stage scrim | `--fk-scrim` | `rgb(6 19 15 / 0.88)` | |
+| Background L0 | `--shooz-bg-base` | `#05110F` | Deep pine night |
+| Background L1 | `--shooz-bg-surface` | `#0A1C18` | |
+| Background L2 | `--shooz-bg-raised` | `#102822` | |
+| Background L3 | `--shooz-bg-overlay` | `#17352D` | |
+| Border subtle | `--shooz-border-subtle` | `#1F3D35` | |
+| Border strong | `--shooz-border-strong` | `#5C8A7C` | ≥3:1 on all surfaces |
+| Text primary | `--shooz-text-primary` | `#F3F8F6` | Snow |
+| Text secondary | `--shooz-text-secondary` | `#BCD4CC` | |
+| Text muted | `--shooz-text-muted` | `#8FAEA3` | |
+| Festive Gold (primary) | `--shooz-gold` | `#F2C14E` | Primary CTA fill |
+| Gold ink | `--shooz-gold-ink` | `#1A1200` | |
+| Pitch Emerald | `--shooz-emerald` | `#3BCB7E` | |
+| Emerald ink | `--shooz-emerald-ink` | `#03140B` | |
+| Christmas Pine (fill) | `--shooz-pine` | `#1F7A4D` | **Fill only.** Carries `--shooz-text-primary` ink (4.96:1). |
+| Pine (text) | `--shooz-pine-text` | `#5FE09A` | Pine-coloured text and icons |
+| Christmas Crimson (fill) | `--shooz-crimson` | `#C8102E` | **Fill only.** Carries `--shooz-crimson-ink`. Crimson fills always get a 1px `--shooz-crimson-text` edge, because the fill itself is under 3:1 against dark surfaces. |
+| Crimson ink | `--shooz-crimson-ink` | `#FFFFFF` | Text on crimson fills (5.88:1) |
+| Crimson (text) | `--shooz-crimson-text` | `#FF6B7D` | Crimson-coloured text and icons |
+| Frost | `--shooz-frost` | `#A8ECFF` | Festive highlights, focus ring |
+| Festive Gold accent | `--shooz-festive-gold` | `#F2C14E` | Ornament / star accents (same value as primary gold) |
+| Danger | `--shooz-danger` | `#FF6B7D` | |
+| Focus | `--shooz-focus` | `#A8ECFF` | |
+| Coin | `--shooz-coin` | `#FF7A6B` | |
+| Stage scrim | `--shooz-scrim` | `rgb(6 19 15 / 0.88)` | |
 
-In Theme A the Christmas tokens (`--fk-pine*`, `--fk-crimson*`, `--fk-frost`, `--fk-festive-gold`) hold the same values as Theme B, so the theme-toggle preview chip renders correctly. They are not used in other Theme A components.
+In Theme A the Christmas tokens (`--shooz-pine*`, `--shooz-crimson*`, `--shooz-frost`, `--shooz-festive-gold`) hold the same values as Theme B, so the theme-toggle preview chip renders correctly. They are not used in other Theme A components.
 
 ### 2.4 Goal tier colours (PRD §4.2)
 
@@ -155,14 +155,14 @@ A heat scale, never a rarity scale. Every tier pairs colour with a **pip count**
 
 | Enum | Label | Pts | Pips | Night hex | Winter hex | Ink on fill |
 | --- | --- | :---: | :---: | --- | --- | --- |
-| `tap_in` | `TAP IN!` | 10 | ●○○○○ | `#A9B8CC` Chalk Steel | `#B4C7D0` | `--fk-bg-base` |
-| `inside_box` | `INSIDE THE BOX!` | 25 | ●●○○○ | `#8BE04E` Turf Lime | `#8BE04E` | `--fk-bg-base` |
-| `outside_box` | `OUTSIDE THE BOX!` | 50 | ●●●○○ | `#38CFE8` Strike Cyan | `#5ED6F0` | `--fk-bg-base` |
-| `screamer` | `SCREAMER!` | 75 | ●●●●○ | `#FF7A2F` Blaze | `#FF8A3D` | `--fk-bg-base` |
-| `half_field` | `HALF FIELD SHOT!` | 100 | ●●●●● | `#FF5FC8` Krillion Pink | `#FF6FD0` | `--fk-bg-base` |
-| `miss` | `SAVED!` etc. | 0 | ○○○○○ | uses `--fk-text-muted` | uses `--fk-text-muted` | n/a |
+| `tap_in` | `TAP IN!` | 10 | ●○○○○ | `#A9B8CC` Chalk Steel | `#B4C7D0` | `--shooz-bg-base` |
+| `inside_box` | `INSIDE THE BOX!` | 25 | ●●○○○ | `#8BE04E` Turf Lime | `#8BE04E` | `--shooz-bg-base` |
+| `outside_box` | `OUTSIDE THE BOX!` | 50 | ●●●○○ | `#38CFE8` Strike Cyan | `#5ED6F0` | `--shooz-bg-base` |
+| `screamer` | `SCREAMER!` | 75 | ●●●●○ | `#FF7A2F` Blaze | `#FF8A3D` | `--shooz-bg-base` |
+| `half_field` | `HALF FIELD SHOT!` | 100 | ●●●●● | `#FF5FC8` Shoozillion Pink | `#FF6FD0` | `--shooz-bg-base` |
+| `miss` | `SAVED!` etc. | 0 | ○○○○○ | uses `--shooz-text-muted` | uses `--shooz-text-muted` | n/a |
 
-Pips are 6×6 px pixel balls (filled = tier colour, empty = `--fk-border-strong` outline).
+Pips are 6×6 px pixel balls (filled = tier colour, empty = `--shooz-border-strong` outline).
 
 ### 2.5 Skin rarity colours (PRD §5.2)
 
@@ -174,9 +174,9 @@ Hue families follow the PRD (C grey/white, R blue, SR purple, SSR gold, UR rainb
 | `R` | Rare | ◆ diamond | `#4DA3FF` | `#5AAEFF` | 2px solid frame |
 | `SR` | Epic | ▲ triangle | `#B886FF` | `#BF92FF` | 2px frame + 1px inner bevel |
 | `SSR` | Legendary | ★ star | `#FFB627` | `#F2C14E` | 2px frame + corner studs (4×4 px) |
-| `UR` | Mythic | ✦ prism | `#FF8AE2` (solid fallback) | `#FF95E6` | 2px **gradient** frame `--fk-rarity-ur-gradient` + stepped colour-cycle (§5.5) |
+| `UR` | Mythic | ✦ prism | `#FF8AE2` (solid fallback) | `#FF95E6` | 2px **gradient** frame `--shooz-rarity-ur-gradient` + stepped colour-cycle (§5.5) |
 
-`--fk-rarity-ur-gradient: linear-gradient(90deg, #FF8AE2, #FFC83D, #8BE04E, #38CFE8, #B886FF)`. It is used for frames and chip fills only. UR **text** always uses the solid `--fk-rarity-ur`. Dark ink (`--fk-bg-base`) on the gradient passes at every stop (minimum 7.40:1 Night / 7.22:1 Winter, both at the violet stop).
+`--shooz-rarity-ur-gradient: linear-gradient(90deg, #FF8AE2, #FFC83D, #8BE04E, #38CFE8, #B886FF)`. It is used for frames and chip fills only. UR **text** always uses the solid `--shooz-rarity-ur`. Dark ink (`--shooz-bg-base`) on the gradient passes at every stop (minimum 7.40:1 Night / 7.22:1 Winter, both at the violet stop).
 
 SSR gold (`#FFB627`) is deliberately deeper and more orange than Floodlight Gold (`#FFC83D`), and it always carries the ★ glyph, so a Legendary frame never reads as a CTA.
 
@@ -188,9 +188,9 @@ SSR gold (`#FFB627`) is deliberately deeper and more orange than Floodlight Gold
 | `warning` | 10.0 → 5.01 s | `#FFB224` | `#F2C14E` | Bar gains 2px notch ticks every second; `aria-live="polite"` announces "10 seconds" |
 | `critical` | 5.0 → 0 s | `#FF5A6A` | `#FF6B7D` | Numeral switches to Jersey 10 k+1 size; hazard-stripe pattern on the bar; announces "5 seconds" |
 
-The 3 s preview uses a separate **preview** treatment: a `--fk-text-secondary` ring that fills clockwise, with the label `Get ready…`. It is not part of the 25 s scale.
+The 3 s preview uses a separate **preview** treatment: a `--shooz-text-secondary` ring that fills clockwise, with the label `Get ready…`. It is not part of the 25 s scale.
 
-Fill-only rule: `--fk-pine` and `--fk-crimson` (Theme B) **must never be used as text or icon colour** on any `--fk-bg-*` surface (3.61:1 and below; see §2.7). Use the `-text` variants instead.
+Fill-only rule: `--shooz-pine` and `--shooz-crimson` (Theme B) **must never be used as text or icon colour** on any `--shooz-bg-*` surface (3.61:1 and below; see §2.7). Use the `-text` variants instead.
 
 ### 2.7 Contrast verification (computed, WCAG 2.x)
 
@@ -206,7 +206,7 @@ Text tokens on each surface (target 4.5:1 for text, 3:1 for non-text). ✗ marks
 | `gold` | 12.73 | 11.98 | 10.97 | 9.70 |
 | `emerald` | 9.98 | 9.39 | 8.60 | 7.60 |
 | `danger` | 6.49 | 6.11 | 5.59 | 4.94 |
-| `krill` | 7.73 | 7.28 | 6.66 | 5.89 |
+| `coin` | 7.73 | 7.28 | 6.66 | 5.89 |
 | `clock-safe` / `warning` / `critical` | 9.98 / 10.91 / 6.49 | 9.39 / 10.28 / 6.11 | 8.60 / 9.40 / 5.59 | 7.60 / 8.31 / 4.94 |
 | `tier-tap-in` | 9.76 | 9.19 | 8.41 | 7.44 |
 | `tier-inside-box` | 12.06 | 11.36 | 10.39 | 9.19 |
@@ -223,7 +223,7 @@ Text tokens on each surface (target 4.5:1 for text, 3:1 for non-text). ✗ marks
 
 Ink pairs (Theme A): gold-ink on gold 11.94 · emerald-ink on emerald 9.60 · `bg-base` ink on every tier/rarity/clock fill 6.49–12.06 (all pass).
 
-**Theme B: Winter Krillion**
+**Theme B: Winter Shooz**
 
 | Token | bg-base | bg-surface | bg-raised | bg-overlay |
 |---|---|---|---|---|
@@ -235,7 +235,7 @@ Ink pairs (Theme A): gold-ink on gold 11.94 · emerald-ink on emerald 9.60 · `b
 | `danger` / `crimson-text` | 7.00 | 6.42 | 5.67 | 4.83 |
 | `pine-text` | 11.54 | 10.58 | 9.35 | 7.97 |
 | `frost` | 14.73 | 13.51 | 11.94 | 10.17 |
-| `krill` | 7.54 | 6.92 | 6.12 | 5.21 |
+| `coin` | 7.54 | 6.92 | 6.12 | 5.21 |
 | `clock-safe` / `warning` / `critical` | 11.54 / 11.44 / 7.00 | 10.58 / 10.50 / 6.42 | 9.35 / 9.28 / 5.67 | 7.97 / 7.90 / 4.83 |
 | `tier-tap-in` | 10.99 | 10.08 | 8.91 | 7.59 |
 | `tier-inside-box` | 11.77 | 10.80 | 9.54 | 8.13 |
@@ -254,7 +254,7 @@ Ink pairs (Theme A): gold-ink on gold 11.94 · emerald-ink on emerald 9.60 · `b
 
 Ink pairs (Theme B): gold-ink on gold 11.07 · emerald-ink on emerald 9.05 · crimson-ink on crimson 5.88 · text-primary on pine 4.96 · `bg-base` ink on every tier/rarity/clock fill 7.00–11.77 (all pass).
 
-**Tinted chips** (text in the full token colour on `color-mix(in srgb, token 14%, --fk-bg-raised)`, §3.5):
+**Tinted chips** (text in the full token colour on `color-mix(in srgb, token 14%, --shooz-bg-raised)`, §3.5):
 
 | Token on its own 14% tint | Night | Winter |
 |---|---|---|
@@ -266,7 +266,7 @@ Ink pairs (Theme B): gold-ink on gold 11.07 · emerald-ink on emerald 9.05 · cr
 
 All pass 4.5:1. The lowest are `danger` and `clock-critical` (4.70 / 4.75).
 
-**Text over the live stage.** The canvas behind a DOM overlay changes every frame, so contrast cannot be verified against it directly. Every DOM text over the stage (goal banner, miss banner, preview prompt) sits on a `--fk-scrim` plate at 88% opacity. The worst case was computed with the plate over pure white (`#FFFFFF`) and over the floodlight core (`#FFF4CC`). The lowest result was `tier-half-field` at **5.20:1** (Night) and **5.56:1** (Winter), so every tier, gold, primary and secondary text passes. Text drawn **inside** the Pixi stage (LED boards, jersey numbers) is art, governed by §4.
+**Text over the live stage.** The canvas behind a DOM overlay changes every frame, so contrast cannot be verified against it directly. Every DOM text over the stage (goal banner, miss banner, preview prompt) sits on a `--shooz-scrim` plate at 88% opacity. The worst case was computed with the plate over pure white (`#FFFFFF`) and over the floodlight core (`#FFF4CC`). The lowest result was `tier-half-field` at **5.20:1** (Night) and **5.56:1** (Winter), so every tier, gold, primary and secondary text passes. Text drawn **inside** the Pixi stage (LED boards, jersey numbers) is art, governed by §4.
 
 ### 2.8 `globals.css` (PB01 reference implementation)
 
@@ -277,129 +277,129 @@ All pass 4.5:1. The lowest are `danger` and `clock-critical` (4.70 / 4.75).
 :root,
 :root[data-theme="matchday"] {
   color-scheme: dark;
-  --fk-bg-base: #070B14;
-  --fk-bg-surface: #0D1322;
-  --fk-bg-raised: #141C30;
-  --fk-bg-overlay: #1C2640;
-  --fk-border-subtle: #27324C;
-  --fk-border-strong: #6878A0;
-  --fk-text-primary: #F2F5FA;
-  --fk-text-secondary: #B6C0D4;
-  --fk-text-muted: #8D99B3;
-  --fk-gold: #FFC83D;
-  --fk-gold-ink: #1A1300;
-  --fk-emerald: #2FD27F;
-  --fk-emerald-ink: #03140B;
-  --fk-danger: #FF5A6A;
-  --fk-focus: #6FE3FF;
-  --fk-krill: #FF7A6B;
-  --fk-scrim: rgb(9 14 27 / 0.88);
+  --shooz-bg-base: #070B14;
+  --shooz-bg-surface: #0D1322;
+  --shooz-bg-raised: #141C30;
+  --shooz-bg-overlay: #1C2640;
+  --shooz-border-subtle: #27324C;
+  --shooz-border-strong: #6878A0;
+  --shooz-text-primary: #F2F5FA;
+  --shooz-text-secondary: #B6C0D4;
+  --shooz-text-muted: #8D99B3;
+  --shooz-gold: #FFC83D;
+  --shooz-gold-ink: #1A1300;
+  --shooz-emerald: #2FD27F;
+  --shooz-emerald-ink: #03140B;
+  --shooz-danger: #FF5A6A;
+  --shooz-focus: #6FE3FF;
+  --shooz-coin: #FF7A6B;
+  --shooz-scrim: rgb(9 14 27 / 0.88);
   /* Christmas accents (same values as Winter; used only by theme preview UI here) */
-  --fk-pine: #1F7A4D;
-  --fk-pine-text: #5FE09A;
-  --fk-crimson: #C8102E;
-  --fk-crimson-text: #FF6B7D;
-  --fk-crimson-ink: #FFFFFF;
-  --fk-frost: #A8ECFF;
-  --fk-festive-gold: #F2C14E;
+  --shooz-pine: #1F7A4D;
+  --shooz-pine-text: #5FE09A;
+  --shooz-crimson: #C8102E;
+  --shooz-crimson-text: #FF6B7D;
+  --shooz-crimson-ink: #FFFFFF;
+  --shooz-frost: #A8ECFF;
+  --shooz-festive-gold: #F2C14E;
   /* Goal tiers */
-  --fk-tier-tap-in: #A9B8CC;
-  --fk-tier-inside-box: #8BE04E;
-  --fk-tier-outside-box: #38CFE8;
-  --fk-tier-screamer: #FF7A2F;
-  --fk-tier-half-field: #FF5FC8;
+  --shooz-tier-tap-in: #A9B8CC;
+  --shooz-tier-inside-box: #8BE04E;
+  --shooz-tier-outside-box: #38CFE8;
+  --shooz-tier-screamer: #FF7A2F;
+  --shooz-tier-half-field: #FF5FC8;
   /* Skin rarity */
-  --fk-rarity-c: #B9C2D0;
-  --fk-rarity-r: #4DA3FF;
-  --fk-rarity-sr: #B886FF;
-  --fk-rarity-ssr: #FFB627;
-  --fk-rarity-ur: #FF8AE2;
-  --fk-rarity-ur-gradient: linear-gradient(90deg, #FF8AE2, #FFC83D, #8BE04E, #38CFE8, #B886FF);
+  --shooz-rarity-c: #B9C2D0;
+  --shooz-rarity-r: #4DA3FF;
+  --shooz-rarity-sr: #B886FF;
+  --shooz-rarity-ssr: #FFB627;
+  --shooz-rarity-ur: #FF8AE2;
+  --shooz-rarity-ur-gradient: linear-gradient(90deg, #FF8AE2, #FFC83D, #8BE04E, #38CFE8, #B886FF);
   /* Countdown */
-  --fk-clock-safe: #2FD27F;
-  --fk-clock-warning: #FFB224;
-  --fk-clock-critical: #FF5A6A;
+  --shooz-clock-safe: #2FD27F;
+  --shooz-clock-warning: #FFB224;
+  --shooz-clock-critical: #FF5A6A;
 }
 
-/* ---------- Theme B: Winter Krillion ---------- */
+/* ---------- Theme B: Winter Shooz ---------- */
 :root[data-theme="christmas"] {
-  --fk-bg-base: #05110F;
-  --fk-bg-surface: #0A1C18;
-  --fk-bg-raised: #102822;
-  --fk-bg-overlay: #17352D;
-  --fk-border-subtle: #1F3D35;
-  --fk-border-strong: #5C8A7C;
-  --fk-text-primary: #F3F8F6;
-  --fk-text-secondary: #BCD4CC;
-  --fk-text-muted: #8FAEA3;
-  --fk-gold: #F2C14E;
-  --fk-gold-ink: #1A1200;
-  --fk-emerald: #3BCB7E;
-  --fk-emerald-ink: #03140B;
-  --fk-danger: #FF6B7D;
-  --fk-focus: #A8ECFF;
-  --fk-scrim: rgb(6 19 15 / 0.88);
-  --fk-tier-tap-in: #B4C7D0;
-  --fk-tier-outside-box: #5ED6F0;
-  --fk-tier-screamer: #FF8A3D;
-  --fk-tier-half-field: #FF6FD0;
-  --fk-rarity-c: #C0CCCA;
-  --fk-rarity-r: #5AAEFF;
-  --fk-rarity-sr: #BF92FF;
-  --fk-rarity-ssr: #F2C14E;
-  --fk-rarity-ur: #FF95E6;
-  --fk-clock-safe: #5FE09A;
-  --fk-clock-warning: #F2C14E;
-  --fk-clock-critical: #FF6B7D;
+  --shooz-bg-base: #05110F;
+  --shooz-bg-surface: #0A1C18;
+  --shooz-bg-raised: #102822;
+  --shooz-bg-overlay: #17352D;
+  --shooz-border-subtle: #1F3D35;
+  --shooz-border-strong: #5C8A7C;
+  --shooz-text-primary: #F3F8F6;
+  --shooz-text-secondary: #BCD4CC;
+  --shooz-text-muted: #8FAEA3;
+  --shooz-gold: #F2C14E;
+  --shooz-gold-ink: #1A1200;
+  --shooz-emerald: #3BCB7E;
+  --shooz-emerald-ink: #03140B;
+  --shooz-danger: #FF6B7D;
+  --shooz-focus: #A8ECFF;
+  --shooz-scrim: rgb(6 19 15 / 0.88);
+  --shooz-tier-tap-in: #B4C7D0;
+  --shooz-tier-outside-box: #5ED6F0;
+  --shooz-tier-screamer: #FF8A3D;
+  --shooz-tier-half-field: #FF6FD0;
+  --shooz-rarity-c: #C0CCCA;
+  --shooz-rarity-r: #5AAEFF;
+  --shooz-rarity-sr: #BF92FF;
+  --shooz-rarity-ssr: #F2C14E;
+  --shooz-rarity-ur: #FF95E6;
+  --shooz-clock-safe: #5FE09A;
+  --shooz-clock-warning: #F2C14E;
+  --shooz-clock-critical: #FF6B7D;
 }
 
 /* Selector must out-rank the theme blocks (0,2,0) and come after them. */
 @media (prefers-contrast: more) {
   :root[data-theme] {
-    --fk-border-subtle: var(--fk-border-strong);
-    --fk-scrim: var(--fk-bg-base);
+    --shooz-border-subtle: var(--shooz-border-strong);
+    --shooz-scrim: var(--shooz-bg-base);
   }
 }
 
 /* ---------- Tailwind v4 mapping (inline = resolves at runtime per theme) ---------- */
 @theme inline {
-  --color-canvas: var(--fk-bg-base);   /* NOT --color-base: it would generate a `text-base` colour utility that collides with the 16px `--text-base` size */
-  --color-surface: var(--fk-bg-surface);
-  --color-raised: var(--fk-bg-raised);
-  --color-overlay: var(--fk-bg-overlay);
-  --color-line: var(--fk-border-subtle);
-  --color-line-strong: var(--fk-border-strong);
-  --color-fg: var(--fk-text-primary);
-  --color-fg-secondary: var(--fk-text-secondary);
-  --color-fg-muted: var(--fk-text-muted);
-  --color-gold: var(--fk-gold);
-  --color-gold-ink: var(--fk-gold-ink);
-  --color-emerald: var(--fk-emerald);
-  --color-emerald-ink: var(--fk-emerald-ink);
-  --color-danger: var(--fk-danger);
-  --color-focus: var(--fk-focus);
-  --color-krill: var(--fk-krill);
-  --color-scrim: var(--fk-scrim);
-  --color-pine: var(--fk-pine);
-  --color-pine-text: var(--fk-pine-text);
-  --color-crimson: var(--fk-crimson);
-  --color-crimson-text: var(--fk-crimson-text);
-  --color-crimson-ink: var(--fk-crimson-ink);
-  --color-frost: var(--fk-frost);
-  --color-festive-gold: var(--fk-festive-gold);
-  --color-tier-tap-in: var(--fk-tier-tap-in);
-  --color-tier-inside-box: var(--fk-tier-inside-box);
-  --color-tier-outside-box: var(--fk-tier-outside-box);
-  --color-tier-screamer: var(--fk-tier-screamer);
-  --color-tier-half-field: var(--fk-tier-half-field);
-  --color-rarity-c: var(--fk-rarity-c);
-  --color-rarity-r: var(--fk-rarity-r);
-  --color-rarity-sr: var(--fk-rarity-sr);
-  --color-rarity-ssr: var(--fk-rarity-ssr);
-  --color-rarity-ur: var(--fk-rarity-ur);
-  --color-clock-safe: var(--fk-clock-safe);
-  --color-clock-warning: var(--fk-clock-warning);
-  --color-clock-critical: var(--fk-clock-critical);
+  --color-canvas: var(--shooz-bg-base);   /* NOT --color-base: it would generate a `text-base` colour utility that collides with the 16px `--text-base` size */
+  --color-surface: var(--shooz-bg-surface);
+  --color-raised: var(--shooz-bg-raised);
+  --color-overlay: var(--shooz-bg-overlay);
+  --color-line: var(--shooz-border-subtle);
+  --color-line-strong: var(--shooz-border-strong);
+  --color-fg: var(--shooz-text-primary);
+  --color-fg-secondary: var(--shooz-text-secondary);
+  --color-fg-muted: var(--shooz-text-muted);
+  --color-gold: var(--shooz-gold);
+  --color-gold-ink: var(--shooz-gold-ink);
+  --color-emerald: var(--shooz-emerald);
+  --color-emerald-ink: var(--shooz-emerald-ink);
+  --color-danger: var(--shooz-danger);
+  --color-focus: var(--shooz-focus);
+  --color-coin: var(--shooz-coin);
+  --color-scrim: var(--shooz-scrim);
+  --color-pine: var(--shooz-pine);
+  --color-pine-text: var(--shooz-pine-text);
+  --color-crimson: var(--shooz-crimson);
+  --color-crimson-text: var(--shooz-crimson-text);
+  --color-crimson-ink: var(--shooz-crimson-ink);
+  --color-frost: var(--shooz-frost);
+  --color-festive-gold: var(--shooz-festive-gold);
+  --color-tier-tap-in: var(--shooz-tier-tap-in);
+  --color-tier-inside-box: var(--shooz-tier-inside-box);
+  --color-tier-outside-box: var(--shooz-tier-outside-box);
+  --color-tier-screamer: var(--shooz-tier-screamer);
+  --color-tier-half-field: var(--shooz-tier-half-field);
+  --color-rarity-c: var(--shooz-rarity-c);
+  --color-rarity-r: var(--shooz-rarity-r);
+  --color-rarity-sr: var(--shooz-rarity-sr);
+  --color-rarity-ssr: var(--shooz-rarity-ssr);
+  --color-rarity-ur: var(--shooz-rarity-ur);
+  --color-clock-safe: var(--shooz-clock-safe);
+  --color-clock-warning: var(--shooz-clock-warning);
+  --color-clock-critical: var(--shooz-clock-critical);
 
   /* Fonts (variables injected by next/font, §3.1) */
   --font-display: var(--font-jersey), ui-monospace, monospace;
@@ -446,8 +446,8 @@ All pass 4.5:1. The lowest are `danger` and `clock-critical` (4.70 / 4.75).
 }
 
 body {
-  background: var(--fk-bg-base);
-  color: var(--fk-text-primary);
+  background: var(--shooz-bg-base);
+  color: var(--shooz-text-primary);
   font-family: var(--font-sans);
 }
 .font-display { -webkit-font-smoothing: none; } /* crisp pixel edges in macOS WebKit/Blink; ignored elsewhere */
@@ -460,16 +460,16 @@ TS domain map (`src/ui/tokens.ts`, sketch):
 import type { GoalTier, SkinRarity } from "@/contracts"; // scaffold barrel (src/contracts/index.ts)
 
 export const GOAL_TIER_COLOR = {
-  tap_in: "var(--fk-tier-tap-in)",
-  inside_box: "var(--fk-tier-inside-box)",
-  outside_box: "var(--fk-tier-outside-box)",
-  screamer: "var(--fk-tier-screamer)",
-  half_field: "var(--fk-tier-half-field)",
+  tap_in: "var(--shooz-tier-tap-in)",
+  inside_box: "var(--shooz-tier-inside-box)",
+  outside_box: "var(--shooz-tier-outside-box)",
+  screamer: "var(--shooz-tier-screamer)",
+  half_field: "var(--shooz-tier-half-field)",
 } as const satisfies Record<GoalTier, string>;
 
 export const RARITY_COLOR = {
-  C: "var(--fk-rarity-c)", R: "var(--fk-rarity-r)", SR: "var(--fk-rarity-sr)",
-  SSR: "var(--fk-rarity-ssr)", UR: "var(--fk-rarity-ur)",
+  C: "var(--shooz-rarity-c)", R: "var(--shooz-rarity-r)", SR: "var(--shooz-rarity-sr)",
+  SSR: "var(--shooz-rarity-ssr)", UR: "var(--shooz-rarity-ur)",
 } as const satisfies Record<SkinRarity, string>;
 
 export type CountdownState = "safe" | "warning" | "critical";
@@ -518,12 +518,12 @@ The export names and option types were checked against the scaffold's `next@16.5
 
 | Use | Face | Size (mobile → desktop) | Notes |
 | --- | --- | --- | --- |
-| Goal / miss banner | Jersey 10 | display-3 (56px) → display-4 (74.667px) | UPPERCASE, tier colour, on scrim plate, 2px hard shadow `--fk-bg-base` |
+| Goal / miss banner | Jersey 10 | display-3 (56px) → display-4 (74.667px) | UPPERCASE, tier colour, on scrim plate, 2px hard shadow `--shooz-bg-base` |
 | Countdown numeral | Jersey 10 `tabular-nums` | display-2 → display-3; **critical** state steps up one k | Integer k only |
 | HUD score | Jersey 10 `tabular-nums` | display-1 (18.667px) → display-2 | |
 | Mode chips, rarity codes, tier labels | Jersey 10 | display-1 | UPPERCASE |
 | Prompt text | Barlow 600 | `text-lg` (18px) → `text-xl` (22px) | Max 2 lines on mobile; `text-wrap: balance` |
-| Prompt constraints (era/season) | Barlow 500 | `text-sm` → `text-base` | `--fk-text-secondary` |
+| Prompt constraints (era/season) | Barlow 500 | `text-sm` → `text-base` | `--shooz-text-secondary` |
 | Answer input | Barlow 600 | **16px minimum** (`text-base`) on every breakpoint | Below 16px, iOS Safari zooms on focus |
 | Suggestions | Barlow 500 (name) + 500 `text-sm` (meta) | `text-base` | Matched substring in 700 |
 | Body / settings | Barlow 500 | `text-base` | |
@@ -549,7 +549,7 @@ Z-index scale: stage 0 · stage DOM overlays (banner, preview) 10 · HUD 20 · s
 ```
 MOBILE 390×844 (portrait, single thumb)            DESKTOP 1440×900
 ┌──────────────────────────────┐          ┌──────────────────────────────────────────────────────────┐
-│ HUD  CASUAL 3/7  ⚽125 +18  ❄ 🔊│ 48     │ FOOTBALL KRILLION  Play LockerRoom Gacha Leaderboard  🪙 ❄ 🔊│ 64
+│ HUD  CASUAL 3/7  ⚽125 +18  ❄ 🔊│ 48     │ SHOOZ  Play LockerRoom Gacha Leaderboard  🪙 ❄ 🔊│ 64
 ├──────────────────────────────┤          ├─────────────────────────────────────┬────────────────────┤
 │▓▓ STAGE 320×180 ×3 = 320×180 ▓│ 180     │                                     │ CASUAL · 3/7       │
 │▓▓  (full-bleed, bezel L/R)   ▓│          │   STAGE 320×180 ×5 (dpr2)           │ Base 125 · +18 bonus│
@@ -570,8 +570,8 @@ MOBILE 390×844 (portrait, single thumb)            DESKTOP 1440×900
 
 | Region | Mobile | Desktop | Behaviour |
 | --- | --- | --- | --- |
-| Top HUD bar | Mode chip · `3/7` + 7-segment progress · score (`Base` + Casual-only `Skin bonus` badge) · Krill Coins (collapses into menu <375px) · theme toggle · sound toggle | Merged into the 64px top bar; match HUD repeats at the head of the control panel | Driven by events (`score_changed`, `prompt_advanced`), not polled per frame |
-| Pixel Stadium Viewport | Full-bleed strip, integer-scaled (§4.2), max ≈34% of viewport height | Left column, integer-scaled to the largest whole multiple that fits | Leftover space = stage **bezel** (`--fk-bg-base`, with a 1px `--fk-border-subtle` inner frame). Never stretched. |
+| Top HUD bar | Mode chip · `3/7` + 7-segment progress · score (`Base` + Casual-only `Skin bonus` badge) · Shooz Coins (collapses into menu <375px) · theme toggle · sound toggle | Merged into the 64px top bar; match HUD repeats at the head of the control panel | Driven by events (`score_changed`, `prompt_advanced`), not polled per frame |
+| Pixel Stadium Viewport | Full-bleed strip, integer-scaled (§4.2), max ≈34% of viewport height | Left column, integer-scaled to the largest whole multiple that fits | Leftover space = stage **bezel** (`--shooz-bg-base`, with a 1px `--shooz-border-subtle` inner frame). Never stretched. |
 | Trivia / Control Panel | Prompt card → countdown bar → input row | Right column (360/420px) | Owns the keyboard focus during a match |
 | Navigation | Bottom tab bar: 4 tabs, 64px + `env(safe-area-inset-bottom)` | Top tab bar, centre | Tabs: `Play`, `Locker Room`, `Gacha`, `Leaderboard`. Hidden from kickoff of prompt 1 until `Full time`; replaced by a `Quit match` icon button in the HUD (with confirm sheet). |
 
@@ -600,12 +600,12 @@ The suggestion sheet anchors to the **top edge of the input** and grows **upward
 
 | Component | Spec |
 | --- | --- |
-| Primary button | `<button class="btn"><span class="btn-face">`: face fill `--fk-gold`, ink `--fk-gold-ink`, Barlow 700 UPPERCASE 16px, total height 52 (mobile) / 48 (desktop) including the 3px plinth, `--radius-control` (§5.2) |
-| Secondary button | Fill `--fk-bg-raised`, 1px `--fk-border-strong`, text `--fk-text-primary` |
-| Input | Fill `--fk-bg-raised`, 1px `--fk-border-strong` (4.48/3.86:1 ≥ 3:1), focus = 2px `--fk-focus` ring; correct = emerald edge + check icon; wrong = danger edge + ✕ icon + label |
-| Chips (mode / rarity / tier) | Jersey 10 display-1, 2px notch, 1px coloured edge + tinted fill at 14% (`color-mix(in srgb, var(--tier) 14%, var(--fk-bg-raised))`) with text in the full token colour. Contrast computed for every tier/rarity/clock/accent token on its own tint: min 4.70:1 (§2.7). Do not raise the tint above 14% without re-running the check. |
-| Panel / card | `--fk-bg-surface`, 1px `--fk-border-subtle`, 6px cabinet notch top-left and bottom-right |
-| Countdown bar | 6px tall (mobile) / 8px (desktop), track `--fk-bg-overlay`, fill = state colour; numeral right-aligned |
+| Primary button | `<button class="btn"><span class="btn-face">`: face fill `--shooz-gold`, ink `--shooz-gold-ink`, Barlow 700 UPPERCASE 16px, total height 52 (mobile) / 48 (desktop) including the 3px plinth, `--radius-control` (§5.2) |
+| Secondary button | Fill `--shooz-bg-raised`, 1px `--shooz-border-strong`, text `--shooz-text-primary` |
+| Input | Fill `--shooz-bg-raised`, 1px `--shooz-border-strong` (4.48/3.86:1 ≥ 3:1), focus = 2px `--shooz-focus` ring; correct = emerald edge + check icon; wrong = danger edge + ✕ icon + label |
+| Chips (mode / rarity / tier) | Jersey 10 display-1, 2px notch, 1px coloured edge + tinted fill at 14% (`color-mix(in srgb, var(--tier) 14%, var(--shooz-bg-raised))`) with text in the full token colour. Contrast computed for every tier/rarity/clock/accent token on its own tint: min 4.70:1 (§2.7). Do not raise the tint above 14% without re-running the check. |
+| Panel / card | `--shooz-bg-surface`, 1px `--shooz-border-subtle`, 6px cabinet notch top-left and bottom-right |
+| Countdown bar | 6px tall (mobile) / 8px (desktop), track `--shooz-bg-overlay`, fill = state colour; numeral right-aligned |
 
 ### 3.6 Cabinet notch utility
 
@@ -813,7 +813,7 @@ Generated with `codixel` `P.hueRamp` (n steps, shadow → highlight). The hue co
 | `floodlight_beam` (emissive, additive) | 5 | `#B7701F` → `#ECA82C` → `#FBD65D` → `#F7EDA3` → `#FAFAE0` | 32°→39°→46°→53°→60° |
 | `stand_concrete` | 5 | `#0F0F15` → `#1F1F2D` → `#2D2E46` → `#3F485C` → `#526370` | 240°→240°→238°→221°→206° |
 | `crowd_cool` | 4 | `#191925` → `#2C344B` → `#415D70` → `#5E898C` | 240°→225°→204°→184° |
-| `crowd_home_coral` (also Krill icon) | 4 | `#481E2E` → `#84262C` → `#B85736` → `#C29E70` | 337°→356°→15°→34° |
+| `crowd_home_coral` | 4 | `#481E2E` → `#84262C` → `#B85736` → `#C29E70` | 337°→356°→15°→34° |
 | `board_casing` | 3 | `#0D0D11` → `#1D202B` → `#31393F` | 240°→227°→206° |
 | `led_board_off` | 2 | `#15161E` → `#262D35` | 233°→212° |
 | `turf` (stripes alternate steps 2/3, pools +1) | 6 | `#102320` → `#1A4231` → `#206437` → `#2A8331` → `#4D9A3D` → `#79AD52` | 171°→155°→140°→125°→110°→94° |
@@ -917,7 +917,7 @@ Non-integer scaling, sprite `scale` ≠ ±1, free rotation of pixel sprites, `li
   position: relative;
   padding-bottom: var(--plinth);
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--fk-bg-base) 60%, transparent); /* the plinth shows below the face */
+  background: color-mix(in srgb, var(--shooz-bg-base) 60%, transparent); /* the plinth shows below the face */
 }
 .btn-face {               /* inner <span>: the coloured face that sinks */
   display: flex; align-items: center; justify-content: center;
@@ -928,19 +928,19 @@ Non-integer scaling, sprite `scale` ≠ ±1, free rotation of pixel sprites, `li
 .btn:active .btn-face { transform: translateY(var(--plinth)) scale(0.98); }   /* sinks onto the plinth */
 
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover .btn-face { background-color: color-mix(in srgb, var(--fk-gold) 88%, white); }
-  .row:hover { background-color: var(--fk-bg-overlay); }
+  .btn-primary:hover .btn-face { background-color: color-mix(in srgb, var(--shooz-gold) 88%, white); }
+  .row:hover { background-color: var(--shooz-bg-overlay); }
 }
 
 :focus-visible {
-  outline: 2px solid var(--fk-focus);
+  outline: 2px solid var(--shooz-focus);
   outline-offset: 2px;    /* the gap shows the surface, so the ring stays ≥10:1 even on gold buttons */
 }
 ```
 
 | Element | Hover (fine pointer only) | Press | Focus | Disabled |
 | --- | --- | --- | --- | --- |
-| Primary button | Face lightens 12% | Face `translateY(3px) scale(0.98)`, 140ms; plinth stays | 2px focus ring + 2px offset (on the `<button>`) | Face `--fk-bg-raised`, text `--fk-text-muted` (5.93:1 Night / 6.49:1 Winter), no plinth, no press |
+| Primary button | Face lightens 12% | Face `translateY(3px) scale(0.98)`, 140ms; plinth stays | 2px focus ring + 2px offset (on the `<button>`) | Face `--shooz-bg-raised`, text `--shooz-text-muted` (5.93:1 Night / 6.49:1 Winter), no plinth, no press |
 | Tab (nav) | Text → primary | `scale(0.97)` | Ring | n/a |
 | Suggestion row | Overlay fill | Overlay fill + `scale(0.99)` | Highlighted row = overlay fill + 2px gold left bar (keyboard **and** pointer share one "active" style) | n/a |
 | Chip / toggle | Edge → strong | `scale(0.97)` | Ring | n/a |
@@ -998,7 +998,7 @@ Reduced motion means **fewer and gentler** animations, not none: opacity and col
 ## 6. PB01 implementation checklist (design side)
 
 1. `src/app/fonts.ts` with `Jersey_10` + `Barlow_Semi_Condensed` (§3.1). Run `pnpm typecheck` to confirm the snippet compiles.
-2. `src/app/globals.css` from §2.8. `layout.tsx` sets `data-theme` from the `fk_theme` cookie (December default = `christmas`) and `data-motion` (only when the player chose On/Off).
+2. `src/app/globals.css` from §2.8. `layout.tsx` sets `data-theme` from the `shooz_theme` cookie (December default = `christmas`) and `data-motion` (only when the player chose On/Off).
 3. `src/ui/tokens.ts` domain maps (§2.8) and `src/stage/stagePalette.ts` (numeric hex from §4.8/§4.9).
 4. `StageViewport` client component: Pixi v8 init per §4.3, `fitStage` on shell ResizeObserver + DPR change (frozen while the input is focused), destroy on unmount (React StrictMode-safe). Update `DEFAULT_STAGE_VIEWPORT_CONFIG` to 320×180.
 5. Starter stadium: planes P0–P6 drawn from the ramps (no skins yet; keeper and striker use placeholder kits).
@@ -1006,7 +1006,7 @@ Reduced motion means **fewer and gentler** animations, not none: opacity and col
 
 ## 7. Open items (not decided here)
 
-- Final product name and wordmark (PRD §11.1). `FOOTBALL KRILLION` is a working title.
+- Domain (PRD §11.1). The name and wordmark are `SHOOZ` (owner, 28 December 2026).
 - Optional bloom pass for fairy lights and emissives (PB14; mobile performance budget first).
 - Horizontal stage "expand" to 384 width (PB04 option, §4.2).
 - Real skin palettes (PB07). The skin ramps here are placeholders.

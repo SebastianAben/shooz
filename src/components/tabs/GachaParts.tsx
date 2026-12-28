@@ -37,7 +37,7 @@ export function ShardGoal({ skin, shards, price, dpr, children }: {
       {dpr === null ? null : <span className="shop__peg"><ShirtThumbnail skin={skin} dpr={dpr} /></span>}
       <div className="grid min-w-0 flex-1 gap-1.5">
         <p className="truncate text-sm font-semibold text-fg">Your goal: {skin.name}</p>
-        <MeterBar value={shards} of={price} color="var(--fk-shard)" />
+        <MeterBar value={shards} of={price} color="var(--shooz-shard)" />
         <p className="tabular flex items-center gap-1.5 text-xs font-semibold text-fg-secondary">
           <ShardIcon />
           {shards >= price ? "Ready to buy" : `${amount(shards)} of ${amount(price)}`}

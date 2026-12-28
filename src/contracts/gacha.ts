@@ -6,7 +6,7 @@ import type { GachaBanner, GachaPullItem, PityState, SkinRarity } from "./skins"
  * skin's own `shardConversionValue`.
  */
 export const GACHA_ECONOMY = {
-  startingKrillCoins: 300,
+  startingShoozCoins: 300,
   startingGachaTickets: 1,
   starterSkinId: "skin-penguin",
   /** What everyone wore before PB08. Kept by players who already had it. */
@@ -31,13 +31,13 @@ export const EFFECTIVE_DROP_RATES: Readonly<Record<SkinRarity, number>> = {
 export interface WalletView {
   readonly ownedSkinIds: readonly string[];
   readonly equippedSkinId: string;
-  readonly krillCoins: number;
+  readonly shoozCoins: number;
   readonly gachaTickets: number;
   readonly jerseyShards: number;
   readonly pityByBanner: Readonly<Record<string, PityState>>;
 }
 
-export type GachaPayment = "krill_coins" | "gacha_tickets";
+export type GachaPayment = "shooz_coins" | "gacha_tickets";
 
 export interface GachaPullRequest {
   readonly bannerId: string;
@@ -78,4 +78,4 @@ export interface WalletRepository {
 }
 
 /** Set by the server, read by the browser when its own storage was cleared (Safari does after 7 days). */
-export const DEVICE_ID_COOKIE = "fk_device_id";
+export const DEVICE_ID_COOKIE = "shooz_device_id";

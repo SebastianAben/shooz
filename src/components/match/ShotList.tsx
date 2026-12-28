@@ -123,9 +123,9 @@ export function ShotList({
                   style={
                     result.outcome === "miss"
                       ? {
-                          color: "var(--fk-text-muted)",
-                          borderColor: "var(--fk-border-strong)",
-                          backgroundColor: "var(--fk-bg-surface)",
+                          color: "var(--shooz-text-muted)",
+                          borderColor: "var(--shooz-border-strong)",
+                          backgroundColor: "var(--shooz-bg-surface)",
                         }
                       : {
                           color: outcomeToken.colorVar,
@@ -175,9 +175,9 @@ export function ShotList({
                     style={
                       result.outcome === "miss"
                         ? {
-                            color: "var(--fk-text-muted)",
-                            borderColor: "var(--fk-border-strong)",
-                            backgroundColor: "var(--fk-bg-surface)",
+                            color: "var(--shooz-text-muted)",
+                            borderColor: "var(--shooz-border-strong)",
+                            backgroundColor: "var(--shooz-bg-surface)",
                           }
                         : {
                             color: outcomeToken.colorVar,
@@ -194,9 +194,9 @@ export function ShotList({
                     <span
                       className="notch-chip border px-2 py-0.5 text-xs font-semibold"
                       style={{
-                        color: "var(--fk-gold)",
-                        borderColor: "var(--fk-gold)",
-                        backgroundColor: tintedChipBackground("var(--fk-gold)"),
+                        color: "var(--shooz-gold)",
+                        borderColor: "var(--shooz-gold)",
+                        backgroundColor: tintedChipBackground("var(--shooz-gold)"),
                       }}
                     >
                       Best shot
@@ -246,10 +246,10 @@ export function ShotList({
                     <span
                       className="notch-chip inline-flex border px-2 py-0.5 text-xs font-semibold"
                       style={{
-                        color: "var(--fk-rarity-ur)",
-                        borderColor: "var(--fk-rarity-ur)",
+                        color: "var(--shooz-rarity-ur)",
+                        borderColor: "var(--shooz-rarity-ur)",
                         backgroundColor: tintedChipBackground(
-                          "var(--fk-rarity-ur)"
+                          "var(--shooz-rarity-ur)"
                         ),
                       }}
                     >

@@ -32,7 +32,7 @@ export function GoalPips({ outcome, size = "sm" }: GoalPipsProps) {
               backgroundColor: filled ? token.colorVar : "transparent",
               border: filled
                 ? `1px solid ${token.colorVar}`
-                : "1px solid var(--fk-border-strong)",
+                : "1px solid var(--shooz-border-strong)",
             }}
           />
         );

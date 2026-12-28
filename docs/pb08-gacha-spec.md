@@ -50,7 +50,7 @@
 - **Locked skins** stay in the list with a faded but readable shirt and a lock. Tapping one puts it on the seated player ("Trying on") without equipping it. The card shows its shard price and a button to the Gacha.
 - **Animation preview:** a "Celebration" button plays the skin's own celebration on the real pitch, using the clip player that already exists, then returns to the Locker Room. No new art.
 - **Why Penguin:** 82% of the published rates are Common or Rare. With an Epic starter, most early pulls give a skin with a weaker Casual bonus than the one already worn. The starter hardly changes the pace (§6).
-- **Testing:** the debug drawer (`?debug=1`) has "Unlock all skins", "+1,000 coins, +500 shards" and "Reset wallet". The server allows them in development, or with `FK_DEV_TOOLS=1`.
+- **Testing:** the debug drawer (`?debug=1`) has "Unlock all skins", "+1,000 coins, +500 shards" and "Reset wallet". The server allows them in development, or with `SHOOZ_DEV_TOOLS=1`.
 
 ## 5. Banner and rules (D5)
 

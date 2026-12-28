@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { getDailyNumber } from "@/contracts/daily";
 import type { PostMatchRareExample } from "@/contracts/repositories";
 import type { MatchSummary, TriviaPromptPublic } from "@/contracts/trivia";
-import { KrillIcon } from "@/components/shell/KrillIcon";
+import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { tintedChipBackground } from "@/ui/tokens";
 import { formatUtcDateLabel } from "./dailyHelpers";
 import { MODE_DISPLAY_META } from "./ModeCard";
@@ -242,16 +242,16 @@ export function FullTimeCard({
           <span
             className="notch-chip tabular inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold"
             style={{
-              color: "var(--fk-krill)",
-              borderColor: "var(--fk-krill)",
-              backgroundColor: tintedChipBackground("var(--fk-krill)"),
+              color: "var(--shooz-coin)",
+              borderColor: "var(--shooz-coin)",
+              backgroundColor: tintedChipBackground("var(--shooz-coin)"),
             }}
           >
-            <KrillIcon className="h-3.5 w-3.5" />
+            <ShoozIcon className="h-3.5 w-3.5" />
             <span>
-              +{summary.krillCoinsEarned} Krill Coins
-              {summary.krillCoinsDailyBonus ? ` (${summary.krillCoinsDailyBonus} for the Daily)` : ""}
-              {summary.krillCoinsSkinBonus ? ` (${summary.krillCoinsSkinBonus} from your skin)` : ""}
+              +{summary.shoozCoinsEarned} Shooz Coins
+              {summary.shoozCoinsDailyBonus ? ` (${summary.shoozCoinsDailyBonus} for the Daily)` : ""}
+              {summary.shoozCoinsSkinBonus ? ` (${summary.shoozCoinsSkinBonus} from your skin)` : ""}
             </span>
           </span>
 
@@ -259,9 +259,9 @@ export function FullTimeCard({
             <span
               className="notch-chip tabular inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-semibold"
               style={{
-                color: "var(--fk-gold)",
-                borderColor: "var(--fk-gold)",
-                backgroundColor: tintedChipBackground("var(--fk-gold)"),
+                color: "var(--shooz-gold)",
+                borderColor: "var(--shooz-gold)",
+                backgroundColor: tintedChipBackground("var(--shooz-gold)"),
               }}
             >
               +{summary.gachaTicketsEarned}{" "}

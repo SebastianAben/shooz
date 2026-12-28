@@ -37,10 +37,10 @@ export function MatchDock({
     const dock = dockRef.current;
     if (!dock) return;
     if (collapsed) {
-      dock.style.setProperty("--fk-dock-kb-inset",
-        shellRef.current?.style.getPropertyValue("--fk-kb-inset") || "0px");
+      dock.style.setProperty("--shooz-dock-kb-inset",
+        shellRef.current?.style.getPropertyValue("--shooz-kb-inset") || "0px");
     } else {
-      dock.style.removeProperty("--fk-dock-kb-inset");
+      dock.style.removeProperty("--shooz-dock-kb-inset");
     }
   }, [dockRef, shellRef, collapsed]);
 

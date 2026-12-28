@@ -4,7 +4,7 @@ export type RankedDivision =
   | "semi_pro"
   | "pro"
   | "world_class"
-  | "krillion_legend";
+  | "shooz_legend";
 
 export interface RankedDivisionMetadata {
   readonly id: RankedDivision;
@@ -45,8 +45,8 @@ export const RANKED_DIVISIONS: readonly RankedDivisionMetadata[] = [
     weeklyTicketReward: 7,
   },
   {
-    id: "krillion_legend",
-    label: "Krillion Legend",
+    id: "shooz_legend",
+    label: "Shooz Legend",
     minRating: 2100,
     weeklyTicketReward: 10,
   },

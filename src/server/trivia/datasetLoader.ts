@@ -321,7 +321,7 @@ function parseRawPrompt(raw: unknown, index: number): CuratedPromptRecord {
     (isFestive ? "christmas-special" : "curated-core");
   const packLabel =
     asString(rec.packLabel).trim() ||
-    (isFestive ? "Winter Krillion Pack" : "Curated Football Trivia");
+    (isFestive ? "Winter Shooz Pack" : "Curated Football Trivia");
 
   const hasHintMeta = answers.some(
     (ans) =>

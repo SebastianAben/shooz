@@ -27,7 +27,7 @@ export interface MatchScreenProps {
   readonly selectedMode: GameMode;
   readonly onSelectMode: (mode: GameMode) => void;
   readonly equippedSkin: SkinDefinition | null;
-  readonly krillCoins?: number;
+  readonly shoozCoins?: number;
   readonly dailyDateUtc?: string;
   readonly dailyNumber?: number;
   readonly dailyResetAtIso: string;
@@ -70,7 +70,7 @@ export function MatchScreen({
   selectedMode,
   onSelectMode,
   equippedSkin,
-  krillCoins,
+  shoozCoins,
   dailyDateUtc,
   dailyNumber,
   dailyResetAtIso,
@@ -221,7 +221,7 @@ export function MatchScreen({
       <MatchAnnouncer message={flow.announcement} />
 
       {flow.isInMatch ? (
-        <div id="fk-shot-sink" ref={shotSinkRef} tabIndex={-1} className="sr-only">
+        <div id="shooz-shot-sink" ref={shotSinkRef} tabIndex={-1} className="sr-only">
           Shot in progress
         </div>
       ) : null}
@@ -233,7 +233,7 @@ export function MatchScreen({
             selectedMode={selectedMode}
             onSelectMode={onSelectMode}
             equippedSkin={equippedSkin}
-            krillCoins={krillCoins}
+            shoozCoins={shoozCoins}
             dailyDateUtc={dailyDateUtc}
             dailyNumber={dailyNumber}
             dailyResetAtIso={dailyResetAtIso}

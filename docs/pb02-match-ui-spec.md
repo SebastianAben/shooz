@@ -34,16 +34,16 @@
 
 | # | Source says | PB02 decision | Why |
 | --- | --- | --- | --- |
-| D1 | Brief names `--color-timer-safe/warning/critical` | Use the existing `--fk-clock-*` / `--color-clock-*` tokens and `COUNTDOWN_TOKENS` (`src/ui/tokens.ts`). No new timer tokens. | A parallel token set would be a fork (`animate` rule 3). |
+| D1 | Brief names `--color-timer-safe/warning/critical` | Use the existing `--shooz-clock-*` / `--color-clock-*` tokens and `COUNTDOWN_TOKENS` (`src/ui/tokens.ts`). No new timer tokens. | A parallel token set would be a fork (`animate` rule 3). |
 | D2 | Brief offers `25.0` or `25s` | **Integer seconds, no unit:** `25` … `1`, `0` only at expiry. `Math.ceil(msLeft / 1000)`, tabular digits, 2-digit reserved width. | design-system §5.3 updates the numeral once per second, so a tenths digit would be dead weight. `ceil` guarantees `0` never shows while time remains. Screen readers get "17 seconds left" (§1.5). |
-| D3 | design-system §5.3: colour swaps are instant; critical = hazard stripes + numeral steps up one k | Kept. **Added:** in `critical`, the numeral alternates `--fk-clock-critical` ↔ `--fk-text-primary` as a held step at **1 Hz** (500 ms each). Off under reduced motion. The bar itself never pulses. | Brief asks for a gentle ≤3 Hz pulse. 1 Hz is one flash per second, well under the 3/s WCAG 2.3.1 cap, on an element under 1% of the screen. Pulsing the bar fails 3:1 against the track (verification log). |
+| D3 | design-system §5.3: colour swaps are instant; critical = hazard stripes + numeral steps up one k | Kept. **Added:** in `critical`, the numeral alternates `--shooz-clock-critical` ↔ `--shooz-text-primary` as a held step at **1 Hz** (500 ms each). Off under reduced motion. The bar itself never pulses. | Brief asks for a gentle ≤3 Hz pulse. 1 Hz is one flash per second, well under the 3/s WCAG 2.3.1 cap, on an element under 1% of the screen. Pulsing the bar fails 3:1 against the track (verification log). |
 | D4 | design-system §5.3: countdown bar = `transform: scaleX()` | Countdown fill animates **`clip-path: inset(0 X% 0 0)`** with one `linear` transition (same deadline semantics). Per-second notch ticks live on the **track**, not on the fill. | `scaleX` squashes the `.clock-critical-stripes` pattern and the notch ticks as the bar shrinks. `clip-path` is the sanctioned 4th animatable property (`animate` §4), and the paint cost of a 6–8 px bar is trivial. |
 | D5 | design-system §3.4: suggestion sheet anchors to the **input's** top edge | It anchors to the **prompt card's** top edge, so the prompt stays readable while choosing. It falls back to the input's top edge when fewer than 2 rows fit (§1.7). The input still never moves, and the sheet still grows upward over the stage, 4 rows max. | Anchored to the input, 4 rows (184 px) would cover the prompt the player is answering. |
 | D6 | design-system §3.2: goal banner display-3 on mobile | **One k per stage width**, never per label: the largest k in {2, 3, 4} at which the *widest* banner (`OFF THE WOODWORK!`, 124 font px) fits the plate (§1.6). Result: k=2 on 320 and 366 px stages (phones), k=3 on 427 and 480 px, k=4 on ≥ 640 px. | At k=3, `OFF THE WOODWORK!` is 372 px and `HALF FIELD SHOT!` 306 px. Neither fits a 320 px stage. Sizing per label would make `TAP IN!` (k=3) louder than `HALF FIELD SHOT!` (k=2) and invert pillar 2, "rarity is heat". Heat stays in colour and pips; size is constant within a stage. |
 | D13 | Brief: alias hint badge `Man Utd → Manchester United` | Canonical name on row line 1 + chip `via Man Utd` on line 2 (§1.7). | Repeating the canonical name costs ~120 px of a 312 px row at 360 px. |
 | D14 | Brief: Hint button whenever the skin grants `match_hint` | Same Casual-only gate, plus `hintMetadataAvailable` and a **real** hint source. Locally that is the synthetic fixtures' `hintCountry` / `hintEra` via a local `requestHint`. The engine's fallback text (which only repeats category/era) is never used (§1.5). | A hint that repeats on-screen info would burn the once-per-match SSR perk for nothing. |
 | D7 | Existing `PixelStadiumStage` banner uses `tracking-wide` on Jersey 10 | Display text uses `letter-spacing: 0`. | 0.025 em is a fractional pixel at every k and breaks the pixel-font grid rule (design-system §3.2). |
-| D8 | design-system §3.4: a single `Quit match` icon button replaces nav during a match | The HUD button is **`Match menu`**. It opens a sheet holding Sound, Winter Krillion theme, Reduce motion and `Quit match` (with confirm). | At 360 px the in-match HUD cannot fit theme and sound toggles (§1.3 width maths). `Quit match` keeps its glossary label inside the sheet. |
+| D8 | design-system §3.4: a single `Quit match` icon button replaces nav during a match | The HUD button is **`Match menu`**. It opens a sheet holding Sound, Winter Shooz theme, Reduce motion and `Quit match` (with confirm). | At 360 px the in-match HUD cannot fit theme and sound toggles (§1.3 width maths). `Quit match` keeps its glossary label inside the sheet. |
 | D9 | design-system §5.3: summary rows stagger 40 ms each | Non-uniform cadence: row delays **0, 40, 75, 105, 130, 150, 165 ms**. | `choreograph` rule 3 forbids uniform stagger. This starts at the documented 40 ms and tightens. Total ≤ 385 ms. |
 | D10 | `src/contracts/game.ts` miss titles: `SAVED!`, `OFF THE BAR!`, `NO GOAL!`; `GOAL_OUTCOME_TOKENS.miss.label` = `SAVED!` for every miss | Banner title is resolved **per `animationId`**: `miss_fingertip_save` → `SAVED!`, `miss_hit_the_woodwork` → `OFF THE WOODWORK!`, `miss_skied_over_the_bar` → `OVER THE BAR!`. **Engineering fix required** in `GOAL_ANIMATIONS[...].bannerTitle`. | The design-system §1.4 glossary is the copy authority. The outcome token label is only a fallback. |
 | D11 | Brief names a `cutoffNote` field | The field is `TriviaPromptPublic.eraConstraint: string \| null`. The era badge renders only when it is non-null and non-empty. | Contract truth. |
@@ -94,7 +94,7 @@ UI state machine. Game truth stays in the engine's pure reducer `src/engine/matc
 ```
 MOBILE 390×844 (lobby, nav visible)                 DESKTOP ≥1024 (split; panel 360 / 420 at xl)
 ┌──────────────────────────────────────┐  48     ┌───────────────────────────────────────────────┬──────────────────┐
-│ FOOTBALL KRILLION      🦐300  ❄  🔊  │         │ FOOTBALL KRILLION  Play Locker… Gacha Leader… │ 🦐300 ❄ 🔊 Motion│ 64
+│ SHOOZ      👟300  ❄  🔊  │         │ SHOOZ  Play Locker… Gacha Leader… │ 👟300 ❄ 🔊 Motion│ 64
 ├──────────────────────────────────────┤         ├───────────────────────────────────────────────┼──────────────────┤
 │        STAGE 320×180 (striker idle)  │ 180     │                                               │ Choose a mode    │
 │ ┌──────────────────────────┐         │         │      STAGE ×N (striker idle, juggling)        │ ┌──────────────┐ │
@@ -109,7 +109,7 @@ MOBILE 390×844 (lobby, nav visible)                 DESKTOP ≥1024 (split; pan
 │ └──────────────────────────────────┘ │         └───────────────────────────────────────────────┴──────────────────┘
 │ ┌ CASUAL ─ Casual Mode ──────────●─┐ │ 88
 │ │ Unlimited matches. Your skin …   │ │
-│ │ [Skin bonus +10%] [+10% Krill C.]│ │
+│ │ [Skin bonus +10%] [+10% Shooz C.]│ │
 │ └──────────────────────────────────┘ │
 │ ┌ RANKED ─ Ranked Mode ────────────┐ │ 88
 │ │ Pure skill. Weekly ladder.       │ │
@@ -129,17 +129,17 @@ Vertical fit at 390×844: 48 + 180 + 12 + 24 + (3 × 88 + 2 × 8) + 20 + 76 + 98
 
 | Part | Spec |
 | --- | --- |
-| Container | `--fk-bg-raised`, 1px `--fk-border-subtle`, `.notch-panel`, min-height 88, padding 12. **Selected:** 2px mode-accent edge, fill `tintedChipBackground(accent)`, an 8×8 px square "radio pip" top-right filled with the accent (outline-only when unselected). Colour is never the only signal: the pip and `aria-checked` carry it too. |
+| Container | `--shooz-bg-raised`, 1px `--shooz-border-subtle`, `.notch-panel`, min-height 88, padding 12. **Selected:** 2px mode-accent edge, fill `tintedChipBackground(accent)`, an 8×8 px square "radio pip" top-right filled with the accent (outline-only when unselected). Colour is never the only signal: the pip and `aria-checked` carry it too. |
 | Line 1 | Mode chip (Jersey 10 k=1, accent, tinted) + title, Barlow 600 `text-base`: `Daily Challenge` / `Casual Mode` / `Ranked Mode` |
-| Line 2 | Barlow 500 `text-sm` `--fk-text-secondary`, one line on 312 px: Daily `Same 7 prompts for everyone today.` · Casual `Unlimited matches. Your skin boosts your score.` · Ranked `Pure skill. Weekly ladder, resets Monday 00:00 UTC.` |
-| Badge row | Daily: neutral chip `No skin bonus` + meta `Resets in hh:mm:ss` (UTC midnight, tabular, ticks each second). Casual: emerald chips built from `resolveEffectiveSkinBonuses("casual", skin)`: `Skin bonus +10%`, `+10% Krill Coins`, `1× Hint per match`, `+2s answer time`, `1× Rarity Upgrade`. If no skin is equipped: `Equip a skin to earn a bonus`. Ranked: chip in the Ranked accent `Cosmetic only · no bonus in Ranked` (exact glossary string). |
-| Accents | Daily `--fk-gold`, Casual `--fk-emerald`, Ranked `--fk-tier-outside-box` (as in the PB01 shell `MODE_META`) |
+| Line 2 | Barlow 500 `text-sm` `--shooz-text-secondary`, one line on 312 px: Daily `Same 7 prompts for everyone today.` · Casual `Unlimited matches. Your skin boosts your score.` · Ranked `Pure skill. Weekly ladder, resets Monday 00:00 UTC.` |
+| Badge row | Daily: neutral chip `No skin bonus` + meta `Resets in hh:mm:ss` (UTC midnight, tabular, ticks each second). Casual: emerald chips built from `resolveEffectiveSkinBonuses("casual", skin)`: `Skin bonus +10%`, `+10% Shooz Coins`, `1× Hint per match`, `+2s answer time`, `1× Rarity Upgrade`. If no skin is equipped: `Equip a skin to earn a bonus`. Ranked: chip in the Ranked accent `Cosmetic only · no bonus in Ranked` (exact glossary string). |
+| Accents | Daily `--shooz-gold`, Casual `--shooz-emerald`, Ranked `--shooz-tier-outside-box` (as in the PB01 shell `MODE_META`) |
 | Keyboard | Arrow keys move selection within the group (roving `tabIndex`). Space/Enter selects. Selection persists in preferences (`lastMode`). Default is `casual` on first visit. |
 | Daily, already played today | Wired in PB05. Card shows `Played today · 245` and disables selection with `Come back in hh:mm:ss`. |
 
-**Equipped striker plate** (`EquippedStrikerPlate`, DOM over the stage, bottom-left inset 8 px): `--fk-scrim` plate, `.notch-chip`. The whole plate is one `<button>` (≥44 px tall) labelled `Change striker` that opens the Locker Room tab. Line 1: rarity glyph + code in the rarity colour (`▲ SR`), name in `--fk-text-primary` Barlow 600 `text-sm` (with the `(SYNTHETIC_FIXTURE)` suffix stripped; a `Sample` micro-chip shows instead), chevron `›`. Line 2, by selected mode: Casual `Skin bonus +10%` (emerald) · Daily `No skin bonus in Daily` (muted) · Ranked `Cosmetic only · no bonus in Ranked` (secondary). Rarity colours on scrim pass ≥5.32:1 (verification log).
+**Equipped striker plate** (`EquippedStrikerPlate`, DOM over the stage, bottom-left inset 8 px): `--shooz-scrim` plate, `.notch-chip`. The whole plate is one `<button>` (≥44 px tall) labelled `Change striker` that opens the Locker Room tab. Line 1: rarity glyph + code in the rarity colour (`▲ SR`), name in `--shooz-text-primary` Barlow 600 `text-sm` (with the `(SYNTHETIC_FIXTURE)` suffix stripped; a `Sample` micro-chip shows instead), chevron `›`. Line 2, by selected mode: Casual `Skin bonus +10%` (emerald) · Daily `No skin bonus in Daily` (muted) · Ranked `Cosmetic only · no bonus in Ranked` (secondary). Rarity colours on scrim pass ≥5.32:1 (verification log).
 
-**Kick off CTA:** primary plinth `.btn.btn-primary`, full width on mobile, full panel width on desktop, 52 / 48 px, label `Kick off`, `aria-describedby` pointing at the selected card's title. On press: disable immediately (ref guard against a double tap). If `createMatch` takes >300 ms, swap the label for the 12×12 krill spinner + `Warming up…` without resizing the button. On failure: re-enable, toast `Couldn't start the match. Try again.`
+**Kick off CTA:** primary plinth `.btn.btn-primary`, full width on mobile, full panel width on desktop, 52 / 48 px, label `Kick off`, `aria-describedby` pointing at the selected card's title. On press: disable immediately (ref guard against a double tap). If `createMatch` takes >300 ms, swap the label for the 12×12 boot spinner + `Warming up…` without resizing the button. On failure: re-enable, toast `Couldn't start the match. Try again.`
 
 **Practice-build footnote** (`text-xs`, muted, until PB10/PB11 land): `Practice build: prompts are sample data and scores stay on this device.`
 
@@ -167,19 +167,19 @@ Width budget at 360 px (336 inside 12 px padding), from the measured font widths
 | Gaps (4 × 8) | 32 |
 | **Total** | **276 ≤ 336** (60 spare) |
 
-Theme (44) and sound (44) plus 2 gaps would add 104 and overflow, so during a match they move into the Match menu sheet (D8). Krill Coins balance is hidden during a match and returns at Full time.
+Theme (44) and sound (44) plus 2 gaps would add 104 and overflow, so during a match they move into the Match menu sheet (D8). Shooz Coins balance is hidden during a match and returns at Full time.
 
 **Desktop (≥1024 px):** the 64 px top bar keeps the wordmark left. The centre shows the match HUD (`CASUAL` chip · shot tracker at the `md` size · `Prompt 3/7` · `Base score 125` · `+18 Skin bonus`). The right keeps theme / sound / motion toggles plus a `Menu` button (icon + label) for the Match menu. Primary nav tabs are hidden for the match. Per design-system §3.4, the control panel head repeats `Prompt 3/7` with the category badge.
 
 | Element | Spec |
 | --- | --- |
 | Mode chip | Jersey 10 k=1, `.notch-chip`, accent edge + 14% tint. Static for the whole match. |
-| **Shot tracker** (`ShotTracker`) | 7 **heat columns**, an original "shot ladder". Mobile: 6 px wide, 5 steps × 3 px = 15 px tall. Desktop `md`: 8 px wide, 5 × 4 = 20 px, gap 4. **Upcoming:** 1px `--fk-border-strong` outline, empty. **Current:** 1px `--fk-gold` outline + 2px gold underline cursor (static, never blinks). **Goal:** steps filled from the bottom = tier pips (Tap In 1 … Half Field 5) in the tier colour; unfilled steps stay outlined. **Miss:** a 5×5 pixel `×` in `--fk-text-muted` at the bottom, drawn as an inline SVG with `shape-rendering: crispEdges`. Height + glyph mean colour is never the only signal. A11y: `role="list" aria-label="Shots"`, each `<li>` labelled e.g. `Prompt 2: Screamer, 75 points` / `Prompt 4: no goal` / `Prompt 5: current` / `Prompt 6: upcoming`. |
+| **Shot tracker** (`ShotTracker`) | 7 **heat columns**, an original "shot ladder". Mobile: 6 px wide, 5 steps × 3 px = 15 px tall. Desktop `md`: 8 px wide, 5 × 4 = 20 px, gap 4. **Upcoming:** 1px `--shooz-border-strong` outline, empty. **Current:** 1px `--shooz-gold` outline + 2px gold underline cursor (static, never blinks). **Goal:** steps filled from the bottom = tier pips (Tap In 1 … Half Field 5) in the tier colour; unfilled steps stay outlined. **Miss:** a 5×5 pixel `×` in `--shooz-text-muted` at the bottom, drawn as an inline SVG with `shape-rendering: crispEdges`. Height + glyph mean colour is never the only signal. A11y: `role="list" aria-label="Shots"`, each `<li>` labelled e.g. `Prompt 2: Screamer, 75 points` / `Prompt 4: no goal` / `Prompt 5: current` / `Prompt 6: upcoming`. |
 | Progress text | Mobile `3/7`, desktop `Prompt 3/7` (glossary). Jersey 10 k=1, tabular. |
-| **Score readout** | Base score: Jersey 10 tabular, k=1 mobile / k=2 desktop, `--fk-gold`. Casual only: **skin bonus pill**, emerald on its 14% tint (6.57 / 5.63:1). Mobile shows `+18` (`aria-label="Skin bonus 18"`); desktop shows `+18 Skin bonus`. The pill renders at `+0` from kickoff of prompt 1 so its slot never appears mid-match. Daily / Ranked: no pill, no placeholder slot. Updates are event-driven (`score_changed` at impact, §2), never polled. |
+| **Score readout** | Base score: Jersey 10 tabular, k=1 mobile / k=2 desktop, `--shooz-gold`. Casual only: **skin bonus pill**, emerald on its 14% tint (6.57 / 5.63:1). Mobile shows `+18` (`aria-label="Skin bonus 18"`); desktop shows `+18 Skin bonus`. The pill renders at `+0` from kickoff of prompt 1 so its slot never appears mid-match. Daily / Ranked: no pill, no placeholder slot. Updates are event-driven (`score_changed` at impact, §2), never polled. |
 | `Match menu` button | 44×44, lucide `Menu` icon, `aria-label="Match menu"`, `aria-haspopup="dialog"`. |
 
-**Match menu sheet** (`MatchMenuSheet`): title `Match menu`. Status line, by state: preview/answering `The clock keeps running while this is open.` · reveal `Paused between prompts.` (the auto-advance hold is frozen while the sheet is open). Controls: `Sound` toggle · `Winter Krillion theme` toggle · `Reduce motion` segmented `System` / `On` / `Off`. Actions: `Back to match` (primary) · `Quit match` (secondary with `--fk-danger` text). `Quit match` swaps the sheet body to a confirm step: `Quit this match?` / `This match won't be saved.` / `Keep playing` (primary) · `Quit match` (danger). Per-mode quit consequences are an open decision (§6). On quit: `RESET_STAGE`, then the lobby, with nav back.
+**Match menu sheet** (`MatchMenuSheet`): title `Match menu`. Status line, by state: preview/answering `The clock keeps running while this is open.` · reveal `Paused between prompts.` (the auto-advance hold is frozen while the sheet is open). Controls: `Sound` toggle · `Winter Shooz theme` toggle · `Reduce motion` segmented `System` / `On` / `Off`. Actions: `Back to match` (primary) · `Quit match` (secondary with `--shooz-danger` text). `Quit match` swaps the sheet body to a confirm step: `Quit this match?` / `This match won't be saved.` / `Keep playing` (primary) · `Quit match` (danger). Per-mode quit consequences are an open decision (§6). On quit: `RESET_STAGE`, then the lobby, with nav back.
 
 ### 1.4 Phase A: 3-second preview (`Get ready…`)
 
@@ -203,12 +203,12 @@ Mobile match layout, keyboard closed (the same column serves all match phases; o
 
 | Element | Spec |
 | --- | --- |
-| Prompt card | `PromptCard`: `--fk-bg-surface`, 1px `--fk-border-subtle`, `.notch-panel`, padding 10 / 12. `tabIndex={-1}` with a visually hidden heading `Prompt 3 of 7` so focus can land on it (§2.6). |
-| Category badge | `CategoryBadge`: Jersey 10 k=1 UPPERCASE chip, neutral (`--fk-text-secondary` text, `--fk-border-strong` edge, `--fk-bg-raised` fill). Labels by `PromptCategory`: `PLAYER` `CLUB` `MANAGER` `COUNTRY` `TOURNAMENT` `TRANSFER` `RECORD` `TROPHY` `STADIUM` `FESTIVE` (`christmas_special`). Neutral on purpose: tier colours mean heat only (design-system §2.4). |
-| Prompt text | Barlow 600, `text-lg` mobile / `text-xl` desktop, `--fk-text-primary`, `text-wrap: balance`. Editorial limit (PB03 content rule): ≤ 2 lines at 312 px ≈ 90 characters. Overflow fallback: `text-base` (16/24) up to 3 lines. Never truncated. |
-| **Era badge** | `EraBadge`: renders only if `eraConstraint` is non-empty. Chip: Barlow 600 `text-sm`, `--fk-text-primary` on `--fk-bg-raised`, 1px `--fk-gold` left edge (3px) to read as a rule, prefix label `Era` in `--fk-text-secondary`: `Era · 2000–2010 seasons`. It wraps to 2 lines rather than truncate, because the constraint decides correctness. The card shows `eraConstraint` verbatim; PB03 owns its wording. |
-| Preview indicator | `PreviewRing`: 20×20 SVG ring, 2px `--fk-text-secondary` stroke filling clockwise over the remaining preview time (`linear`), plus the label `Get ready…` (Barlow 600 `text-sm`, secondary), right-aligned in the meta row, in the slot the numeral will take. It is not part of the 25 s colour scale (design-system §2.6). |
-| Input, locked | Visible lock: `--fk-border-subtle` edge, lucide `Lock` 16px icon left in `--fk-text-muted`, placeholder `Get ready…`, `caret-color: transparent`. **Not** `disabled` and **not** `readOnly`, because on iOS Safari both are expected to suppress the software keyboard (device check V-3). Use `aria-disabled="true"`, cancel `beforeinput` while locked, and reset `value` to `""` on `input`/`compositionend` as an IME guard. If V-3 shows `readOnly` does raise the keyboard on both iOS and Android, `readOnly` is the simpler equivalent. Purpose: a mobile player can **tap the field during preview** so the keyboard is already up at kickoff. |
+| Prompt card | `PromptCard`: `--shooz-bg-surface`, 1px `--shooz-border-subtle`, `.notch-panel`, padding 10 / 12. `tabIndex={-1}` with a visually hidden heading `Prompt 3 of 7` so focus can land on it (§2.6). |
+| Category badge | `CategoryBadge`: Jersey 10 k=1 UPPERCASE chip, neutral (`--shooz-text-secondary` text, `--shooz-border-strong` edge, `--shooz-bg-raised` fill). Labels by `PromptCategory`: `PLAYER` `CLUB` `MANAGER` `COUNTRY` `TOURNAMENT` `TRANSFER` `RECORD` `TROPHY` `STADIUM` `FESTIVE` (`christmas_special`). Neutral on purpose: tier colours mean heat only (design-system §2.4). |
+| Prompt text | Barlow 600, `text-lg` mobile / `text-xl` desktop, `--shooz-text-primary`, `text-wrap: balance`. Editorial limit (PB03 content rule): ≤ 2 lines at 312 px ≈ 90 characters. Overflow fallback: `text-base` (16/24) up to 3 lines. Never truncated. |
+| **Era badge** | `EraBadge`: renders only if `eraConstraint` is non-empty. Chip: Barlow 600 `text-sm`, `--shooz-text-primary` on `--shooz-bg-raised`, 1px `--shooz-gold` left edge (3px) to read as a rule, prefix label `Era` in `--shooz-text-secondary`: `Era · 2000–2010 seasons`. It wraps to 2 lines rather than truncate, because the constraint decides correctness. The card shows `eraConstraint` verbatim; PB03 owns its wording. |
+| Preview indicator | `PreviewRing`: 20×20 SVG ring, 2px `--shooz-text-secondary` stroke filling clockwise over the remaining preview time (`linear`), plus the label `Get ready…` (Barlow 600 `text-sm`, secondary), right-aligned in the meta row, in the slot the numeral will take. It is not part of the 25 s colour scale (design-system §2.6). |
+| Input, locked | Visible lock: `--shooz-border-subtle` edge, lucide `Lock` 16px icon left in `--shooz-text-muted`, placeholder `Get ready…`, `caret-color: transparent`. **Not** `disabled` and **not** `readOnly`, because on iOS Safari both are expected to suppress the software keyboard (device check V-3). Use `aria-disabled="true"`, cancel `beforeinput` while locked, and reset `value` to `""` on `input`/`compositionend` as an IME guard. If V-3 shows `readOnly` does raise the keyboard on both iOS and Android, `readOnly` is the simpler equivalent. Purpose: a mobile player can **tap the field during preview** so the keyboard is already up at kickoff. |
 | Lock in | Disabled style (design-system §5.2), `aria-disabled`. |
 | Hint | Not available during preview (§1.5). |
 | Stage | `SET_PHASE preview`. No DOM text over the stage during preview; the stage stays clean. |
@@ -218,8 +218,8 @@ Mobile match layout, keyboard closed (the same column serves all match phases; o
 At `previewEndsAt` (**instant**, design-system §5.3):
 
 - The ring and `Get ready…` are removed. The **numeral** `25` (or the actual remaining seconds; Casual extra time shows e.g. `27`) takes the slot. The countdown bar appears **full** in the card's bottom edge and starts its linear run.
-- The input unlocks: edge to `--fk-border-strong`, lock icon removed, placeholder `Type a name…`, caret visible.
-- Stage DOM plate **`KICK OFF!`** (Jersey 10 k=2, `--fk-gold`, on `--fk-scrim`, top-centre inset 8). Purpose: state indication for eyes on the stage. Timing in §2.3.
+- The input unlocks: edge to `--shooz-border-strong`, lock icon removed, placeholder `Type a name…`, caret visible.
+- Stage DOM plate **`KICK OFF!`** (Jersey 10 k=2, `--shooz-gold`, on `--shooz-scrim`, top-centre inset 8). Purpose: state indication for eyes on the stage. Timing in §2.3.
 - Casual with `extra_time_seconds`: an emerald micro-chip `+2s skin bonus` sits left of the numeral for the whole prompt, so the bonus stays transparent.
 - Desktop: `input.focus({ preventScroll: true })`. Mobile: no programmatic focus (§2.6).
 
@@ -236,7 +236,7 @@ At `previewEndsAt` (**instant**, design-system §5.3):
 
 | Property | Spec |
 | --- | --- |
-| Geometry | Track 6 px (mobile) / 8 px (desktop), `--fk-bg-overlay`, full card width, flush to the card's bottom edge. |
+| Geometry | Track 6 px (mobile) / 8 px (desktop), `--shooz-bg-overlay`, full card width, flush to the card's bottom edge. |
 | Fill | A full-width layer; colour = `COUNTDOWN_TOKENS[state].colorVar`. Progress: `clip-path: inset(0 calc((1 - var(--p0)) * 100%) 0 0)` at mount, then one `transition: clip-path <msLeft>ms linear` to `inset(0 100% 0 0)` (D4). `--p0 = msLeft / totalAnswerMs`, set from the deadline, so a re-sync just re-mounts the transition. |
 | States | `safe` (>10 s): solid. `warning` (10.0–5.01 s): colour swaps **instantly**; 2px notch ticks every 1 s drawn on the **track** (a static `repeating-linear-gradient` sized `100% / (totalAnswerMs/1000)`). `critical` (≤5.0 s): instant swap to critical; fill gets `.clock-critical-stripes` (static: stripes never scroll). |
 | Re-sync | On `visibilitychange → visible`, `pageshow`, and after any long task (>250 ms drift between expected and actual), recompute `--p0` and restart the transition. |
@@ -250,7 +250,7 @@ At `previewEndsAt` (**instant**, design-system §5.3):
 | Value | `Math.ceil(msLeft / 1000)` clamped at ≥ 0. Updated by a `setTimeout` scheduled to the next whole-second boundary (`msLeft % 1000 || 1000`), not per frame. |
 | Face | Jersey 10 `tabular-nums`, `font-variant-numeric: tabular-nums`, letter-spacing 0. Mobile k=2, desktop k=3. **Critical steps up one k** (mobile k=3, desktop k=4). |
 | No layout shift | Fixed slot: width = 2 tabular digits at the critical k (mobile 48 px, desktop 64 px), right-aligned. Fixed line box: mobile 32 px, desktop 48 px. Digit cap height (10 font px × k) fits both sizes: 30 px ≤ 32 and 40 px ≤ 48. Overflow visible. |
-| Colour | `COUNTDOWN_TOKENS[state].colorVar`. **Critical pulse (D3):** at each whole second the numeral shows `--fk-clock-critical`; at +500 ms it shows `--fk-text-primary`. Held steps (`steps(1)` / class toggle), no tween. Reduced motion: constant `--fk-clock-critical`. |
+| Colour | `COUNTDOWN_TOKENS[state].colorVar`. **Critical pulse (D3):** at each whole second the numeral shows `--shooz-clock-critical`; at +500 ms it shows `--shooz-text-primary`. Held steps (`steps(1)` / class toggle), no tween. Reduced motion: constant `--shooz-clock-critical`. |
 | A11y | The numeral is `aria-hidden`. A single polite live region (`MatchAnnouncer`, §2.7) announces `Kick off. 25 seconds.`, `10 seconds`, `5 seconds`, `Time's up`. The input's `aria-describedby` points to a hidden `"{n} seconds left"` text, refreshed every 5 s and on focus. |
 
 **Hint button** (`HintButton`) renders only when **all** of these hold:
@@ -259,11 +259,11 @@ At `previewEndsAt` (**instant**, design-system §5.3):
 3. State is `answering.typing`.
 4. A **real hint source** exists (see the defect below). PB02 has one locally: a local `requestHint` reads `hintCountry` / `hintEra` from the synthetic `TriviaPromptAnswerRecord`s, which are populated. It uses the answer with the **highest `pickCount`**, so the hint narrows the field without pointing at a rare answer. The badge carries the `Sample` micro-chip while the source is a fixture. Country vs era: prefer country; use era if the country is empty.
 
-It is **absent** from the DOM in Daily and Ranked: not disabled, not greyed. Visual: secondary chip-button in the meta row, lucide `Lightbulb` 14px + `Hint`, 28 px tall with a 44×44 hit area (pseudo-element; nothing else interactive within it). On press it is replaced by a 16px spinner, then the engine's `USE_HINT` is dispatched with the fetched text. `MatchEngineState.activeHint.hintText` renders as a badge under the era badge, `Hint · <hintText>` (emerald edge, `--fk-text-primary`), e.g. `Hint · Country: <value>`. The button then disappears for the rest of the match.
+It is **absent** from the DOM in Daily and Ranked: not disabled, not greyed. Visual: secondary chip-button in the meta row, lucide `Lightbulb` 14px + `Hint`, 28 px tall with a 44×44 hit area (pseudo-element; nothing else interactive within it). On press it is replaced by a 16px spinner, then the engine's `USE_HINT` is dispatched with the fetched text. `MatchEngineState.activeHint.hintText` renders as a badge under the era badge, `Hint · <hintText>` (emerald edge, `--shooz-text-primary`), e.g. `Hint · Country: <value>`. The button then disappears for the rest of the match.
 
 **Design defect to fix before enabling (engineering):** when no `hintText` is passed, `matchReducer.ts` `buildFallbackHintText` returns `Category: … · Era: …`. That only repeats what the prompt card already shows, yet it still marks the once-per-match SSR perk as used. The UI always passes `hintText` from `requestHint`. If `requestHint` fails or returns nothing, **do not** dispatch `USE_HINT` (the perk stays unspent) and show the toast `Hint unavailable for this prompt.` The fallback must never be shown as a hint. Engineering should also make `USE_HINT` without `hintText` a no-op.
 
-**Timeout.** At deadline + 0: input locks (`aria-disabled`, beforeinput guard), the suggestion list closes instantly, the numeral shows `0` in critical, and a label `Time's up` (Barlow 600 `text-sm`, `--fk-danger`) replaces the hint slot. Typed but un-locked text is **not** submitted (open decision O1). The client sends the timeout submission; the server's evaluation drives the miss animation, banner title per `animationId` (D10).
+**Timeout.** At deadline + 0: input locks (`aria-disabled`, beforeinput guard), the suggestion list closes instantly, the numeral shows `0` in critical, and a label `Time's up` (Barlow 600 `text-sm`, `--shooz-danger`) replaces the hint slot. Typed but un-locked text is **not** submitted (open decision O1). The client sends the timeout submission; the server's evaluation drives the miss animation, banner title per `animationId` (D10).
 
 ### 1.6 Phase C: post-answer reveal & goal banner
 
@@ -275,7 +275,7 @@ MOBILE (keyboard dismissed)
 │ [≡]  CASUAL   ▮▮▮▯▯▯▯ 3/7         200 [+26] │  score counts up at impact
 ├────────────────────────────────────────────┤
 │   ┌──────────────────────────────────┐     │
-│   │            ● ● ● ● ○             │     │  stage banner on --fk-scrim
+│   │            ● ● ● ● ○             │     │  stage banner on --shooz-scrim
 │   │           SCREAMER!              │     │  k fit rule below
 │   └──────────────────────────────────┘     │
 │         (goal animation plays)             │
@@ -294,23 +294,23 @@ MOBILE (keyboard dismissed)
 
 | Property | Spec |
 | --- | --- |
-| Plate | `--fk-scrim`, `.notch-panel`, 1px edge in the outcome colour (muted for misses), top-centre, inset 8 px (mobile) / 16 px (desktop), padding 8 / 16. |
-| Pips | `GoalPips`: 5 × (6×6 px), filled = tier colour, empty = `--fk-border-strong` outline. Misses show 5 empty pips. |
-| Title | Goals: `GOAL_TIER_TOKENS[tier].label`. **Misses: resolved per `animationId` (D10).** Jersey 10, `letter-spacing: 0` (D7), 2px hard shadow `--fk-bg-base`, colour = tier colour / `--fk-text-muted` for misses (≥ 4.95:1 on scrim). |
+| Plate | `--shooz-scrim`, `.notch-panel`, 1px edge in the outcome colour (muted for misses), top-centre, inset 8 px (mobile) / 16 px (desktop), padding 8 / 16. |
+| Pips | `GoalPips`: 5 × (6×6 px), filled = tier colour, empty = `--shooz-border-strong` outline. Misses show 5 empty pips. |
+| Title | Goals: `GOAL_TIER_TOKENS[tier].label`. **Misses: resolved per `animationId` (D10).** Jersey 10, `letter-spacing: 0` (D7), 2px hard shadow `--shooz-bg-base`, colour = tier colour / `--shooz-text-muted` for misses (≥ 4.95:1 on scrim). |
 | **Size rule (D6)** | One k for **all** banners on a given stage: `k = clamp(floor((budget − 4) / 124), 2, 4)`, with `budget = stageCssWidth − 2·inset − 2·padding`. Inset is 8 below a 640 px stage and 16 from 640 px up; padding is 16. `124` = widest label in font px (`OFF THE WOODWORK!`); the 4 px absorbs kerning, which was not measured. Results: 320 → budget 272 → k=2 · 366 → 318 → k=2 · 427 → 379 → k=3 · 480 → 416 → k=3 · 640 → 576 → k=4 · ≥ 800 → k=4 (cap). Label widths for reference (font px): `TAP IN!` 42, `SAVED!` 42, `SCREAMER!` 67, `OVER THE BAR!` 88, `INSIDE THE BOX!` 95, `HALF FIELD SHOT!` 102, `OUTSIDE THE BOX!` 106, `OFF THE WOODWORK!` 124. Recompute only from the `onFitChange` stage width. Never `transform: scale()` the title at rest. |
 | Live text | `aria-hidden`; the announcer speaks the result (§2.7). |
 
-**UR rarity upgrade:** if `result.upgradedFromTier` is set, the reveal panel adds a UR-tinted chip `✦ Upgraded from INSIDE THE BOX` (tier label of the old tier, in `--fk-rarity-ur` on its 14% tint, 6.27 / 6.13:1). The stage banner shows the **upgraded** tier. The engine currently applies the upgrade **automatically** on the first eligible goal (`SUBMIT_ANSWER` treats an absent `useRarityUpgrade` as true). PB02 renders that behaviour with no arming control. Whether players should arm it themselves stays open (O3).
+**UR rarity upgrade:** if `result.upgradedFromTier` is set, the reveal panel adds a UR-tinted chip `✦ Upgraded from INSIDE THE BOX` (tier label of the old tier, in `--shooz-rarity-ur` on its 14% tint, 6.27 / 6.13:1). The stage banner shows the **upgraded** tier. The engine currently applies the upgrade **automatically** on the first eligible goal (`SUBMIT_ANSWER` treats an absent `useRarityUpgrade` as true). PB02 renders that behaviour with no arming control. Whether players should arm it themselves stays open (O3).
 
 **Reveal panel** (`RevealPanel`). It replaces the input row in place: same container, so the prompt card above never moves.
 
 | Row | Spec |
 | --- | --- |
-| Answer | Correct: lucide `Check` in `--fk-emerald` + `result.matchedCanonicalName` (Barlow 600 `text-base`). Wrong: `X` in `--fk-danger` + the raw input in quotes + `— not on the list` (`--fk-text-secondary`). Timeout: `No answer — time's up`. |
-| Outcome | `GoalPips` + tier chip (Jersey k=1, tier colour on 14% tint; misses use a neutral chip with the miss title) + `·` + animation label (`GOAL_ANIMATIONS[id].label`, `--fk-text-secondary`). |
-| Points | `+75 pts`: Jersey 10 k=2, tabular, `--fk-text-primary`; counts up over 400 ms in steps of the tier value (design-system §5.3). **Casual only:** a separate emerald pill `+11 skin bonus`, rendered after the base count finishes. It is never merged into the base figure. Misses: `+0 pts`, no pill. |
+| Answer | Correct: lucide `Check` in `--shooz-emerald` + `result.matchedCanonicalName` (Barlow 600 `text-base`). Wrong: `X` in `--shooz-danger` + the raw input in quotes + `— not on the list` (`--shooz-text-secondary`). Timeout: `No answer — time's up`. |
+| Outcome | `GoalPips` + tier chip (Jersey k=1, tier colour on 14% tint; misses use a neutral chip with the miss title) + `·` + animation label (`GOAL_ANIMATIONS[id].label`, `--shooz-text-secondary`). |
+| Points | `+75 pts`: Jersey 10 k=2, tabular, `--shooz-text-primary`; counts up over 400 ms in steps of the tier value (design-system §5.3). **Casual only:** a separate emerald pill `+11 skin bonus`, rendered after the base count finishes. It is never merged into the base figure. Misses: `+0 pts`, no pill. |
 | Pick rate | `Picked by 4.2% of players`: one decimal; `Picked by under 0.1% of players` when 0 < p < 0.1. **Hidden when `communityPickPercentage` is `null`**, which always includes misses. |
-| Next | `NextPromptButton`, primary plinth, full width: `Next prompt` (prompts 1–6) / `Full time` (prompt 7). A 2px `--fk-gold-ink` underline inside the face fills `linear` over the hold, so the auto-advance is visible. |
+| Next | `NextPromptButton`, primary plinth, full width: `Next prompt` (prompts 1–6) / `Full time` (prompt 7). A 2px `--shooz-gold-ink` underline inside the face fills `linear` over the hold, so the auto-advance is visible. |
 
 **Auto-advance:**
 - It is driven by the stage lifecycle, **not** by `GOAL_ANIMATIONS[*].durationMs`, because the controller clamps playback (verification log).
@@ -326,13 +326,13 @@ MOBILE (keyboard dismissed)
 
 ```html
 <input role="combobox" aria-autocomplete="list" aria-expanded={open}
-       aria-controls="fk-suggestions" aria-activedescendant={activeId ?? undefined}
+       aria-controls="shooz-suggestions" aria-activedescendant={activeId ?? undefined}
        type="text" inputmode="text" enterkeyhint="go"
        autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck={false}
        placeholder="Type a name…" />
 ```
 
-- `font-size: 16px` minimum on every breakpoint (Barlow 600 `text-base`), which prevents iOS focus zoom. Height 52 mobile / 48 desktop, `--fk-bg-raised`, 1px `--fk-border-strong`, `--radius-control`, 2px `--fk-focus` ring on `:focus-visible`.
+- `font-size: 16px` minimum on every breakpoint (Barlow 600 `text-base`), which prevents iOS focus zoom. Height 52 mobile / 48 desktop, `--shooz-bg-raised`, 1px `--shooz-border-strong`, `--radius-control`, 2px `--shooz-focus` ring on `:focus-visible`.
 - Right of it: `LockInButton` on the thumb side, primary plinth, label `Lock in`, gap 8.
 - **Source.** `rankAutocompleteSuggestions(query, catalog, { limit: 8, category })` from `src/engine/match/normalize.ts`. `catalog` is the prompt-agnostic entity index (§0.1-2; locally `SYNTHETIC_ENTITY_CATALOG`, labelled sample). Pass `category` only when the prompt's category **is** an entity type (`player`, `club`, `manager`, `country`, `stadium`). For `tournament`, `transfer`, `record`, `trophy` and `christmas_special` the expected answer type is ambiguous, so pass no filter until the prompt declares one (contract gap §4.4).
 - **Trigger.** Open the list at ≥1 non-space character (the engine returns nothing noisy for 1–2 chars, per its tests). Re-rank on every input event, synchronously for the local catalog. Debounce 120 ms if the catalog becomes remote.
@@ -342,13 +342,13 @@ MOBILE (keyboard dismissed)
 
 | Line | Spec |
 | --- | --- |
-| 1 | `entity.canonicalName`, Barlow 500 `text-base` `--fk-text-primary`. Characters inside `highlightRanges` (indices into `canonicalName`) render at **700** weight. For `matchKind` ending in `_alias`, the name is not highlighted; the alias chip uses `aliasHighlightRanges` (indices into `matchedAlias`). For `fuzzy_*`, no highlight. One line, ellipsis; the full name goes in `aria-label` and `title`. |
-| 2 | `text-xs`, `--fk-text-secondary`: **alias chip** when `matchedAlias` is set, `via Man Utd` (Barlow 600, alias text 700, `--fk-bg-overlay` fill, 1px `--fk-border-strong`, `.notch-chip`), then `entity.subtitle` (e.g. `England · Premier League`), which disambiguates same-name players. The brief's `Man Utd → Manchester United` is expressed as canonical name on line 1 + `via Man Utd` on line 2, because repeating the canonical name would cost ~120 px of a 312 px row. |
-| Active | Keyboard and pointer share one style (design-system §5.2): `--fk-bg-overlay` fill + 2px `--fk-gold` left bar, `aria-selected="true"`. |
+| 1 | `entity.canonicalName`, Barlow 500 `text-base` `--shooz-text-primary`. Characters inside `highlightRanges` (indices into `canonicalName`) render at **700** weight. For `matchKind` ending in `_alias`, the name is not highlighted; the alias chip uses `aliasHighlightRanges` (indices into `matchedAlias`). For `fuzzy_*`, no highlight. One line, ellipsis; the full name goes in `aria-label` and `title`. |
+| 2 | `text-xs`, `--shooz-text-secondary`: **alias chip** when `matchedAlias` is set, `via Man Utd` (Barlow 600, alias text 700, `--shooz-bg-overlay` fill, 1px `--shooz-border-strong`, `.notch-chip`), then `entity.subtitle` (e.g. `England · Premier League`), which disambiguates same-name players. The brief's `Man Utd → Manchester United` is expressed as canonical name on line 1 + `via Man Utd` on line 2, because repeating the canonical name would cost ~120 px of a 312 px row. |
+| Active | Keyboard and pointer share one style (design-system §5.2): `--shooz-bg-overlay` fill + 2px `--shooz-gold` left bar, `aria-selected="true"`. |
 
 **Mobile (keyboard open), upward sheet** (D5):
 - **Anchor:** `position: absolute; bottom: 100%` of the **prompt card wrapper**, full column width, `z-index: 30`. It grows upward over the stage. The stage scale stays frozen while the input is focused (existing `freezeIfInputFocused`).
-- **Backing:** `--fk-scrim` (88%), 1px `--fk-border-strong`, `.notch-panel`, padding 4. Rows read on the scrim at ≥ 7.74:1 secondary / ≥ 15:1 primary (verification log).
+- **Backing:** `--shooz-scrim` (88%), 1px `--shooz-border-strong`, `.notch-panel`, padding 4. Rows read on the scrim at ≥ 7.74:1 secondary / ≥ 15:1 primary (verification log).
 - **Order:** rank 1 sits **nearest the input** (bottom), via `flex-direction: column-reverse`. DOM order stays rank-ascending for screen readers. ArrowUp moves to the next rank (visually up), ArrowDown goes back.
 - **Visible rows:** `rows = clamp(floor((cardTopInVisualViewport − hudBottom − 8) / 44), 2, 4)`. Recompute on `visualViewport` `resize` and `scroll`, but **never** use those events to refit the stage. More results scroll inside the sheet (`overscroll-behavior: contain`).
 - **Fallback:** if fewer than 2 rows fit above the card, anchor to the **input's** top edge instead (covering the prompt card), as design-system §3.4 says.
@@ -357,7 +357,7 @@ MOBILE (keyboard dismissed)
 
 **Desktop, anchored list:**
 - Below the input (`top: 100% + 4px`), same width as the input + Lock in row.
-- `--fk-bg-raised`, 1px `--fk-border-strong`, `.notch-panel`, **6 visible rows** (design-system §3.4 ASCII), limit 8, scroll beyond that.
+- `--shooz-bg-raised`, 1px `--shooz-border-strong`, `.notch-panel`, **6 visible rows** (design-system §3.4 ASCII), limit 8, scroll beyond that.
 - `transform-origin: top center`.
 
 **Keyboard map (all breakpoints):**
@@ -376,7 +376,7 @@ MOBILE (keyboard dismissed)
 - `pointerdown` on rows calls `preventDefault()` (mouse/pen), so the input keeps focus and the list stays open until the selection resolves.
 - **List-shift guard:** ignore a `pointerup` that lands < 150 ms after the result set re-rendered. Rows that moved under the finger cannot be selected.
 
-**Empty state:** at ≥ 3 chars with no results, the list shows one non-interactive line (not an option): `No match in the list. You can still lock in what you typed.` (`text-sm`, `--fk-text-secondary`). A debounced (400 ms) polite announcement reports the count: `4 suggestions`, or `No suggestions`.
+**Empty state:** at ≥ 3 chars with no results, the list shows one non-interactive line (not an option): `No match in the list. You can still lock in what you typed.` (`text-sm`, `--shooz-text-secondary`). A debounced (400 ms) polite announcement reports the count: `4 suggestions`, or `No suggestions`.
 
 **Lock-in states** (input + `LockInButton` together):
 
@@ -385,23 +385,23 @@ MOBILE (keyboard dismissed)
 | `locked` (preview) | §1.4 | Disabled style, `aria-disabled` |
 | `ready`, empty | Normal | Disabled style |
 | `ready`, has text | Normal | Primary plinth `Lock in` |
-| `submitting` | `aria-disabled`, beforeinput guard, krill spinner 12×12 right inside the field; after 600 ms add the helper line `Checking…` | Face `--fk-bg-raised`, lucide `Check` + `Locked in`, no plinth, not pressable |
-| `correct` (at verdict) | 1px → 2px `--fk-emerald` edge + `Check` icon | `Locked in` |
-| `wrong` (at verdict) | 2px `--fk-danger` edge + `X` icon | `Locked in` |
-| `timeout` | 2px `--fk-danger` edge, `Time's up` label | Disabled |
+| `submitting` | `aria-disabled`, beforeinput guard, boot spinner 12×12 right inside the field; after 600 ms add the helper line `Checking…` | Face `--shooz-bg-raised`, lucide `Check` + `Locked in`, no plinth, not pressable |
+| `correct` (at verdict) | 1px → 2px `--shooz-emerald` edge + `Check` icon | `Locked in` |
+| `wrong` (at verdict) | 2px `--shooz-danger` edge + `X` icon | `Locked in` |
+| `timeout` | 2px `--shooz-danger` edge, `Time's up` label | Disabled |
 
 Double fire (Enter + click, or two taps) is blocked by a `submittingRef` set synchronously before the async call.
 
 ### 1.8 Phase D: Full time (match summary card)
 
-On `MATCH_COMPLETED`: the HUD returns to lobby mode (wordmark, Krill Coins, theme, sound), the bottom tab bar returns, and the stage goes to `SET_PHASE summary` (the striker celebrates if `correctCount > 0`). The summary card replaces the control panel / under-stage column and **scrolls** on mobile.
+On `MATCH_COMPLETED`: the HUD returns to lobby mode (wordmark, Shooz Coins, theme, sound), the bottom tab bar returns, and the stage goes to `SET_PHASE summary` (the striker celebrates if `correctCount > 0`). The summary card replaces the control panel / under-stage column and **scrolls** on mobile.
 
 ```
 ┌ FULL TIME ─────────────── CASUAL ┐   header: Jersey k=2 gold + mode chip (+ `Sample` tag in practice build)
 │ Total                            │
 │ 270                              │   Jersey 10 k=3 tabular, gold, count-up
 │ Base score 245 · Skin bonus +25  │   Casual breakdown (emerald bonus) | Daily/Ranked: "Base score 245 / 700"
-│ [🦐 +40 Krill Coins] [+1 Gacha Ticket]│ rewards (ticket chip only if > 0)
+│ [👟 +40 Shooz Coins] [+1 Gacha Ticket]│ rewards (ticket chip only if > 0)
 ├──────────────────────────────────┤
 │ ▮ ▮ ▮ ✕ ▮ ▮ ▮                     │   shot strip: 7 cells (number · heat column · points)
 │ 1 2 3 4 5 6 7                     │
@@ -419,9 +419,9 @@ On `MATCH_COMPLETED`: the HUD returns to lobby mode (wordmark, Krill Coins, them
 
 | Part | Spec |
 | --- | --- |
-| Header | `FULL TIME` (glossary `Full time` as display UPPERCASE), Jersey 10 k=2, `--fk-gold`. `tabIndex={-1}` focus target. Mode chip right. |
+| Header | `FULL TIME` (glossary `Full time` as display UPPERCASE), Jersey 10 k=2, `--shooz-gold`. `tabIndex={-1}` focus target. Mode chip right. |
 | Total | Label `Total` (Barlow 500 `text-sm`, secondary). Value Jersey 10 k=3 mobile / k=4 desktop, tabular, gold, counts up over 600 ms (rare celebratory moment). Casual: `Base score 245 · Skin bonus +25` with the bonus in emerald. Daily / Ranked: `Base score 245 / 700` (`maxBaseScore`). Ranked adds `Cosmetic only · no bonus in Ranked`. |
-| Rewards | `KrillIcon` + `+40 Krill Coins` in `--fk-krill` on its 14% tint (5.40 / 4.99:1). Value is `summary.krillCoinsEarned` (economy TBD, PRD §11.3). `+N Gacha Ticket(s)` chip only if `gachaTicketsEarned > 0`. |
+| Rewards | `ShoozIcon` + `+40 Shooz Coins` in `--shooz-coin` on its 14% tint (5.40 / 4.99:1). Value is `summary.shoozCoinsEarned` (economy TBD, PRD §11.3). `+N Gacha Ticket(s)` chip only if `gachaTicketsEarned > 0`. |
 | **Shot strip** | `ShotStrip`: 7 equal cells (mobile `(312 − 6×4)/7 ≈ 41 px` wide, 64 px tall): prompt number (`text-xs`, muted), a heat column (same design as the HUD tracker at 2× size: 12 px wide, steps 5 × 5 px), points (`text-xs` tabular). Each cell is a `<button aria-controls="shot-row-N">` that expands row N and scrolls it into view (`block: "nearest"`, smooth only under full motion). Default expanded row: the **best shot** (highest points; ties → earliest), labelled `Best shot` in its expanded body. |
 | **Shot list** | `ShotList` of 7 `ShotRow` disclosures (`<button aria-expanded>` header, 56 px). Collapsed: `#` · `GoalPips` · tier chip · your answer (ellipsis) · points right (`+75`; Casual adds `+11` in emerald after it). Expanded body: prompt text, era badge, `Your answer: …` (with `Matched: <canonical>` when different), animation label, pick rate (hidden when null), upgrade chip, and on misses a `Report missing answer` link prefilled with this prompt. |
 | Actions | `Share result` (primary, full width) · `Play again` (secondary; same mode, straight to `starting`) · `Switch mode` (secondary; to the lobby with focus on the selected mode card). Daily: `Play again` is replaced by `Play Casual`. |
@@ -446,7 +446,7 @@ Every control either works or is visibly disabled with a reason (`aria-disabled`
 
 | Tab | Content | Roadmap line |
 | --- | --- | --- |
-| **Locker Room** | 2×2 grid of the 4 `SYNTHETIC_FIXTURE_SKINS` cards (rarity frame per design-system §2.5, glyph + code, clean name, category label, `#10` jersey). Tap = **equip** (real: persists via the preferences repo and the stage swaps rig live). The equipped card shows `Equipped`. Below the grid, the equipped skin's perks: `In Casual: +10% score bonus · +10% Krill Coins` / `In Daily and Ranked: cosmetic only`. `Sample skins` tag. | `Category filters, 96×128 portraits and animation previews arrive in PB08.` |
+| **Locker Room** | 2×2 grid of the 4 `SYNTHETIC_FIXTURE_SKINS` cards (rarity frame per design-system §2.5, glyph + code, clean name, category label, `#10` jersey). Tap = **equip** (real: persists via the preferences repo and the stage swaps rig live). The equipped card shows `Equipped`. Below the grid, the equipped skin's perks: `In Casual: +10% score bonus · +10% Shooz Coins` / `In Daily and Ranked: cosmetic only`. `Sample skins` tag. | `Category filters, 96×128 portraits and animation previews arrive in PB08.` |
 | **Gacha** | `Starter Mix` banner card (fixture). `Target drop rates` table from `SKIN_RARITY_DROP_RATES` (C 55% · R 27% · SR 12% · SSR 5% · UR 1%, labelled `Planned rates`). Pity tracker `Epic or better within 10 pulls: 0/10` and `Legendary within 50 pulls: 0/50` (static). `Pull ×1` / `Pull ×10` buttons disabled with the reason `Pulls open in PB08.` | `Full Gacha with pity, duplicates to Jersey Shards and the Shard Shop arrives in PB08.` (PRD wording; the brief's "crafting" is not a PRD feature.) |
 | **Leaderboard** | Segmented control `Daily` · `Weekly Ranked` · `Global` (`role="tablist"`). Rows from the local repository fixtures (`Sample data` tag; names like `FixtureStriker01` as-is). Rank and score Barlow tabular; the current player is not faked into the list. Below: `Your recent matches (this device)` from `MatchRepository.listRecentMatches(5)`: real data, mode chip + total + date. | `Live rankings arrive with accounts in PB10–PB12.` |
 
@@ -579,7 +579,7 @@ One visually hidden `aria-live="polite"` region owned by the match screen. Nothi
 
 | Surface | Enter | Exit | Reduced motion |
 | --- | --- | --- | --- |
-| Bottom sheet (mobile, < 1024) | `translateY(100%→0)` 320 `--ease-drawer`; backdrop `--fk-scrim` opacity 0→1 220 | 200 `translateY(100%)` + backdrop fade | opacity only, ≤ 200 |
+| Bottom sheet (mobile, < 1024) | `translateY(100%→0)` 320 `--ease-drawer`; backdrop `--shooz-scrim` opacity 0→1 220 | 200 `translateY(100%)` + backdrop fade | opacity only, ≤ 200 |
 | Dialog (desktop ≥ 1024) | centred panel, opacity + `scale(0.96→1)` 220 `--ease-out` (modal: centred origin) | 160 opacity | opacity only |
 | Toast | `translateY(8px→0)` + opacity 220 `--ease-out` (**transition**, retargets if re-fired) | 160 same path, reversed | opacity only |
 | Tab switch | instant | instant | — |
@@ -650,7 +650,7 @@ src/components/tabs/
 ```
 
 **Shell integration:**
-- `FootballKrillionShell` owns `useMatchFlow`, so its header can switch to `MatchHud` and hide nav while `flow.isInMatch`.
+- `ShoozShell` owns `useMatchFlow`, so its header can switch to `MatchHud` and hide nav while `flow.isInMatch`.
 - It passes `flow` to `MatchScreen`.
 - `PixelStadiumStage` gains `overlay?: ReactNode`, rendered in the existing z-10 layer. The current `overlayBanner` prop is removed once `StageBanner` replaces it.
 - It also gains `onAnimationEvent?(e: { type: "impact" | "complete"; animationId: GoalAnimationId })`. Until the engine emits `impact`, `useMatchFlow` derives `complete` from `onStateChange` and uses `impactFallbackMs`.
@@ -827,7 +827,7 @@ Unit-test targets (pure): `matchUiReducer` transitions and races (§2.4 interrup
 | Hint | `Hint` · `Hint · Country: {v}` · `Hint · Era: {v}` |
 | Reveal | `— not on the list` · `No answer — time's up` · `+{n} pts` · `+{n} skin bonus` · `Picked by {p}% of players` · `Picked by under 0.1% of players` · `Upgraded from {TIER}` · `Next prompt` · `Full time` |
 | Menu | `Match menu` · `The clock keeps running while this is open.` · `Paused between prompts.` · `Back to match` · `Quit match` · `Quit this match?` · `This match won't be saved.` · `Keep playing` |
-| Summary | `FULL TIME` · `Total` · `Base score` · `Skin bonus` · `Krill Coins` · `Best shot` · `Share result` · `Play again` · `Play Casual` · `Switch mode` · `Report missing answer` · `Leaderboard rank arrives with accounts.` |
+| Summary | `FULL TIME` · `Total` · `Base score` · `Skin bonus` · `Shooz Coins` · `Best shot` · `Share result` · `Play again` · `Play Casual` · `Switch mode` · `Report missing answer` · `Leaderboard rank arrives with accounts.` |
 | Share | `Result copied` · sheet `Share result` · `Copy` · `Close` |
 | Report | `Report missing answer` · `Prompt` · `Answer you think should count` · `Note (optional)` · `Send report` · `Cancel` · `Thanks — report saved` · `Reports are saved on this device until reporting goes live.` |
 | Errors | `Couldn't start the match. Try again.` · `Hint unavailable for this prompt.` · `Connection lost — retrying…` · `Couldn't reach the referee. Retry` |
@@ -849,9 +849,9 @@ Unit-test targets (pure): `matchUiReducer` transitions and races (§2.4 interrup
 
 ### 4.2 Theme and motion
 
-- All colours are token-driven, so Winter Krillion needs no PB02-specific overrides.
+- All colours are token-driven, so Winter Shooz needs no PB02-specific overrides.
 - The theme toggle mid-match (Match menu) swaps tokens instantly and sends `SET_THEME` to the stage.
-- The Christmas tokens `--fk-pine` / `--fk-crimson` are **not** used by any PB02 component (they are fill-only, design-system §2.6).
+- The Christmas tokens `--shooz-pine` / `--shooz-crimson` are **not** used by any PB02 component (they are fill-only, design-system §2.6).
 
 ### 4.3 Sound hooks (implemented in PB05, named now)
 
@@ -866,7 +866,7 @@ Unit-test targets (pure): `matchUiReducer` transitions and races (§2.4 interrup
 | Advancing prompts | `MatchRepository.startNextPrompt(matchId): Promise<MatchState>` | Local reducer advances `currentPromptIndex` |
 | Quit | `MatchRepository.quitMatch(matchId)` | Local discard |
 | Hint source | `TriviaRepository.requestHint(matchId, promptId): Promise<{ kind: "country" \| "era"; value: string } \| null>` (server reads `hintCountry` / `hintEra` of the most-picked valid answer) | Local adapter implements it over the synthetic fixtures (§1.5 rule 4). The engine fallback text is never shown as a hint (§1.5 defect). |
-| Report | `TriviaRepository.reportMissingAnswer({ matchId, promptId, answer, note })` | Saved to local storage under `fk_reports` |
+| Report | `TriviaRepository.reportMissingAnswer({ matchId, promptId, answer, note })` | Saved to local storage under `shooz_reports` |
 | Production entity catalog | A prompt-agnostic catalog source behind a repository (the engine and the synthetic catalog exist) | `SYNTHETIC_ENTITY_CATALOG` (sample); free-text lock-in always works |
 | Expected entity type | `TriviaPromptPublic.answerEntityType?: "player" \| "club" \| "manager" \| "country" \| "stadium" \| "any"` | No category filter |
 | Stage impact / complete | `PixelStadiumStage` `onAnimationEvent` (impact emitted by the controller at the contact frame) | `complete` from `onStateChange`; impact = `impactFallbackMs` |
@@ -910,5 +910,5 @@ Device / browser (must be run and logged honestly; none have been run yet):
 | O4 | Can a Hint be used during the 3 s preview? | No, answering only. |
 | O5 | Reveal accepted or top answers after the match (spoils Daily for others)? | Not shown. |
 | O6 | Share URL / domain (PRD §11.1). | Share text omits the URL line. |
-| O7 | Krill Coins reward values (PRD §11.3). | Displays `summary.krillCoinsEarned` as provided by the repository (fixture). |
+| O7 | Shooz Coins reward values (PRD §11.3). | Displays `summary.shoozCoinsEarned` as provided by the repository (fixture). |
 | O8 | Reading hold after a goal: fixed 2000 ms, or shorter after prompt 1? | Fixed 2000 ms pending the feel check (§2.10). |

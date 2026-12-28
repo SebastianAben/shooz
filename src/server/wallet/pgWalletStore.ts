@@ -6,7 +6,7 @@ import {
   logDbError,
   players,
   wallets,
-  type FootballKrillionDb,
+  type ShoozDb,
   type WalletRow,
 } from "@/db";
 import {
@@ -26,7 +26,7 @@ import {
 const PG_LOCK_NOT_AVAILABLE = "55P03";
 
 export interface CreatePgWalletStoreOptions {
-  readonly db?: FootballKrillionDb;
+  readonly db?: ShoozDb;
   readonly lockTimeoutMs?: number;
 }
 
@@ -40,7 +40,7 @@ function accountGoneError(): TriviaServiceError {
 
 function rowToStoredWallet(row: WalletRow): StoredWallet {
   const candidate: unknown = {
-    krillCoins: row.krillCoins,
+    shoozCoins: row.shoozCoins,
     gachaTickets: row.gachaTickets,
     jerseyShards: row.jerseyShards,
     ownedSkinIds: row.ownedSkinIds,
@@ -87,7 +87,7 @@ export function createPgWalletStore(
     Math.floor(options.lockTimeoutMs ?? DB_POOL_DEFAULTS.lockTimeoutMs)
   );
 
-  function requireDb(): FootballKrillionDb {
+  function requireDb(): ShoozDb {
     const db = options.db ?? getDb();
     if (!db) {
       throw new TriviaServiceError(
@@ -265,7 +265,7 @@ export function createPgWalletStore(
             .insert(wallets)
             .values({
               playerId,
-              krillCoins: outcome.wallet.krillCoins,
+              shoozCoins: outcome.wallet.shoozCoins,
               gachaTickets: outcome.wallet.gachaTickets,
               jerseyShards: outcome.wallet.jerseyShards,
               equippedSkinId: outcome.wallet.equippedSkinId,
@@ -279,7 +279,7 @@ export function createPgWalletStore(
             .onConflictDoUpdate({
               target: wallets.playerId,
               set: {
-                krillCoins: outcome.wallet.krillCoins,
+                shoozCoins: outcome.wallet.shoozCoins,
                 gachaTickets: outcome.wallet.gachaTickets,
                 jerseyShards: outcome.wallet.jerseyShards,
                 equippedSkinId: outcome.wallet.equippedSkinId,

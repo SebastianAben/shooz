@@ -134,7 +134,7 @@ export function Sheet({ open, title, subtitle, onClose, wide = false, children }
         aria-hidden="true"
         onClick={onClose}
         className="fixed inset-0 transition-opacity duration-[220ms]"
-        style={{ backgroundColor: "var(--fk-scrim)" }}
+        style={{ backgroundColor: "var(--shooz-scrim)" }}
       />
 
       {/* Sheet / Dialog Surface */}

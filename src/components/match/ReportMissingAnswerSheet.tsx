@@ -79,13 +79,13 @@ export function ReportMissingAnswerSheet({
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
         <div className="space-y-1">
           <label
-            htmlFor="fk-report-prompt"
+            htmlFor="shooz-report-prompt"
             className="text-xs font-semibold text-fg-secondary"
           >
             Prompt
           </label>
           <select
-            id="fk-report-prompt"
+            id="shooz-report-prompt"
             value={selectedPromptId}
             onChange={(e) => setSelectedPromptId(e.target.value)}
             className="h-11 w-full rounded-control border border-line-strong bg-raised px-3 text-base text-fg focus-visible:outline-2 focus-visible:outline-focus"
@@ -100,13 +100,13 @@ export function ReportMissingAnswerSheet({
 
         <div className="space-y-1">
           <label
-            htmlFor="fk-report-answer"
+            htmlFor="shooz-report-answer"
             className="text-xs font-semibold text-fg-secondary"
           >
             Answer you think should count
           </label>
           <input
-            id="fk-report-answer"
+            id="shooz-report-answer"
             type="text"
             required
             maxLength={MATCH_CONFIG.maxAnswerLength}
@@ -119,13 +119,13 @@ export function ReportMissingAnswerSheet({
 
         <div className="space-y-1">
           <label
-            htmlFor="fk-report-note"
+            htmlFor="shooz-report-note"
             className="text-xs font-semibold text-fg-secondary"
           >
             Note (optional)
           </label>
           <textarea
-            id="fk-report-note"
+            id="shooz-report-note"
             rows={3}
             maxLength={MATCH_CONFIG.maxReportNoteLength}
             value={note}

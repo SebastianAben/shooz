@@ -133,10 +133,10 @@ export interface MatchSummary {
   readonly maxBaseScore: number;
   readonly skinBonusActive: boolean;
   readonly equippedSkinId: string | null;
-  readonly krillCoinsEarned: number;
-  readonly krillCoinsDailyBonus?: number;
-  /** Part of krillCoinsEarned that the equipped skin added (Casual only). */
-  readonly krillCoinsSkinBonus?: number;
+  readonly shoozCoinsEarned: number;
+  readonly shoozCoinsDailyBonus?: number;
+  /** Part of shoozCoinsEarned that the equipped skin added (Casual only). */
+  readonly shoozCoinsSkinBonus?: number;
   readonly gachaTicketsEarned: number;
   readonly results: readonly AnswerEvaluationResult[];
   readonly dailyDateUtc: string | null;

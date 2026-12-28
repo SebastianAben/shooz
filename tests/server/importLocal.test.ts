@@ -12,7 +12,7 @@ import {
   missingAnswerReports,
   players,
   wallets,
-  type FootballKrillionDb,
+  type ShoozDb,
 } from "@/db";
 import {
   formatImportLocalSummary,
@@ -28,7 +28,7 @@ const describePg = TEST_DATABASE_URL.length === 0 ? describe.skip : describe;
 
 describePg("importLocalToDatabase (pnpm db:import-local)", () => {
   let pgHandle: TestPgHandle;
-  let db: FootballKrillionDb;
+  let db: ShoozDb;
   const tempDirs: string[] = [];
 
   function makeTempDir(): string {
@@ -116,7 +116,7 @@ describePg("importLocalToDatabase (pnpm db:import-local)", () => {
         maxBaseScore: 100,
         skinBonusActive: true,
         equippedSkinId: GACHA_ECONOMY.starterSkinId,
-        krillCoinsEarned: 30,
+        shoozCoinsEarned: 30,
         gachaTicketsEarned: 0,
         results: [],
         dailyDateUtc: null,
@@ -129,7 +129,7 @@ describePg("importLocalToDatabase (pnpm db:import-local)", () => {
         version: 1,
         wallets: {
           [playerA]: {
-            krillCoins: 450,
+            shoozCoins: 450,
             gachaTickets: 2,
             jerseyShards: 30,
             ownedSkinIds: [GACHA_ECONOMY.starterSkinId, "skin-gorilla"],
@@ -251,7 +251,7 @@ describePg("importLocalToDatabase (pnpm db:import-local)", () => {
     const pgWallet = createPgWalletStore({ db });
     const pgTrivia = createPgTriviaStore({ db });
     await pgWallet.updateWallet(playerA, (cur) => ({
-      wallet: { ...cur!, krillCoins: 999 },
+      wallet: { ...cur!, shoozCoins: 999 },
       value: null,
       changed: true,
     }));
@@ -286,7 +286,7 @@ describePg("importLocalToDatabase (pnpm db:import-local)", () => {
       pickCountsSkipped: 1,
     });
 
-    expect((await pgWallet.getWallet(playerA))?.krillCoins).toBe(999);
+    expect((await pgWallet.getWallet(playerA))?.shoozCoins).toBe(999);
     expect((await pgTrivia.getMatch(matchIdA))?.completedAtIso).toBe(completedIso);
     const [pickRow] = await db
       .select()

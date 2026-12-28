@@ -10,14 +10,14 @@ import type {
   MatchState,
   MatchSummary,
 } from "@/contracts/trivia";
-import { calculateKrillCoinsReward } from "@/engine/match/casualBonus";
+import { calculateShoozCoinsReward } from "@/engine/match/casualBonus";
 import { createLocalTriviaRepository } from "./localTriviaRepository";
 import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 import { COMPLETED_MATCH_STORAGE_PREFIX } from "./storageKeys";
 import { SKIN_ROSTER } from "./skinRoster";
 
 export const LOCAL_RECENT_MATCHES_STORAGE_KEY =
-  "football_krillion:recent_matches:v1";
+  "shooz:recent_matches:v1";
 
 const MAX_STORED_RECENT_MATCHES = 20;
 const MISS_ANIMATIONS = getAnimationsForOutcome("miss");
@@ -200,7 +200,7 @@ export function createLocalMatchRepository(
       const completedAllPrompts =
         !forfeit && existing.results.length === existing.totalPrompts;
       const hasSubmittedAnswer = existing.results.some((result) => !result.timedOut);
-      const krillCoins = calculateKrillCoinsReward(
+      const shoozCoins = calculateShoozCoinsReward(
         existing.mode,
         existing.baseScore,
         equippedSkin,
@@ -211,10 +211,10 @@ export function createLocalMatchRepository(
           ? existing.results.every((result) => result.timedOut)
           : existing.results.length === 0
       );
-      const krillCoinsEarned = forfeitedWithoutAnswers ? 0 : krillCoins.totalCoins;
-      const krillCoinsDailyBonus =
-        !forfeitedWithoutAnswers && krillCoins.dailyBonusCoins > 0
-          ? krillCoins.dailyBonusCoins
+      const shoozCoinsEarned = forfeitedWithoutAnswers ? 0 : shoozCoins.totalCoins;
+      const shoozCoinsDailyBonus =
+        !forfeitedWithoutAnswers && shoozCoins.dailyBonusCoins > 0
+          ? shoozCoins.dailyBonusCoins
           : undefined;
       const completedAtIso = new Date().toISOString();
       const results = forfeit ? padForfeitResults(existing, completedAtIso) : existing.results;
@@ -231,10 +231,10 @@ export function createLocalMatchRepository(
           existing.totalPrompts * MATCH_CONFIG.maxBasePointsPerPrompt,
         skinBonusActive: existing.skinBonusActive,
         equippedSkinId: existing.equippedSkinId,
-        krillCoinsEarned,
-        ...(krillCoinsDailyBonus !== undefined ? { krillCoinsDailyBonus } : {}),
-        ...(!forfeitedWithoutAnswers && krillCoins.skinBonusCoins > 0
-          ? { krillCoinsSkinBonus: krillCoins.skinBonusCoins }
+        shoozCoinsEarned,
+        ...(shoozCoinsDailyBonus !== undefined ? { shoozCoinsDailyBonus } : {}),
+        ...(!forfeitedWithoutAnswers && shoozCoins.skinBonusCoins > 0
+          ? { shoozCoinsSkinBonus: shoozCoins.skinBonusCoins }
           : {}),
         ...(forfeitedWithoutAnswers ? { forfeitedWithoutAnswers } : {}),
         gachaTicketsEarned: 0,

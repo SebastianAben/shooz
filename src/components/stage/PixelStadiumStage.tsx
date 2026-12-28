@@ -350,13 +350,13 @@ export const PixelStadiumStage = forwardRef<
   }, [applyStageFit]);
 
   const ariaDescription = `64-bit pixel art stadium stage (${
-    theme === "christmas" ? "Winter Krillion theme" : "Matchday Night theme"
+    theme === "christmas" ? "Winter Shooz theme" : "Matchday Night theme"
   }), equipped striker ${skinDisplayName ?? "Default Striker"}, status ${stageState.phase}`;
 
   const stageTransform =
     typeof liftPx === "number"
-      ? `translate3d(0, calc(var(--fk-vv-top, 0px) - ${liftPx}px), 0)`
-      : "translate3d(0, calc(var(--fk-vv-top, 0px) - var(--fk-stage-lift, 0px)), 0)";
+      ? `translate3d(0, calc(var(--shooz-vv-top, 0px) - ${liftPx}px), 0)`
+      : "translate3d(0, calc(var(--shooz-vv-top, 0px) - var(--shooz-stage-lift, 0px)), 0)";
 
   return (
     <>

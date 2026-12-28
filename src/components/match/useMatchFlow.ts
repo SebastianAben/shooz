@@ -1797,7 +1797,7 @@ export function useMatchFlow({
       void matchRepo
         .completeMatch(activeEngine.matchId, { forfeit: true })
         .then((summary) => {
-          if (summary.krillCoinsEarned > 0) onCoinsPaidRef.current?.();
+          if (summary.shoozCoinsEarned > 0) onCoinsPaidRef.current?.();
         })
         .catch(() => {});
     }

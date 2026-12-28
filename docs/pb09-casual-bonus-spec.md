@@ -30,7 +30,7 @@ Daily and Ranked give no bonus, no hint, no upgrade and no extra time. The serve
 | G4 | A Common skin gets +0 for a Tap In: 3% of 10 rounds to 0. Penguin is every new player's first skin. | Table in §1, and seen on a 320×568 phone |
 | G5 | Points from the Mythic upgrade are counted as Base score, so "Base + Skin bonus" is not true for that shot. | Tap In shows +25 Base, +5 bonus; the answer itself was worth 10 |
 | G6 | Epic is the only skin that pays extra coins, so the best skin for collecting is Epic, not Legendary or Mythic. | §1, coins |
-| G7 | Full Time does not say which coins came from the skin. | "+54 Krill Coins" for Epic |
+| G7 | Full Time does not say which coins came from the skin. | "+54 Shooz Coins" for Epic |
 | G8 | On a phone the lobby cuts off the second bonus, and at 320×568 all of them. | `docs/pb09-proof/today-phone.png` |
 | G9 | Asking for a hint takes the cursor out of the answer box. | Focus was on the page body in 12 of 12 tries |
 | G10 | No skin gives extra time. The Mythic effect is an empty table (`skinFx.ts`). | Code |
@@ -68,7 +68,7 @@ Average bonus points per match, today's rules:
 ## 5. Order of work after approval
 
 1. Rules on the server and in the match engine, tests first: hint shown and spent once, new hint text, upgrade split, coins, Cool Blue. One full match test per rarity in all three modes.
-2. Screens: Full Time coins ("+54 Krill Coins, 5 from your skin"), upgrade message, lobby bonuses on phones, focus back in the answer box.
+2. Screens: Full Time coins ("+54 Shooz Coins, 5 from your skin"), upgrade message, lobby bonuses on phones, focus back in the answer box.
 3. Pictures of the Mythic effect for the owner, before it is switched on.
 4. Full tests, typecheck, lint, build in the copy, phone and desktop sizes, documents.
 5. The Phase 2 bug search with three agents (`.agent/rules.md` §9.7).
@@ -81,7 +81,7 @@ Tests that state the old rules change with D2 and D4 (`serverTriviaService.test.
 | --- | --- |
 | Hint (G1, G2, G3, G9) | Shown next to the question category, in place of the Hint button. Checked at all six sizes. The cursor stays in the answer box |
 | Upgrade (G5, D4, D6) | A Tap In shows +10 Base and +20 bonus. The banner says "RARITY UPGRADE"; the result panel says "Up from TAP IN" |
-| Coins (G6, G7, D5) | Legendary and Mythic also pay +10%. Full Time says "+54 Krill Coins (5 from your skin)" |
+| Coins (G6, G7, D5) | Legendary and Mythic also pay +10%. Full Time says "+54 Shooz Coins (5 from your skin)" |
 | Lobby on phones (G8) | All bonuses in one line above the Play button. Hidden on screens lower than 600 px, where it would cover the mode cards |
 | Cool Blue (G10, D1) | +3% and +2 seconds |
 | Rainbow trail (D6) | On for Wildcat in every mode: `createSkinFx` in `src/engine/stage/skinFx.ts`. Not drawn with reduced motion |

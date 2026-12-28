@@ -27,7 +27,7 @@ import { createSafeLocalStorage, type KeyValueStore } from "./storage";
 import { SKIN_ROSTER } from "./skinRoster";
 import { SYNTHETIC_FIXTURE_PROMPTS } from "./syntheticFixtures";
 
-export const LOCAL_REPORTS_STORAGE_KEY = "fk_reports";
+export const LOCAL_REPORTS_STORAGE_KEY = "shooz_reports";
 
 export interface StoredMissingAnswerReport extends MissingAnswerReportInput {
   readonly submittedAtIso: string;

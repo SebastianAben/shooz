@@ -5,14 +5,14 @@ import {
   matches,
   missingAnswerReports,
   players,
-  type FootballKrillionDb,
+  type ShoozDb,
 } from "./index";
 
 export const DEFAULT_GUEST_RETENTION_DAYS = 400;
 export const DEFAULT_CLEAN_BATCH_SIZE = 500;
 
 export interface CleanOldGuestsOptions {
-  readonly db?: FootballKrillionDb;
+  readonly db?: ShoozDb;
   readonly apply?: boolean;
   readonly olderThanDays?: number;
   readonly batchSize?: number;

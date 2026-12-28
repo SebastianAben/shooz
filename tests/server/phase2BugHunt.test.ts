@@ -24,7 +24,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-const pullOnce = () => ({ bannerId: "all-star-mix", count: 1 as const, payWith: "krill_coins" as const, requestId: randomUUID() });
+const pullOnce = () => ({ bannerId: "all-star-mix", count: 1 as const, payWith: "shooz_coins" as const, requestId: randomUUID() });
 
 /** A server on files, that can be started again. */
 function server() {
@@ -55,7 +55,7 @@ function server() {
   const newMatch = async ({ service }: Server, mode: GameMode) => (await service.createMatch({ mode, clientId })).matchId;
   return { matchFile, start, play, newMatch };
 }
-const coins = async (s: { readonly wallet: { getWallet(id: string): Promise<{ readonly krillCoins: number }> } }) => (await s.wallet.getWallet(clientId)).krillCoins;
+const coins = async (s: { readonly wallet: { getWallet(id: string): Promise<{ readonly shoozCoins: number }> } }) => (await s.wallet.getWallet(clientId)).shoozCoins;
 
 describe("a completion request that got lost", () => {
   it("still pays a Daily with every prompt answered in full, even when it is closed as a forfeit", async () => {
@@ -63,15 +63,15 @@ describe("a completion request that got lost", () => {
     const s = g.start();
     const id = await g.newMatch(s, "daily");
     await g.play(s, id);
-    expect((await s.service.completeMatch(id, { forfeit: true }, clientId)).summary.krillCoinsEarned).toBe(107);
+    expect((await s.service.completeMatch(id, { forfeit: true }, clientId)).summary.shoozCoinsEarned).toBe(107);
     expect(await coins(s)).toBe(407);
   });
 
   it("is settled once by the next wallet read, and never for a match that is still being played", async () => {
     const service = getServerTriviaService();
     const read = async () => {
-      const response = await getWalletRoute(new NextRequest("http://local.invalid/api/wallet", { headers: { "x-fk-client-id": clientId } }));
-      return (await response.json()).wallet.krillCoins as number;
+      const response = await getWalletRoute(new NextRequest("http://local.invalid/api/wallet", { headers: { "x-shooz-client-id": clientId } }));
+      return (await response.json()).wallet.shoozCoins as number;
     };
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-26T07:00:00Z") });
     const created = await service.createMatch({ mode: "casual", clientId });
@@ -88,7 +88,7 @@ describe("a completion request that got lost", () => {
     }
     expect(await read()).toBe(327);
     expect(await read()).toBe(327);
-    expect((await service.completeMatch(matchId, {}, clientId)).summary.krillCoinsEarned).toBe(27);
+    expect((await service.completeMatch(matchId, {}, clientId)).summary.shoozCoinsEarned).toBe(27);
     expect(await read()).toBe(327);
   });
 
@@ -109,7 +109,7 @@ describe("a match left early", () => {
     const s = g.start();
     const id = await g.newMatch(s, "casual");
     await g.play(s, id, 2);
-    expect((await s.service.completeMatch(id, { forfeit: true }, clientId)).summary.krillCoinsEarned).toBe(2);
+    expect((await s.service.completeMatch(id, { forfeit: true }, clientId)).summary.shoozCoinsEarned).toBe(2);
     await s.service.completeMatch(id, { forfeit: true }, clientId);
     expect(await coins(s)).toBe(302);
     expect(await s.service.listRecentMatches(5, clientId)).toEqual([]);
@@ -124,7 +124,7 @@ describe("a server that stops at a bad moment", () => {
     await g.play(s, id, 1);
     await s.service.completeMatch(id, { forfeit: true }, clientId);
     const again = g.start();
-    expect((await again.service.getDailyStatus(clientId)).attempt?.summary?.krillCoinsEarned).toBe(1);
+    expect((await again.service.getDailyStatus(clientId)).attempt?.summary?.shoozCoinsEarned).toBe(1);
     expect(await coins(again)).toBe(301);
     expect(await coins(again)).toBe(301);
   });
@@ -165,9 +165,9 @@ describe("pulls", () => {
     }));
     const last = pullOnce();
     expect((await wallet.pull(clientId, last)).wallet.ownedSkinIds).toHaveLength(SKIN_ROSTER.length);
-    const { krillCoins } = await wallet.getWallet(clientId);
+    const { shoozCoins } = await wallet.getWallet(clientId);
     await expect(wallet.pull(clientId, pullOnce())).rejects.toMatchObject({ code: "COLLECTION_COMPLETE" });
     expect((await wallet.pull(clientId, last)).items).toHaveLength(1);
-    expect((await wallet.getWallet(clientId)).krillCoins).toBe(krillCoins);
+    expect((await wallet.getWallet(clientId)).shoozCoins).toBe(shoozCoins);
   });
 });

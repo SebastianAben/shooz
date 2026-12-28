@@ -34,12 +34,12 @@ describe("Wallet & Gacha API routes", () => {
     vi.unstubAllEnvs();
   });
 
-  it("rejects missing or malformed x-fk-client-id with 400 INVALID_CLIENT_ID across all routes", async () => {
+  it("rejects missing or malformed x-shooz-client-id with 400 INVALID_CLIENT_ID across all routes", async () => {
     const routes = [
       () => getWalletRoute(new NextRequest("http://localhost:3000/api/wallet")),
-      () => getWalletRoute(new NextRequest("http://localhost:3000/api/wallet", { headers: { "x-fk-client-id": "bad-id" } })),
+      () => getWalletRoute(new NextRequest("http://localhost:3000/api/wallet", { headers: { "x-shooz-client-id": "bad-id" } })),
       () => equipWalletRoute(new NextRequest("http://localhost:3000/api/wallet/equip", { method: "POST", body: JSON.stringify({ skinId: "skin-penguin" }) })),
-      () => gachaPullRoute(new NextRequest("http://localhost:3000/api/gacha/pull", { method: "POST", body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: REQ_1 }) })),
+      () => gachaPullRoute(new NextRequest("http://localhost:3000/api/gacha/pull", { method: "POST", body: JSON.stringify({ bannerId: ALL_STAR_MIX.id, count: 1, payWith: "shooz_coins", requestId: REQ_1 }) })),
       () => gachaShopRoute(new NextRequest("http://localhost:3000/api/gacha/shop", { method: "POST", body: JSON.stringify({ skinId: "skin-gorilla", requestId: REQ_1 }) })),
       () => devWalletRoute(new NextRequest("http://localhost:3000/api/wallet/dev", { method: "POST", body: JSON.stringify({ action: "add_coins" }) })),
     ];
@@ -56,7 +56,7 @@ describe("Wallet & Gacha API routes", () => {
     // HTTP request -> no Secure flag
     const httpRes = await getWalletRoute(
       new NextRequest("http://localhost:3000/api/wallet", {
-        headers: { "x-fk-client-id": DEVICE_A.toUpperCase() },
+        headers: { "x-shooz-client-id": DEVICE_A.toUpperCase() },
       })
     );
     expect(httpRes.status).toBe(200);
@@ -76,8 +76,8 @@ describe("Wallet & Gacha API routes", () => {
 
     // Direct HTTPS request -> includes Secure flag
     const httpsRes = await getWalletRoute(
-      new NextRequest("https://krillion.example.com/api/wallet", {
-        headers: { "x-fk-client-id": DEVICE_A },
+      new NextRequest("https://shooz.example.com/api/wallet", {
+        headers: { "x-shooz-client-id": DEVICE_A },
       })
     );
     const httpsCookie = httpsRes.headers.get("set-cookie") ?? "";
@@ -88,7 +88,7 @@ describe("Wallet & Gacha API routes", () => {
     const proxiedRes = await getWalletRoute(
       new NextRequest("http://127.0.0.1:3000/api/wallet", {
         headers: {
-          "x-fk-client-id": DEVICE_A,
+          "x-shooz-client-id": DEVICE_A,
           "x-forwarded-proto": "https",
         },
       })
@@ -99,7 +99,7 @@ describe("Wallet & Gacha API routes", () => {
   it("handles equip, pull, and shop routes with strict validation", async () => {
     const headers = {
       "Content-Type": "application/json",
-      "x-fk-client-id": DEVICE_A,
+      "x-shooz-client-id": DEVICE_A,
     };
 
     // Equip validation & 403 for unowned
@@ -125,10 +125,10 @@ describe("Wallet & Gacha API routes", () => {
 
     // Pull validation: bad count, bad payWith, bad requestId, unknown banner 404
     for (const payload of [
-      { bannerId: ALL_STAR_MIX.id, count: 5, payWith: "krill_coins", requestId: REQ_1 },
+      { bannerId: ALL_STAR_MIX.id, count: 5, payWith: "shooz_coins", requestId: REQ_1 },
       { bannerId: ALL_STAR_MIX.id, count: 1, payWith: "jersey_shards", requestId: REQ_1 },
-      { bannerId: ALL_STAR_MIX.id, count: 1, payWith: "krill_coins", requestId: "not-a-uuid" },
-      { bannerId: "", count: 1, payWith: "krill_coins", requestId: REQ_1 },
+      { bannerId: ALL_STAR_MIX.id, count: 1, payWith: "shooz_coins", requestId: "not-a-uuid" },
+      { bannerId: "", count: 1, payWith: "shooz_coins", requestId: REQ_1 },
     ]) {
       const bad = await gachaPullRoute(
         new NextRequest("http://localhost:3000/api/gacha/pull", {
@@ -147,7 +147,7 @@ describe("Wallet & Gacha API routes", () => {
         body: JSON.stringify({
           bannerId: "nonexistent-banner",
           count: 1,
-          payWith: "krill_coins",
+          payWith: "shooz_coins",
           requestId: REQ_1,
         }),
       })
@@ -162,7 +162,7 @@ describe("Wallet & Gacha API routes", () => {
         body: JSON.stringify({
           bannerId: ALL_STAR_MIX.id,
           count: 1,
-          payWith: "krill_coins",
+          payWith: "shooz_coins",
           requestId: REQ_1,
         }),
       })
@@ -170,7 +170,7 @@ describe("Wallet & Gacha API routes", () => {
     expect(pullRes.status).toBe(200);
     const pullBody = await pullRes.json();
     expect(pullBody.items).toHaveLength(1);
-    expect(pullBody.wallet.krillCoins).toBe(200);
+    expect(pullBody.wallet.shoozCoins).toBe(200);
 
     // Add shards via dev route, then buy from shop
     const addRes = await devWalletRoute(
@@ -181,7 +181,7 @@ describe("Wallet & Gacha API routes", () => {
       })
     );
     expect(addRes.status).toBe(200);
-    expect((await addRes.json()).wallet).toMatchObject({ krillCoins: 1200, jerseyShards: 510 });
+    expect((await addRes.json()).wallet).toMatchObject({ shoozCoins: 1200, jerseyShards: 510 });
 
     const shopBadUuid = await gachaShopRoute(
       new NextRequest("http://localhost:3000/api/gacha/shop", {
@@ -206,10 +206,10 @@ describe("Wallet & Gacha API routes", () => {
     expect(shopBody.banners).toHaveLength(1);
   });
 
-  it("gates POST /api/wallet/dev in production unless FK_DEV_TOOLS=1 and supports unlock_all + reset", async () => {
+  it("gates POST /api/wallet/dev in production unless SHOOZ_DEV_TOOLS=1 and supports unlock_all + reset", async () => {
     const headers = {
       "Content-Type": "application/json",
-      "x-fk-client-id": DEVICE_A,
+      "x-shooz-client-id": DEVICE_A,
     };
 
     // Non-production: unlock_all and reset work
@@ -232,16 +232,16 @@ describe("Wallet & Gacha API routes", () => {
     );
     expect(resetRes.status).toBe(200);
     expect((await resetRes.json()).wallet).toMatchObject({
-      krillCoins: GACHA_ECONOMY.startingKrillCoins,
+      shoozCoins: GACHA_ECONOMY.startingShoozCoins,
       gachaTickets: GACHA_ECONOMY.startingGachaTickets,
       jerseyShards: 0,
       ownedSkinIds: [GACHA_ECONOMY.starterSkinId],
       equippedSkinId: GACHA_ECONOMY.starterSkinId,
     });
 
-    // Production without FK_DEV_TOOLS -> 404
+    // Production without SHOOZ_DEV_TOOLS -> 404
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("FK_DEV_TOOLS", "");
+    vi.stubEnv("SHOOZ_DEV_TOOLS", "");
     const prodBlocked = await devWalletRoute(
       new NextRequest("http://localhost:3000/api/wallet/dev", {
         method: "POST",
@@ -251,8 +251,8 @@ describe("Wallet & Gacha API routes", () => {
     );
     expect(prodBlocked.status).toBe(404);
 
-    // Production with FK_DEV_TOOLS=1 -> 200
-    vi.stubEnv("FK_DEV_TOOLS", "1");
+    // Production with SHOOZ_DEV_TOOLS=1 -> 200
+    vi.stubEnv("SHOOZ_DEV_TOOLS", "1");
     const prodAllowed = await devWalletRoute(
       new NextRequest("http://localhost:3000/api/wallet/dev", {
         method: "POST",
@@ -261,14 +261,14 @@ describe("Wallet & Gacha API routes", () => {
       })
     );
     expect(prodAllowed.status).toBe(200);
-    expect((await prodAllowed.json()).wallet.krillCoins).toBe(1300);
+    expect((await prodAllowed.json()).wallet.shoozCoins).toBe(1300);
   });
 
   it("replaces outdated HMR wallet service singletons", () => {
     const current = getServerWalletService();
-    const globals = globalThis as typeof globalThis & { __fkServerWalletService?: object };
+    const globals = globalThis as typeof globalThis & { __shoozServerWalletService?: object };
     const stale = { ...current, __serviceVersion: 0 };
-    globals.__fkServerWalletService = stale;
+    globals.__shoozServerWalletService = stale;
     const refreshed = getServerWalletService();
     expect(refreshed).not.toBe(stale);
   });

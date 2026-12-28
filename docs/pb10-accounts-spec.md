@@ -137,7 +137,7 @@ All numbers come from the server. The Ranked division is added in PB11. Pictures
 ## 7. What is needed from the owner
 
 1. ~~Answers to D1 to D10.~~ Given, 27 Dec 2026.
-2. ~~Permission to create two databases, `football_krillion_dev` and `football_krillion_test`, on the PostgreSQL that already runs on this Mac.~~ Given and created, 27 Dec 2026.
+2. ~~Permission to create two databases, `shooz_dev` and `shooz_test`, on the PostgreSQL that already runs on this Mac.~~ Given and created, 27 Dec 2026.
 3. A Google login client from the Google Cloud Console. The steps and exact addresses follow after approval; the secret goes through a private card, never through the chat.
 
 Google accepts `http://localhost`, but not a Wi-Fi address such as `192.168.0.101`. A login test on a phone therefore needs an HTTPS address. The Tailscale address of this Mac should work, because `ts.net` is on the public suffix list Google asks for; this is not tested yet. The final address waits for the name and domain (PRD §11).

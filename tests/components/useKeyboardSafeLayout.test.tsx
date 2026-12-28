@@ -58,8 +58,8 @@ it("fits two rows at 390×844 with the keyboard open without lifting the goal", 
   expect(result.current).toEqual({
     placement: "above-card", maxVisibleRows: 2, liftPx: 0, isKeyboardOpen: true,
   });
-  expect(shell.style.getPropertyValue("--fk-kb-inset")).toBe("336px");
-  expect(shell.style.getPropertyValue("--fk-hud-bottom-now")).toBe("var(--fk-hud-compact-bottom)");
+  expect(shell.style.getPropertyValue("--shooz-kb-inset")).toBe("336px");
+  expect(shell.style.getPropertyValue("--shooz-hud-bottom-now")).toBe("var(--shooz-hud-compact-bottom)");
 });
 
 it("lifts the stage at 360×640 within the crossbar limit", () => {
@@ -70,7 +70,7 @@ it("lifts the stage at 360×640 within the crossbar limit", () => {
   expect(result.current.maxVisibleRows).toBe(2);
   expect(Math.abs(result.current.liftPx - 107)).toBeLessThanOrEqual(2);
   expect(anchors.y178 - result.current.liftPx).toBeGreaterThanOrEqual(insets.hudCompactBottom + 4);
-  expect(shell.style.getPropertyValue("--fk-stage-lift")).toBe(`${result.current.liftPx}px`);
+  expect(shell.style.getPropertyValue("--shooz-stage-lift")).toBe(`${result.current.liftPx}px`);
 });
 
 it("ignores sub-12 px lift and overlays the prompt when overlap exceeds 32 px", () => {
@@ -94,11 +94,11 @@ it("coalesces iOS pan and resize updates and accounts for the offset only once",
   const { result, shell, viewport, dock, input, frame } = mockLayout({
     width: 390, height: 844, dockTop: 452, keyboard: 336, offsetTop: 120,
   });
-  const inset = Number.parseFloat(shell.style.getPropertyValue("--fk-kb-inset"));
+  const inset = Number.parseFloat(shell.style.getPropertyValue("--shooz-kb-inset"));
   expect(inset).toBe(216);
   expect(844 - inset - 12).toBe(120 + 508 - 12);
-  expect(shell.style.getPropertyValue("--fk-vv-top")).toBe("120px");
-  expect(shell.style.getPropertyValue("--fk-vv-height")).toBe("508px");
+  expect(shell.style.getPropertyValue("--shooz-vv-top")).toBe("120px");
+  expect(shell.style.getPropertyValue("--shooz-vv-height")).toBe("508px");
   expect(shell.style.transform).toBe("");
   expect(result.current.liftPx).toBe(0);
 
@@ -112,5 +112,5 @@ it("coalesces iOS pan and resize updates and accounts for the offset only once",
   input.blur();
   frame();
   expect(result.current.isKeyboardOpen).toBe(false);
-  expect(shell.style.getPropertyValue("--fk-kb-inset")).toBe("0px");
+  expect(shell.style.getPropertyValue("--shooz-kb-inset")).toBe("0px");
 });

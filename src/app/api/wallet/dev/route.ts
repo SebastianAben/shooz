@@ -22,7 +22,7 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
     if (
       process.env.NODE_ENV === "production" &&
-      process.env.FK_DEV_TOOLS !== "1"
+      process.env.SHOOZ_DEV_TOOLS !== "1"
     ) {
       throw new TriviaServiceError(404, "NOT_FOUND", "Not found.");
     }

@@ -124,7 +124,7 @@ function createBrowserAudioContext(options: AudioContextOptions): AudioContext |
 
 function debugAudioFailure(error: unknown) {
   if (process.env.NODE_ENV === "development") {
-    console.debug("Football Krillion audio", error);
+    console.debug("Shooz audio", error);
   }
 }
 

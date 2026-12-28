@@ -56,10 +56,10 @@ export function HeatColumn({ entry, size }: HeatColumnProps) {
       : "transparent";
   const borderColor =
     entry.status === "current"
-      ? "var(--fk-gold)"
+      ? "var(--shooz-gold)"
       : entry.status === "goal"
         ? fillColor
-        : "var(--fk-border-strong)";
+        : "var(--shooz-border-strong)";
 
   return (
     <span
@@ -87,7 +87,7 @@ export function HeatColumn({ entry, size }: HeatColumnProps) {
       {entry.status === "current" ? (
         <span
           className="absolute -bottom-1 left-0 right-0 h-[2px]"
-          style={{ backgroundColor: "var(--fk-gold)" }}
+          style={{ backgroundColor: "var(--shooz-gold)" }}
         />
       ) : null}
     </span>

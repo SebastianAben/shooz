@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnswerCombobox } from "@/components/match/AnswerCombobox";
 import { FullTimeCard } from "@/components/match/FullTimeCard";
 import { ReportMissingAnswerSheet } from "@/components/match/ReportMissingAnswerSheet";
-import { FootballKrillionShell } from "@/components/shell/FootballKrillionShell";
+import { ShoozShell } from "@/components/shell/ShoozShell";
 import { MATCH_CONFIG } from "@/contracts/game";
 import type { MatchSummary } from "@/contracts/trivia";
 import type { AutocompleteSuggestion } from "@/engine/match/normalize";
@@ -74,7 +74,7 @@ it("the Full Time total never counts up from below zero", () => {
   vi.stubGlobal("cancelAnimationFrame", () => {});
   const summary = {
     matchId: "m", mode: "casual", totalPrompts: 7, correctCount: 0, baseScore: 500, skinBonusScore: 0, totalScore: 500,
-    maxBaseScore: 700, skinBonusActive: false, equippedSkinId: null, krillCoinsEarned: 0, gachaTicketsEarned: 0,
+    maxBaseScore: 700, skinBonusActive: false, equippedSkinId: null, shoozCoinsEarned: 0, gachaTicketsEarned: 0,
     results: [], dailyDateUtc: null, completedAtIso: "2026-12-24T07:00:00.000Z",
   } as unknown as MatchSummary;
   const { container } = render(
@@ -106,7 +106,7 @@ describe("browser storage", () => {
   });
 
   it("damaged rows in the match history are skipped", async () => {
-    localStorage.setItem("football_krillion:recent_matches:v1", JSON.stringify([null, 7, { matchId: "no results" }]));
+    localStorage.setItem("shooz:recent_matches:v1", JSON.stringify([null, 7, { matchId: "no results" }]));
     expect(await createLocalMatchRepository().listRecentMatches()).toEqual([]);
   });
 
@@ -115,15 +115,15 @@ describe("browser storage", () => {
     const { change, current } = createMemoryWallet();
     const save = () => localStorage.setItem(WALLET_CACHE_STORAGE_KEY, JSON.stringify(current()));
     save();
-    const tab = within(render(<FootballKrillionShell initialTheme="matchday" initialMotionPreference="reduce" />).container);
-    await waitFor(() => expect(tab.getByTestId("header-krill-coins").textContent).toContain("300"));
+    const tab = within(render(<ShoozShell initialTheme="matchday" initialMotionPreference="reduce" />).container);
+    await waitFor(() => expect(tab.getByTestId("header-shooz-coins").textContent).toContain("300"));
     await act(async () => {
-      change({ krillCoins: 370 });
+      change({ shoozCoins: 370 });
       save();
       await createLocalUserPreferencesRepository().savePreferences({ isMuted: true });
       for (const key of [WALLET_CACHE_STORAGE_KEY, LOCAL_PREFERENCES_STORAGE_KEY]) window.dispatchEvent(new StorageEvent("storage", { key }));
     });
-    await waitFor(() => expect(tab.getByTestId("header-krill-coins").textContent).toContain("370"));
+    await waitFor(() => expect(tab.getByTestId("header-shooz-coins").textContent).toContain("370"));
     expect(tab.getByTestId("header-sound-toggle").getAttribute("aria-label")).toBe("Sound: Muted");
   });
 });
@@ -138,7 +138,7 @@ it("the lobby offers to resume a Daily that was interrupted", async () => {
         })
       : Response.json({ error: "offline" }, { status: 503 })));
   await createLocalUserPreferencesRepository().savePreferences({ lastMode: "daily" });
-  render(<FootballKrillionShell initialTheme="matchday" initialMotionPreference="reduce" />);
+  render(<ShoozShell initialTheme="matchday" initialMotionPreference="reduce" />);
   await waitFor(() => expect(screen.getByTestId("kick-off-button").textContent).toBe("Resume Daily"));
   expect(screen.getByTestId("mode-card-daily").textContent).toContain("Match in progress. The clock is still running.");
 });
@@ -146,7 +146,7 @@ it("the lobby offers to resume a Daily that was interrupted", async () => {
 it("a wallet answer from before an equip does not take the new skin off", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "offline" }, { status: 503 })));
   const { repo, current } = createMemoryWallet({ ownedSkinIds: ["skin-penguin", "skin-samba-star"] });
-  const { container } = render(<FootballKrillionShell initialTheme="matchday" initialMotionPreference="reduce" walletRepo={repo} />);
+  const { container } = render(<ShoozShell initialTheme="matchday" initialMotionPreference="reduce" walletRepo={repo} />);
   await waitFor(() => expect(repo.getWallet).toHaveBeenCalled());
   await act(async () => {});
   const old = current();

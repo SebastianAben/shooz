@@ -5,7 +5,7 @@ import type { RankedMatchResult, RankedStatus } from "@/contracts/ranked";
 import type { AnswerEvaluationResult, MatchState, MatchSummary, TriviaPromptPublic } from "@/contracts/trivia";
 import { FullTimeCard } from "@/components/match";
 import { useMatchFlow } from "@/components/match/useMatchFlow";
-import { ApiRequestError, noteServerClock, type ServerClock } from "@/repositories/api";
+import { ApiRequestError, createApiMatchRepository, noteServerClock, type ServerClock } from "@/repositories/api";
 import { createLocalTriviaRepository } from "@/repositories/local";
 
 /** What three reviews of PB11 found in the browser (29 December 2026). */
@@ -161,6 +161,41 @@ describe("Quitting and coming back", () => {
     await act(() => vi.advanceTimersByTimeAsync(2_900));
     expect(matchRepo.completeMatch).toHaveBeenCalledOnce();
     expect(result.current.isInMatch).toBe(true);
+  });
+
+  it("still ends the match when coming back did not work either", async () => {
+    let online = false;
+    const { result, matchRepo } = setup(1, async () => {
+      if (!online) throw offline();
+      return SUMMARY;
+    });
+    matchRepo.resumeMatch.mockRejectedValue(offline());
+    await act(() => result.current.startMatch("ranked"));
+    await act(async () => result.current.quitToLobby());
+    await act(() => result.current.resumeRanked("m1"));
+    online = true;
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(matchRepo.completeMatch).toHaveBeenLastCalledWith("m1", { forfeit: true, resumes: 0 });
+    await expect(matchRepo.completeMatch.mock.results.at(-1)!.value).resolves.toEqual(SUMMARY);
+  });
+
+  it("asks the server again when the player gives up a second time", async () => {
+    const bodies: string[] = [];
+    const answers: ((response: Response) => void)[] = [];
+    const repo = createApiMatchRepository({
+      fetchImpl: ((_url: string, init: RequestInit) => {
+        bodies.push(String(init.body));
+        return new Promise((resolve) => answers.push(resolve));
+      }) as typeof fetch,
+    });
+    const first = repo.completeMatch("m1", { forfeit: true, resumes: 0 });
+    void repo.completeMatch("m1", { forfeit: true, resumes: 0 }).catch(() => {});
+    const second = repo.completeMatch("m1", { forfeit: true, resumes: 1 });
+    expect(bodies).toEqual(['{"forfeit":true,"resumes":0}', '{"forfeit":true,"resumes":1}']);
+    answers[0]!(Response.json({ error: { code: "MATCH_RESUMED" } }, { status: 409 }));
+    await expect(first).rejects.toMatchObject({ code: "MATCH_RESUMED" });
+    answers[1]!(Response.json({ summary: SUMMARY, rareExamples: {} }));
+    await expect(second).resolves.toMatchObject({ matchId: "m1" });
   });
 
   it.each([

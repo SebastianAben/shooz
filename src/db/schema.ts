@@ -396,6 +396,7 @@ export const rankedWeeks = pgTable(
       .references(() => players.id, { onDelete: "cascade" }),
     weeklyScore: integer("weekly_score").notNull(),
     bestScore: integer("best_score").notNull(),
+    /** With at least one answer: only those count for the reward. */
     matchesFinished: integer("matches_finished").notNull(),
     /** After the last match of this week. */
     division: text("division").$type<RankedDivision>().notNull(),
@@ -434,6 +435,7 @@ export const rankedWeekResults = pgTable(
       .references(() => players.id, { onDelete: "cascade" }),
     place: integer("place").notNull(),
     weeklyScore: integer("weekly_score").notNull(),
+    /** With at least one answer: only those count for the reward. */
     matchesFinished: integer("matches_finished").notNull(),
     division: text("division").$type<RankedDivision>().notNull(),
     /** 0 without a reward. More than 0 is also the badge of the division. */

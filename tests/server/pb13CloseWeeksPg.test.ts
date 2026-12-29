@@ -118,9 +118,9 @@ describePg("PB13: closing Ranked weeks (PostgreSQL)", () => {
     const profile = await loadAccountProfile(pg.db, uuid(1), clock);
     expect(profile.ranked).toBeNull();
 
-    expect(await loadRankedNews(pg.db, uuid(1))).toMatchObject({ latest: { weekId: WEEK, place: 1, players: 1, tickets: 2 }, weeks: 3, totalTickets: 6 });
+    expect(await loadRankedNews(pg.db, uuid(1))).toMatchObject({ latest: { weekId: WEEK, place: 1, players: 1, tickets: 2 }, rewardedWeeks: 3, totalTickets: 6 });
     await markRankedNewsSeen(pg.db, uuid(1), "2026-W52");
-    expect(await loadRankedNews(pg.db, uuid(1))).toMatchObject({ weeks: 1, totalTickets: 2 });
+    expect(await loadRankedNews(pg.db, uuid(1))).toMatchObject({ rewardedWeeks: 1, totalTickets: 2 });
     await markRankedNewsSeen(pg.db, uuid(1), WEEK);
     expect(await loadRankedNews(pg.db, uuid(1))).toBeNull();
   });
@@ -137,12 +137,22 @@ describePg("PB13: closing Ranked weeks (PostgreSQL)", () => {
     // Left open: the job itself ends it two hours after its start.
     clock = MONDAY + 2 * HOUR;
     // Four of the matches are only in the weekly row here, so the row is written anew with this one.
-    await pg.db.execute(sql`INSERT INTO matches (id, player_id, mode, ranked_week, started_at, last_activity_at, completed_at, base_score, state)
-      SELECT 'old' || n, ${id}, 'ranked', ${WEEK}, now(), now(), now(), 10, '{}' FROM generate_series(1, 4) n`);
+    await pg.db.execute(sql`INSERT INTO matches (id, player_id, mode, ranked_week, started_at, last_activity_at, completed_at, base_score, correct_count, state)
+      SELECT 'old' || n, ${id}, 'ranked', ${WEEK}, now(), now(), now(), 10, 1, '{}' FROM generate_series(1, 4) n`);
     expect(await close(clock)).toMatchObject({ closedWeeks: [WEEK], paidPlayers: 1 });
     expect((await results())[0]).toMatchObject({ matchesFinished: 5, weeklyScore: 140, tickets: 1 });
     const status = await service.getRankedStatus(id);
     expect(status).toMatchObject({ weekId: "2027-W01", matchesLeft: 15, weeklyScore: 0 });
+  });
+
+  it("gives nothing for five matches without an answer", async () => {
+    const id = await addAccount(1);
+    for (let i = 0; i < 5; i += 1) {
+      const { matchId } = await service.createMatch({ mode: "ranked", clientId: id, callerKind: "account" });
+      await service.completeMatch(matchId, { forfeit: true }, id);
+    }
+    await close(MONDAY + 2 * HOUR);
+    expect((await results())[0]).toMatchObject({ place: 1, matchesFinished: 0, tickets: 0 });
   });
 
   it("waits for a match that cannot be closed yet, but not longer than a day", async () => {
@@ -155,6 +165,67 @@ describePg("PB13: closing Ranked weeks (PostgreSQL)", () => {
     expect((await close(MONDAY + 3 * HOUR)).closedWeeks).toEqual([]);
     expect((await close(MONDAY + 27 * HOUR)).closedWeeks).toEqual([WEEK]);
     log.mockRestore();
+  });
+
+  it("never closes a week, or a newer one, over a match that is only locked", async () => {
+    for (const n of [1, 2]) await addAccount(n);
+    await addWeek(2, 5, "pro");
+    // An open match of the week before, and the server was off for two days.
+    clock = MONDAY - 7 * 24 * HOUR - 60_000;
+    const { matchId } = await service.createMatch({ mode: "ranked", clientId: uuid(1), callerKind: "account" });
+    const later = MONDAY + 48 * HOUR;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await pg.db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT 1 FROM players WHERE id = ${uuid(1)} FOR UPDATE`);
+      expect((await close(later)).closedWeeks).toEqual([]);
+    });
+    log.mockRestore();
+    expect((await close(later)).closedWeeks).toEqual(["2026-W52", WEEK]);
+    expect((await pg.db.select().from(matches).where(eq(matches.id, matchId)))[0]!.completedAt).not.toBeNull();
+  });
+
+  it("closes a week that appears after a newer one", async () => {
+    await addAccount(1);
+    await addWeek(1, 5, "pro");
+    await close(MONDAY + 2 * HOUR);
+    await addWeek(1, 5, "amateur", 100, "2026-W40");
+    expect(await close(MONDAY + 3 * HOUR)).toMatchObject({ closedWeeks: ["2026-W40"], paidPlayers: 1 });
+  });
+
+  it("pays older weeks although a new one cannot be closed", async () => {
+    await addAccount(1);
+    await addWeek(1, 5, "amateur", 100, "2026-W52");
+    await pg.db.insert(rankedClosedWeeks).values({ weekId: "2026-W52", players: 1 });
+    await pg.db.insert(rankedWeekResults).values({ weekId: "2026-W52", playerId: uuid(1), place: 1, weeklyScore: 100, matchesFinished: 5, division: "amateur", tickets: 2 });
+    await addWeek(1, 4, "pro");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await pg.db.execute(sql`CREATE FUNCTION fail_week() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE foreign_key_violation; END $$`);
+    await pg.db.execute(sql`CREATE TRIGGER fail_week BEFORE INSERT ON ranked_week_results FOR EACH ROW EXECUTE FUNCTION fail_week()`);
+    try {
+      expect(await close(MONDAY + 2 * HOUR)).toEqual({ closedWeeks: [], paidPlayers: 1, failedPayments: 0 });
+    } finally {
+      await pg.db.execute(sql`DROP TRIGGER fail_week ON ranked_week_results`);
+      await pg.db.execute(sql`DROP FUNCTION fail_week`);
+      log.mockRestore();
+    }
+    expect((await close(MONDAY + 2 * HOUR)).closedWeeks).toEqual([WEEK]);
+  });
+
+  it("tells about a week and shows its badge only after the tickets, and never skips one", async () => {
+    await addAccount(1);
+    await pg.db.insert(rankedPlayers).values({ playerId: uuid(1), rating: 900, division: "amateur", bestDivision: "pro", matchesFinished: 9 });
+    await pg.db.execute(sql`INSERT INTO matches (id, player_id, mode, ranked_week, started_at, last_activity_at, completed_at, state) VALUES ('m', ${uuid(1)}, 'ranked', ${WEEK}, now(), now(), now(), '{}')`);
+    for (const [weekId, tickets] of [["2026-W51", 0], ["2026-W52", 5], [WEEK, 0]] as const) {
+      await pg.db.insert(rankedClosedWeeks).values({ weekId, players: 1 });
+      await pg.db.insert(rankedWeekResults).values({ weekId, playerId: uuid(1), place: 1, weeklyScore: 1, matchesFinished: 5, division: "pro", tickets });
+    }
+    const badges = async () => (await loadAccountProfile(pg.db, uuid(1), clock)).ranked!.badges;
+    expect(await loadRankedNews(pg.db, uuid(1))).toMatchObject({ latest: { weekId: "2026-W51" }, totalTickets: 0 });
+    expect(await badges()).toEqual([]);
+    await close(MONDAY + 2 * HOUR);
+    await markRankedNewsSeen(pg.db, uuid(1), "2026-W51");
+    expect(await loadRankedNews(pg.db, uuid(1))).toMatchObject({ latest: { weekId: WEEK }, rewardedWeeks: 1, totalTickets: 5 });
+    expect(await badges()).toEqual([{ division: "pro", weeks: 1 }]);
   });
 
   it("removes a deleted player's result and leaves the places of the others", async () => {

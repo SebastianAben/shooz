@@ -5,7 +5,7 @@ import { ShoozShell } from "@/components/shell/ShoozShell";
 import type { AccountProfile, AccountRepository, AccountStatus } from "@/contracts/account";
 import type { RankedStatus } from "@/contracts/ranked";
 import { ApiRequestError, emitIdentityEvent, resetClientIdentityForTesting } from "@/repositories/api";
-import { createLocalDailyProgressRepository } from "@/repositories/local";
+import { createLocalDailyProgressRepository, createLocalMatchRepository, createLocalTriviaRepository } from "@/repositories/local";
 import { createMemoryWallet } from "../helpers/memoryWallet";
 
 vi.mock("@/components/stage/PixelStadiumStage", () => ({ PixelStadiumStage: () => null }));
@@ -221,7 +221,7 @@ it("the server's streak replaces the one in the browser", async () => {
 describe("the message about the last Ranked week", () => {
   const news = {
     latest: { weekId: "2026-W52", place: 12, players: 340, weeklyScore: 1350, division: "semi_pro" as const, tickets: 3 },
-    weeks: 1,
+    rewardedWeeks: 1,
     totalTickets: 3,
   };
   const status = (withNews: boolean): RankedStatus => ({
@@ -246,6 +246,27 @@ describe("the message about the last Ranked week", () => {
     expect(rankedRepo.markNewsSeen).toHaveBeenCalledExactlyOnceWith("2026-W52");
   });
 
+  it("comes when the player returns to the lobby after the week was closed", async () => {
+    let closed = false;
+    const rankedRepo = { getStatus: vi.fn(async () => status(closed)), markNewsSeen: vi.fn(async () => {}) };
+    mount(PLAYER, { rankedRepo });
+    fireEvent.click(await screen.findByRole("button", { name: "Your profile: Nutmeg_77" }));
+    await screen.findByText("Playing since 1 Dec 2026");
+    closed = true;
+    press("Back to main menu");
+    expect(await screen.findByTestId("weekly-reward")).toBeTruthy();
+  });
+
+  it("does not credit the last week with tickets of an earlier one", async () => {
+    const latest = { ...news.latest, tickets: 0 };
+    const answer = { ...status(true), news: { latest, rewardedWeeks: 1, totalTickets: 3 } } as RankedStatus;
+    mount(PLAYER, { rankedRepo: { getStatus: async () => answer, markNewsSeen: async () => {} } });
+    const text = (await screen.findByTestId("weekly-reward")).textContent;
+    expect(text).toContain("+3 Gacha Tickets");
+    expect(text).toContain("From an earlier week.");
+    expect(text).toContain("Finish 5 Ranked matches in a week");
+  });
+
   it("stays away after it was read, also when the server did not hear it", async () => {
     const rankedRepo = {
       getStatus: vi.fn(async () => status(true)),
@@ -262,3 +283,19 @@ describe("the message about the last Ranked week", () => {
     expect(screen.queryByTestId("weekly-reward")).toBeNull();
   });
 });
+
+it("keeps keys out of the match while a question about the account lies over it", async () => {
+  const triviaRepo = createLocalTriviaRepository();
+  mount(PLAYER, { triviaRepo, matchRepo: createLocalMatchRepository(triviaRepo), rankedRepo: { getStatus: () => new Promise(() => {}), markNewsSeen: async () => {} } });
+  await screen.findByRole("button", { name: "Your profile: Nutmeg_77" });
+  fireEvent.click(screen.getByTestId("kick-off-button"));
+  const input = (await screen.findByRole("combobox", {}, { timeout: 8000 })) as HTMLInputElement;
+  await waitFor(() => expect(input.disabled || input.readOnly).toBe(false), { timeout: 8000 });
+  input.blur();
+  act(() => emitIdentityEvent({ code: "PLAYER_CHANGED" }));
+  await screen.findByRole("dialog");
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "k" });
+  expect(input.value).toBe("");
+  expect(document.activeElement).not.toBe(input);
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+}, 20_000);

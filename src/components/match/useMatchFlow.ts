@@ -1597,7 +1597,6 @@ export function useMatchFlow({
     async (matchId: string) => {
       if (kickoffRef.current || uiRef.current.beat !== "lobby") return;
       kickoffRef.current = true;
-      unfinishedRef.current.delete(matchId);
       const session = ++sessionRef.current;
       dispatchUi({ type: "KICK_OFF_REQUESTED" });
       await resumeServerMatch(matchId, "ranked", session);

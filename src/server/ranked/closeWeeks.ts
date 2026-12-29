@@ -9,8 +9,8 @@ import { createDefaultWallet } from "@/server/wallet/walletStore";
 
 /** Only one server or script closes weeks at a time. */
 const CLOSE_LOCK_KEY = 730_113;
-/** A week does not wait longer than this for a match that cannot be closed. */
-const GIVE_UP_WAITING_MS = 24 * 60 * 60 * 1000;
+/** A week waits this long for a damaged match, in case somebody can repair it. */
+const DAMAGED_WAIT_MS = 24 * 60 * 60 * 1000;
 const PAY_PAGE = 200;
 
 export interface CloseRankedWeeksOptions {
@@ -35,37 +35,58 @@ export async function closeRankedWeeks({
   service,
   nowMs = Date.now(),
 }: CloseRankedWeeksOptions): Promise<CloseRankedWeeksResult> {
-  await service.closeOverdueRankedMatches({ nowMs });
+  const { damagedMatchIds } = await service.closeOverdueRankedMatches({ nowMs });
   // Matches of the last week may run until two hours after it. This week is the first that must stay open.
   const firstOpenWeek = getRankedWeek(nowMs - RANKED_RULES.matchLifetimeMs).weekId;
   const closedWeeks: string[] = [];
-  for (;;) {
-    const weekId = await closeOldestWeek(db, firstOpenWeek, nowMs);
-    if (weekId === null) break;
-    closedWeeks.push(weekId);
+  try {
+    for (;;) {
+      const weekId = await closeOldestWeek(db, firstOpenWeek, nowMs, damagedMatchIds);
+      if (weekId === null) break;
+      closedWeeks.push(weekId);
+    }
+  } catch (error) {
+    // For example an account deleted at this very moment. The next run closes the week.
+    logDbError("closing a Ranked week", error);
   }
   return { closedWeeks, ...(await payTickets(db)) };
 }
 
-async function closeOldestWeek(db: ShoozDb, firstOpenWeek: string, nowMs: number): Promise<string | null> {
+async function closeOldestWeek(
+  db: ShoozDb,
+  firstOpenWeek: string,
+  nowMs: number,
+  damagedMatchIds: readonly string[]
+): Promise<string | null> {
   return await db.transaction(async (tx) => {
     const lock = await tx.execute<{ free: boolean }>(
       sql`SELECT pg_try_advisory_xact_lock(${CLOSE_LOCK_KEY}) AS free`
     );
     if (!lock.rows[0]?.free) return null;
 
-    // Week ids sort like the weeks themselves, and weeks are always closed in that order.
+    // Week ids sort like the weeks themselves. This goes from week to week through the index
+    // instead of reading every row of every week.
     const oldest = await tx.execute<{ week_id: string | null }>(sql`
-      SELECT min(week_id) AS week_id FROM ranked_weeks
-      WHERE week_id > COALESCE((SELECT max(week_id) FROM ranked_closed_weeks), '')
-        AND week_id < ${firstOpenWeek}`);
+      WITH RECURSIVE weeks AS (
+        SELECT min(week_id) AS week_id FROM ranked_weeks
+        UNION ALL
+        SELECT (SELECT min(r.week_id) FROM ranked_weeks r WHERE r.week_id > weeks.week_id)
+        FROM weeks WHERE weeks.week_id IS NOT NULL
+      )
+      SELECT min(week_id) AS week_id FROM weeks
+      WHERE week_id < ${firstOpenWeek}
+        AND NOT EXISTS (SELECT 1 FROM ranked_closed_weeks c WHERE c.week_id = weeks.week_id)`);
     const weekId = oldest.rows[0]?.week_id ?? null;
     if (weekId === null) return null;
 
+    // An open match may still change this week, or bring an older one that has no row yet.
     const waiting = await tx.execute(sql`
       SELECT 1 FROM matches
-      WHERE mode = 'ranked' AND ranked_week = ${weekId} AND completed_at IS NULL
-        AND started_at > ${new Date(nowMs - RANKED_RULES.matchLifetimeMs - GIVE_UP_WAITING_MS)}
+      WHERE mode = 'ranked' AND ranked_week <= ${weekId} AND completed_at IS NULL
+        AND NOT (
+          id IN (SELECT jsonb_array_elements_text(${JSON.stringify(damagedMatchIds)}::jsonb))
+          AND started_at <= ${new Date(nowMs - RANKED_RULES.matchLifetimeMs - DAMAGED_WAIT_MS)}
+        )
       LIMIT 1`);
     if (waiting.rows.length > 0) return null;
 
@@ -78,7 +99,7 @@ async function closeOldestWeek(db: ShoozDb, firstOpenWeek: string, nowMs: number
     const results = await tx.execute(sql`
       INSERT INTO ranked_week_results (week_id, player_id, place, weekly_score, matches_finished, division, tickets)
       SELECT week_id, player_id,
-        row_number() OVER (ORDER BY weekly_score DESC, best_score DESC, reached_at, player_id),
+        row_number() OVER (ORDER BY weekly_score DESC NULLS LAST, best_score DESC NULLS LAST, reached_at, player_id),
         weekly_score, matches_finished, division,
         CASE WHEN matches_finished >= ${RANKED_REWARD_RULES.minMatches} THEN CASE division ${tickets} ELSE 0 END ELSE 0 END
       FROM ranked_weeks WHERE week_id = ${weekId}`);

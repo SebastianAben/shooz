@@ -69,7 +69,7 @@ describePg("PB11 review: the server (PostgreSQL)", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     await pg.db.transaction(async (tx) => {
       await tx.execute(sql`SELECT 1 FROM players WHERE id = ${ids[1]!} FOR UPDATE`);
-      expect(await service.closeOverdueRankedMatches({ batchSize: 1 })).toEqual({ closedCount: 2, failedCount: 2 });
+      expect(await service.closeOverdueRankedMatches({ batchSize: 1 })).toEqual({ closedCount: 2, failedCount: 2, damagedMatchIds: [open[0]] });
     });
     log.mockRestore();
     expect((await row(open[2]!)).completedAt).not.toBeNull();

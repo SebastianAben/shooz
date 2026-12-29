@@ -254,6 +254,7 @@ function parseRawPromptAnswer(
     id,
     promptId,
     canonicalName,
+    ...(asString(rec.displayName).trim() ? { displayName: asString(rec.displayName).trim() } : {}),
     normalizedCanonical,
     aliases: asStringArray(rec.aliases)
       .map((a) => a.trim())

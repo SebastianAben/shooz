@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "verifiedAt": "2026-12-29",
   "entities": [
     {
@@ -940,7 +940,8 @@
       "id": "club-sheffield-wednesday",
       "canonicalName": "Sheffield Wednesday",
       "aliases": [
-        "Wednesday"
+        "Wednesday",
+        "Sheff Wed"
       ],
       "subtitle": "England · Club",
       "category": "club"
@@ -1461,7 +1462,8 @@
       "canonicalName": "Netherlands",
       "aliases": [
         "Holland",
-        "Oranje"
+        "Oranje",
+        "The Netherlands"
       ],
       "subtitle": "National team",
       "category": "country"
@@ -1557,7 +1559,8 @@
       "id": "country-republic-of-ireland",
       "canonicalName": "Republic of Ireland",
       "aliases": [
-        "Ireland"
+        "Ireland",
+        "Eire"
       ],
       "subtitle": "National team",
       "category": "country"
@@ -3540,7 +3543,8 @@
         "Luz",
         "Estádio do Sport Lisboa e Benfica",
         "Estádio da Luz (2003)",
-        "Estádio do SL Benfica"
+        "Estádio do SL Benfica",
+        "Stadium of Light"
       ],
       "subtitle": "Portugal · Stadium",
       "category": "stadium"
@@ -6208,7 +6212,8 @@
       "id": "club-sc-braga",
       "canonicalName": "SC Braga",
       "aliases": [
-        "Braga"
+        "Braga",
+        "Sporting Braga"
       ],
       "subtitle": "Portugal · Club",
       "category": "club"
@@ -6456,7 +6461,8 @@
       "id": "club-rcd-mallorca",
       "canonicalName": "RCD Mallorca",
       "aliases": [
-        "Mallorca"
+        "Mallorca",
+        "Real Mallorca"
       ],
       "category": "club"
     },
@@ -6652,7 +6658,8 @@
       "id": "club-vitoria-de-guimaraes",
       "canonicalName": "Vitória de Guimarães",
       "aliases": [
-        "Vitória SC"
+        "Vitória SC",
+        "Vitória Guimarães"
       ],
       "category": "club"
     },
@@ -9430,7 +9437,9 @@
     {
       "id": "stadium-arena-lviv",
       "canonicalName": "Arena Lviv",
-      "aliases": [],
+      "aliases": [
+        "Lviv Arena"
+      ],
       "subtitle": "Ukraine · Stadium",
       "category": "stadium"
     },
@@ -10607,7 +10616,9 @@
     {
       "id": "club-real-salt-lake",
       "canonicalName": "Real Salt Lake",
-      "aliases": [],
+      "aliases": [
+        "RSL"
+      ],
       "category": "club"
     },
     {
@@ -10837,7 +10848,9 @@
     {
       "id": "club-atk",
       "canonicalName": "ATK",
-      "aliases": [],
+      "aliases": [
+        "Atlético de Kolkata"
+      ],
       "category": "club"
     },
     {

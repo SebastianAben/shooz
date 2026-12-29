@@ -41,6 +41,8 @@ export interface RankedFinishTxParams {
   readonly matchId: string;
   readonly weekId: string;
   readonly baseScore: number;
+  /** The player gave at least one answer. Only such a match counts for the weekly reward. */
+  readonly answered: boolean;
   readonly completedAtMs: number;
 }
 

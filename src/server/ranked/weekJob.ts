@@ -5,15 +5,19 @@ import { closeRankedWeeks } from "./closeWeeks";
 const EVERY_MS = 5 * 60 * 1000;
 const FIRST_MS = 15 * 1000;
 
-const holder = globalThis as unknown as { __shoozRankedWeekJob?: ReturnType<typeof setTimeout> };
+const holder = globalThis as unknown as { __shoozRankedWeekJob?: symbol };
 
 /** Closes weeks while the server runs. Weeks that ended while it was off are closed after the start. */
 export function startRankedWeekJob(): void {
-  clearTimeout(holder.__shoozRankedWeekJob);
+  // A second start, for example after a hot reload, takes over from the first.
+  const mine = Symbol("ranked week job");
+  holder.__shoozRankedWeekJob = mine;
   const plan = (delayMs: number) => {
-    holder.__shoozRankedWeekJob = setTimeout(() => void run(), delayMs);
+    const timer = setTimeout(() => {
+      if (holder.__shoozRankedWeekJob === mine) void run();
+    }, delayMs);
     // The timer alone must not keep a stopping server alive.
-    holder.__shoozRankedWeekJob.unref();
+    timer.unref();
   };
   const run = async () => {
     try {

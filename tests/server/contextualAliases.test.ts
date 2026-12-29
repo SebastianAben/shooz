@@ -49,6 +49,18 @@ describe("contextual aliases", () => {
     ["brazil-2002-final-xi", "Ronaldo", true],
     ["portugal-euro-2016-final-xi", "RONALDO", true],
     ["brazil-2002-final-xi", "Cristiano Ronaldo", false],
+    // Parts of a name (src/engine/match/shortNames.ts).
+    ["england-2020-euro-final-xi", "Kane", true],
+    ["england-2020-euro-final-xi", "Harry", false],
+    ["england-2020-euro-final-xi", "Saka", false],
+    ["germany-2014-final-xi", "Müller", true],
+    ["uefa-champions-league-2008-09-qf-coaches", "ferguson", true],
+    ["mls-cup-winners-1996-2024", "Seattle", true],
+    ["caf-champions-league-winners-1997-2024", "Wydad", true],
+    ["ucl-2014-15-round-of-16", "Real", false],
+    ["premier-league-2008-09-top-ten", "Manchester", false],
+    ["wc-2022-stadiums", "Lusail", true],
+    ["wc-2022-stadiums", "Stadium", false],
   ] as const)("Ranked evaluates %s / %s as %s", async (id, rawInput, isCorrect) => {
     const prompt = promptFor(id);
     let now = Date.parse("2026-12-19T12:00:00Z");

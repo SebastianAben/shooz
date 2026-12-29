@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { RankedDivision } from "@/contracts/leaderboard";
 import type { RankedRewardNews } from "@/contracts/ranked";
 import { logDbError, rankedClosedWeeks, rankedWeekResults, type ShoozDb } from "@/db";
@@ -27,13 +27,17 @@ export async function loadRankedNews(db: ShoozDb, playerId: string): Promise<Ran
         and(
           eq(rankedWeekResults.playerId, playerId),
           isNull(rankedWeekResults.seenAt),
-          sql`(${rankedWeekResults.tickets} = 0 OR ${rankedWeekResults.paidAt} IS NOT NULL)`
+          // Stops before the first week that still has to be paid, so no week is ever skipped.
+          sql`${rankedWeekResults.weekId} < COALESCE((
+            SELECT min(unpaid.week_id) FROM ranked_week_results unpaid
+            WHERE unpaid.player_id = ${playerId} AND unpaid.tickets > 0 AND unpaid.paid_at IS NULL
+          ), '9999')`
         )
       )
       .orderBy(rankedWeekResults.weekId);
     const latest = rows.at(-1);
     if (!latest) return null;
-    return { latest, weeks: rows.length, totalTickets: rows.reduce((sum, row) => sum + row.tickets, 0) };
+    return { latest, rewardedWeeks: rows.filter((row) => row.tickets > 0).length, totalTickets: rows.reduce((sum, row) => sum + row.tickets, 0) };
   } catch (error) {
     unavailable("ranked news", error);
   }
@@ -68,6 +72,12 @@ export async function loadDivisionBadges(db: ShoozDb, playerId: string): Promise
   return await db
     .select({ division: rankedWeekResults.division, weeks: sql<number>`count(*)::int` })
     .from(rankedWeekResults)
-    .where(and(eq(rankedWeekResults.playerId, playerId), gt(rankedWeekResults.tickets, 0)))
+    .where(
+      and(
+        eq(rankedWeekResults.playerId, playerId),
+        gt(rankedWeekResults.tickets, 0),
+        isNotNull(rankedWeekResults.paidAt)
+      )
+    )
     .groupBy(rankedWeekResults.division);
 }

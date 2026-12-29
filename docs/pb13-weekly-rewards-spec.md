@@ -6,7 +6,7 @@
 ## 1. Rules (approved)
 
 - A week runs from Monday 00:00 UTC. It is closed on Monday at 02:00 UTC, when the last match that started in it must have ended.
-- Reward per division, for players with **5 or more** finished matches in that week. The division is the one after the player's last match of that week.
+- Reward per division, for players with **5 or more** finished matches in that week. A match without a single answer does not count for this, as a Daily without an answer gives no coins; otherwise starting and quitting five times would earn a ticket. The division is the one after the player's last match of that week.
 
 | Sunday League | Amateur | Semi-Pro | Pro | World Class | Shooz Legend |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -21,7 +21,7 @@
 - **It runs** inside the game server every few minutes, and by hand with `pnpm ranked:close-weeks`. A database lock lets only one of them work at a time.
 - **Never twice:** `ranked_week_results` has one row per player and week. Row, badge and tickets are written in one transaction, in small groups, so a crash in the middle continues where it stopped.
 - **Tickets go straight into the wallet.** The player does not have to claim them; the message only tells him.
-- **The message:** the next time the player opens the lobby, one sheet: place, weekly score, division badge, tickets. It is shown once per account, not once per browser. After several weeks away, the last week is shown and the tickets of all of them are added up.
+- **The message:** the next time the player opens the lobby, one sheet: place, weekly score, division badge, tickets. Once it is read in one browser, it does not come again in another. Two that are open at the same moment may both show it; the tickets are paid once in any case. After several weeks away, the last week is shown and the tickets of all of them are added up.
 - Deleting an account removes its results. The places of the others stay as they were.
 
 ## 3. Is the reward too large?
@@ -41,7 +41,7 @@ The first Legendary comes at most two days sooner. A collection still takes week
 
 - `src/server/ranked/closeWeeks.ts` closes and pays; `weekJob.ts` runs it 15 seconds after the server starts and every five minutes, started by `src/instrumentation.ts`. Nothing runs without `DATABASE_URL`.
 - Tables: `ranked_closed_weeks`, and `ranked_week_results` with place, division, tickets, and when it was paid and seen. Migration `0006`.
-- A week waits for a match that cannot be closed, but not longer than a day.
+- A week waits for every open match of that week or an older one, however long the server was off. Only a damaged match is given up, a day after its time.
 - A reward is only shown after its tickets are in the wallet.
 - `GET /api/ranked` carries the news, `POST /api/ranked/seen` marks it as read.
 
@@ -51,4 +51,4 @@ The first Legendary comes at most two days sooner. A collection still takes week
 - A match from Sunday 23:59 UTC that ends on Monday counts for the old week and its reward.
 - 4 matches give nothing, 5 give the reward.
 - After the reset the weekly board starts empty, and rating and division are the same.
-- The message appears once, also with two tabs and two browsers.
+- The message does not come back after it was read, in any tab or browser.

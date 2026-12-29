@@ -60,6 +60,7 @@ import {
   hasAvailableMatchHint,
 } from "@/engine/match/casualBonus";
 import { findAnswer } from "@/engine/match/findAnswer";
+import { createShortNameIndex } from "@/engine/match/shortNames";
 import { buildMatchHint } from "@/engine/match/matchHint";
 import {
   normalizeFootballText,
@@ -117,7 +118,7 @@ export const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 17;
+const SERVICE_VERSION = 18;
 const TRIVIA_STORE_VERSION = 4;
 
 export interface StoredServerMatch {
@@ -926,6 +927,8 @@ export interface CloseOverdueRankedMatchesResult {
   readonly closedCount: number;
   /** Locked just now, or damaged. The next run tries them again. */
   readonly failedCount: number;
+  /** Matches whose own data does not allow an end. Waiting does not help them. */
+  readonly damagedMatchIds: readonly string[];
 }
 
 export interface ServerTriviaService {
@@ -1002,6 +1005,7 @@ export function createServerTriviaService(
   const rng = options.rng ?? (() => Math.random());
 
   const promptById = new Map(dataset.prompts.map((p) => [p.id, p]));
+  const shortNames = createShortNameIndex(dataset.entities);
   const skinById = new Map(skins.map((s) => [s.id, s]));
 
   function resolveSkin(skinId: string | null): SkinDefinition | null {
@@ -1144,6 +1148,14 @@ export function createServerTriviaService(
 
     // Shuffle final selection so festive prompts aren't always prompts 1..3
     return shuffleWithRng(chosen, rng);
+  }
+
+  /** When a shared surname fits two answers, the easier one counts. */
+  function findByShortName(prompt: CuratedPromptRecord, normalizedInput: string) {
+    const names = shortNames.resolve(prompt.answerEntityType, normalizedInput, prompt.context);
+    return prompt.answers
+      .filter(({ canonicalName }) => names.includes(canonicalName))
+      .sort((a, b) => a.basePoints - b.basePoints)[0];
   }
 
   async function requireMatch(
@@ -1470,6 +1482,7 @@ export function createServerTriviaService(
         matchId: match.matchId,
         weekId: match.rankedWeek,
         baseScore: match.baseScore,
+        answered: hasSubmittedAnswer,
         completedAtMs: nowMs,
       });
       rankedResult = applied.rankedResult;
@@ -1535,14 +1548,22 @@ export function createServerTriviaService(
 
   async function closeRankedMatchIfOverdue(
     matchId: string,
-    referenceNowMs: number
+    referenceNowMs: number,
+    onDamaged?: () => void
   ): Promise<boolean> {
     const closed = await store.withMatch(matchId, async (tx) => {
       const stored = await tx.getMatch(matchId);
       if (!stored || !isRankedMatchOverdue(stored, referenceNowMs)) {
         return null;
       }
-      return await finishMatchInTx(tx, stored, referenceNowMs, true);
+      try {
+        return await finishMatchInTx(tx, stored, referenceNowMs, true);
+      } catch (error) {
+        // Locks and lost connections are service errors already; anything else is the match itself.
+        // Told here, because the store turns every error that leaves the transaction into a service error.
+        if (!isTriviaServiceError(error)) onDamaged?.();
+        throw error;
+      }
     });
     if (!closed) return false;
     await settleCoinPayment(closed.coinItem);
@@ -1679,7 +1700,7 @@ export function createServerTriviaService(
       }
 
       examples[prompt.id] = {
-        canonicalName: rarest.canonicalName,
+        canonicalName: rarest.displayName ?? rarest.canonicalName,
         tier: rarest.rarityTier,
       };
     }
@@ -1861,13 +1882,14 @@ export function createServerTriviaService(
       options: CloseOverdueRankedMatchesOptions = {}
     ): Promise<CloseOverdueRankedMatchesResult> {
       if (!store.ranked) {
-        return { closedCount: 0, failedCount: 0 };
+        return { closedCount: 0, failedCount: 0, damagedMatchIds: [] };
       }
       const pageSize = Math.max(1, Math.min(500, Math.floor(options.batchSize ?? 50)));
       const referenceNowMs = options.nowMs ?? now();
       const cutoffMs = referenceNowMs - RANKED_RULES.matchLifetimeMs;
       let closedCount = 0;
       let failedCount = 0;
+      const damagedMatchIds: string[] = [];
       let afterId: string | null = null;
       for (;;) {
         const ids: readonly string[] = await store.ranked.listOverdueRankedMatchIds(
@@ -1878,13 +1900,16 @@ export function createServerTriviaService(
         // Each match in its own transaction: a damaged or locked one never holds up the others.
         for (const matchId of ids) {
           try {
-            if (await closeRankedMatchIfOverdue(matchId, referenceNowMs)) closedCount += 1;
+            const closed = await closeRankedMatchIfOverdue(matchId, referenceNowMs, () =>
+              damagedMatchIds.push(matchId)
+            );
+            if (closed) closedCount += 1;
           } catch (error) {
             failedCount += 1;
             console.error(`Ranked match ${matchId} could not be closed`, error);
           }
         }
-        if (ids.length < pageSize) return { closedCount, failedCount };
+        if (ids.length < pageSize) return { closedCount, failedCount, damagedMatchIds };
         afterId = ids[ids.length - 1]!;
       }
     },
@@ -2484,7 +2509,9 @@ export function createServerTriviaService(
           return { kind: "ok", result };
         }
 
-        const matched = findAnswer(prompt.answers, normalizedInput);
+        const matched =
+          findAnswer(prompt.answers, normalizedInput) ??
+          findByShortName(prompt, normalizedInput);
 
         if (!matched) {
           const { result, nextState } = buildMiss(
@@ -2555,7 +2582,7 @@ export function createServerTriviaService(
           promptIndex: match.currentPromptIndex,
           isCorrect: true,
           normalizedInput,
-          matchedCanonicalName: matched.canonicalName,
+          matchedCanonicalName: matched.displayName ?? matched.canonicalName,
           outcome: effectiveOutcome,
           basePoints: score.basePoints,
           skinBonusPoints: score.skinBonusPoints,

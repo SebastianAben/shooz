@@ -47,13 +47,15 @@ export function WeeklyRewardSheet({ news, onClose, onOpenGacha }: WeeklyRewardSh
               <span className="tabular block font-display text-display-2 font-normal text-gold">
                 +{tickets} {tickets === 1 ? "Gacha Ticket" : "Gacha Tickets"}
               </span>
-              {news.weeks > 1 ? `From ${news.weeks} weeks. Already in your wallet.` : "Already in your wallet."}
+              {news.rewardedWeeks > 1 ? `From ${news.rewardedWeeks} weeks. ` : latest.tickets === 0 ? "From an earlier week. " : ""}
+              Already in your wallet.
             </p>
-          ) : (
+          ) : null}
+          {latest.tickets === 0 ? (
             <p className="text-sm text-fg-secondary">
               Finish {RANKED_REWARD_RULES.minMatches} Ranked matches in a week to earn Gacha Tickets and the badge.
             </p>
-          )}
+          ) : null}
 
           <div className="grid gap-2">
             {tickets > 0 ? (

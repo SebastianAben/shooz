@@ -5,6 +5,7 @@ import type { RankedRepository, RankedStatus } from "@/contracts/ranked";
 
 const ACCOUNTS_OFF: RankedStatus = { open: false, reason: "accounts_off" };
 const SIGN_IN: RankedStatus = { open: false, reason: "sign_in" };
+const REGULAR_MS = 30 * 60_000;
 const AFTER_RESET_MS = 15_000;
 const MAX_AFTER_RESET_MS = 60 * 60_000;
 const MAX_RETRY_MS = 5 * 60_000;
@@ -68,6 +69,8 @@ export function useRankedStatus({ repo, accountsEnabled, signedIn }: UseRankedSt
       if (document.visibilityState === "visible") void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // The last week is closed and paid two hours into the new one, while the lobby may stay open.
+    const regular = window.setInterval(onVisible, REGULAR_MS);
     // On a clock that runs fast the old week comes back; then ask again, each time a little later.
     const left = loaded?.open ? Date.parse(loaded.weekEndsAtIso) - Date.now() + 1000 : Infinity;
     if (left > 0) askedAfterResetRef.current = 0;
@@ -76,6 +79,7 @@ export function useRankedStatus({ repo, accountsEnabled, signedIn }: UseRankedSt
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.clearTimeout(timer);
+      window.clearInterval(regular);
     };
   }, [asks, refresh, loaded]);
 

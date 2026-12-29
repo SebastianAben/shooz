@@ -83,7 +83,7 @@ export interface RankedWeekReward {
 /** What the player has not seen yet. */
 export interface RankedRewardNews {
   readonly latest: RankedWeekReward;
-  /** Closed weeks since the last visit, the latest one included. */
-  readonly weeks: number;
+  /** Weeks since the last visit that gave tickets. The latest one need not be among them. */
+  readonly rewardedWeeks: number;
   readonly totalTickets: number;
 }

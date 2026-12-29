@@ -74,6 +74,7 @@ export function createApiMatchRepository(
 ): ApiMatchRepository {
   const bridge = options.bridge ?? getDefaultApiSessionBridge();
   const serverClock: ServerClock = { current: null };
+  const completionRequests = new Map<string, string>();
 
   function updatePromptIndex(
     matchId: string,
@@ -366,13 +367,16 @@ export function createApiMatchRepository(
 
     async completeMatch(matchId: string, completion?: CompleteMatchOptions): Promise<MatchSummary> {
       let promise = bridge.completionPromisesByMatchId.get(matchId);
-      if (!promise) {
+      // Giving up is a new question to the server after the match was taken up again.
+      const request = JSON.stringify(completion ?? {});
+      if (!promise || (completion?.forfeit && completionRequests.get(matchId) !== request)) {
+        completionRequests.set(matchId, request);
         promise = apiRequest<CompletedMatchBundle>(
           `/api/matches/${encodeURIComponent(matchId)}/complete`,
           {
             method: "POST",
             headers: getMatchClientHeaders(bridge, matchId),
-            body: JSON.stringify(completion ?? {}),
+            body: request,
           },
           options,
           undefined,
@@ -398,7 +402,9 @@ export function createApiMatchRepository(
         });
 
         bridge.completionPromisesByMatchId.set(matchId, promise);
+        const sent = promise;
         promise.catch(() => {
+          if (bridge.completionPromisesByMatchId.get(matchId) !== sent) return;
           bridge.completionPromisesByMatchId.delete(matchId);
         });
       }

@@ -1064,9 +1064,11 @@ export function ShoozShell({
     if (tab !== "locker_room") setTrySkinId(null);
     setActiveTab(tab);
     setFirstBoard("daily");
+    // A Ranked week may have been closed and paid in the meantime.
+    if (tab === "play") void refreshRanked();
     // Coins from a match that could not be paid at once arrive when the wallet is read.
     if (tab !== "play" && tab !== "leaderboard") void refreshWallet().catch(() => {});
-  }, [celebrating, endCelebration, refreshWallet]);
+  }, [celebrating, endCelebration, refreshRanked, refreshWallet]);
 
   const handleAccountPress = async () => {
     // Without an answer from the server we do not know yet who this is.
@@ -1385,6 +1387,7 @@ export function ShoozShell({
             rankedStatus={rankedStatus}
             onRankedSignIn={() => account.openSheet("sign-in")}
             matchPlace={matchPlace && matchPlace.matchId === flow.engine.summary?.matchId ? matchPlace : null}
+            covered={account.sheet !== null}
             onOpenLeaderboard={(board) => {
               openTab("leaderboard");
               setFirstBoard(board);
@@ -1504,7 +1507,7 @@ export function ShoozShell({
 
       {/* ---------- Match Menu Sheet ---------- */}
       <MatchMenuSheet
-        open={flow.ui.menuOpen}
+        open={flow.ui.menuOpen && !account.sheet}
         mode={flow.engine.mode}
         clockRunning={clockRunning}
         shoozCoins={shoozCoins}

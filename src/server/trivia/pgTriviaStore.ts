@@ -1111,6 +1111,7 @@ export function createPgTriviaStore(
               id: matches.id,
               baseScore: matches.baseScore,
               completedAt: matches.completedAt,
+              correctCount: matches.correctCount,
             })
             .from(matches)
             .where(
@@ -1166,7 +1167,9 @@ export function createPgTriviaStore(
           const week = {
             weeklyScore: weeklyScoreAfter,
             bestScore: Math.max(params.baseScore, ...otherCompletedScores),
-            matchesFinished: otherCompletedScores.length + 1,
+            matchesFinished:
+              weekRows.filter((row) => row.id !== params.matchId && row.correctCount !== null).length +
+              (params.answered ? 1 : 0),
             division: divisionAfter,
             reachedAt: new Date(params.completedAtMs),
           };

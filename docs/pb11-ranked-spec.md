@@ -94,6 +94,7 @@ A player who uses only 5 of the 15 has no bad match to drop, and is at a clear d
 - **Week:** the Monday 00:00 UTC week in which the match started, also when it ends after the reset. Because of D5 the last match of a week can end at 02:00 UTC, so PB13 closes the week after that.
 - **Questions:** chosen by the server only. `packId` is ignored, and the theme changes the stadium but not the questions. Today's Daily and the player's Ranked questions of this week are excluded. Of the rest, questions this player has not had in any mode come first, then the ones from longest ago.
 - **Leaving early** counts everywhere: matches left, rating, the profile and the recent matches.
+- **Parts of a name** count in every mode: "Kane" for Harry Kane, "Wydad" for Wydad Casablanca. A surname several people share counts for the one who answers the question; any other part must be unique in the catalog (`shortNames.ts`).
 - **Finish:** score, rating and division are saved in the same transaction as the match, once. Sending the request again changes nothing.
 - **Old Ranked matches** stay in the history but do not count for rating or week. They were played with G1 to G6 open.
 - **Tables:** `ranked_players` (rating, division, best division; deleted with the player), and on `matches` the week and the rating before and after. One partial unique index allows only one open Ranked match per player. Migration `0004`; `SERVICE_VERSION` 17.

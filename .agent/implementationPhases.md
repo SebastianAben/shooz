@@ -35,9 +35,9 @@ Syarat sebuah PBI berstatus `done`:
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 7 | 1 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
-| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 2 | 1 | 1 | 0 | 4 |
+| Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 4 | 0 | 0 | 0 | 4 |
 | Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **13** | **2** | **4** | **0** | **19** |
+| **Total PBI** | **15** | **1** | **3** | **0** | **19** |
 
 ---
 
@@ -193,7 +193,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Halaman Leaderboard dengan tab **Daily**, **Weekly Ranked**, dan **Global Player**; tie-breaker akurat dan pagination cepat.
 
 ### `PB13` — Automated Weekly Ranked Reset & Reward Distribution
-- **Status:** `in_progress` — 29 Desember 2026: dibangun sesuai `docs/pb13-weekly-rewards-spec.md`; pemeriksaan tiga agent berjalan, sekaligus bug hunt Phase 3.
+- **Status:** `done` — 29 Desember 2026: `docs/pb13-weekly-rewards-spec.md`; diperiksa tiga agent sekaligus bug hunt Phase 3, dan temuannya diperbaiki. Pemilik belum melihat layarnya. Belum dites: Safari dan HP fisik.
 - **Dependency:** `PB11`, `PB12`
 - **Skill Prioritas:** `postgres-best-practices`, `test-driven-development`.
 - **Deliverable:** Scheduled job reset mingguan (Senin 00:00 UTC), arsip peringkat akhir pekan, pemberian badge tier, dan distribusi *Gacha Tickets* otomatis.

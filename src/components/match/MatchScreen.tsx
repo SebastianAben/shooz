@@ -44,6 +44,8 @@ export interface MatchScreenProps {
   readonly rankedStatus?: RankedStatus | null;
   readonly onRankedSignIn?: () => void;
   readonly matchPlace?: MatchPlace | null;
+  /** A question about the account lies over the match: keys and focus belong to that. */
+  readonly covered?: boolean;
   readonly onOpenLeaderboard?: (board: LeaderboardId) => void;
   readonly onPlayCasualFromDaily?: () => void;
   readonly onShareDailyResult?: () => void;
@@ -91,6 +93,7 @@ export function MatchScreen({
   rankedStatus,
   onRankedSignIn,
   matchPlace,
+  covered = false,
   onOpenLeaderboard,
   onPlayCasualFromDaily,
   onShareDailyResult,
@@ -124,7 +127,7 @@ export function MatchScreen({
   useEffect(() => {
     const prevBeat = prevBeatRef.current;
     const nextBeat = flow.ui.beat;
-    if (flow.ui.menuOpen) return;
+    if (flow.ui.menuOpen || covered) return;
     prevBeatRef.current = nextBeat;
     const coarse = isCoarsePointerDevice();
 
@@ -144,13 +147,13 @@ export function MatchScreen({
     } else if (nextBeat === "lobby" && prevBeat !== "lobby" && prevBeat !== "starting") {
       selectedModeCardRef.current?.focus({ preventScroll: true });
     }
-  }, [flow.ui.beat, flow.ui.promptIndex, flow.ui.menuOpen]);
+  }, [flow.ui.beat, flow.ui.promptIndex, flow.ui.menuOpen, covered]);
 
   // Desktop "type-to-answer" & held-Enter guard
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const flow = flowRef.current;
-      if (flow.ui.menuOpen) {
+      if (flow.ui.menuOpen || covered) {
         return;
       }
 
@@ -191,7 +194,7 @@ export function MatchScreen({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [covered]);
 
   const { engine, ui, currentPrompt } = flow;
 

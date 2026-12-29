@@ -52,6 +52,8 @@ export interface TriviaPromptAnswerRecord {
   readonly id: string;
   readonly promptId: string;
   readonly canonicalName: string;
+  /** The name of that time, shown instead of the catalog's name after the answer. */
+  readonly displayName?: string;
   readonly aliases: readonly string[];
   readonly rarityTier: GoalTier;
   readonly basePoints: number;

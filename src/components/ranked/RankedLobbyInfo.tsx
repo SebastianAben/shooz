@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RANKED_RULES, type RankedStatus } from "@/contracts/ranked";
+import { RANKED_REWARD_RULES, RANKED_RULES, type RankedStatus } from "@/contracts/ranked";
 import { DivisionBadge } from "./DivisionBadge";
 import { formatPoints, formatTimeLeft, getDivisionMeta, getDivisionProgress } from "./rankedText";
 
@@ -69,6 +69,9 @@ export function RankedLobbyInfo({ status, selected }: RankedLobbyInfoProps) {
             <span data-testid="ranked-weekly" className="tabular font-semibold text-fg">
               {formatPoints(status.weeklyScore)} pts
             </span>
+          </span>
+          <span data-testid="ranked-reward-hint" className="text-xs font-medium text-fg-secondary">
+            {RANKED_REWARD_RULES.minMatches} matches a week earn Gacha Tickets, paid on Monday.
           </span>
         </>
       ) : null}

@@ -36,8 +36,8 @@ Syarat sebuah PBI berstatus `done`:
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 7 | 1 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 4 | 0 | 0 | 0 | 4 |
-| Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 0 | 0 | 3 | 0 | 3 |
-| **Total PBI** | **15** | **1** | **3** | **0** | **19** |
+| Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 1 | 0 | 2 | 0 | 3 |
+| **Total PBI** | **16** | **1** | **2** | **0** | **19** |
 
 ---
 
@@ -203,7 +203,7 @@ Syarat sebuah PBI berstatus `done`:
 ## 5. Phase 4 — Christmas Seasonal Event & Launch Polish
 
 ### `PB14` — Christmas 64-Bit Stadium Theme, Snow & Festive Goal FX
-- **Status:** `planned`
+- **Status:** `done` — 29 Desember 2026: `docs/pb14-winter-theme-spec.md`. Efek dan stadion Natal sudah ada sejak PB04/PB05; musik musim dingin ditambahkan. Tema aktif sampai 15 Januari. Lagu dipilih pemilik (Jingle Bells). Belum dites: Safari dan HP fisik.
 - **Dependency:** `PB04`, `PB05`
 - **Skill Prioritas:** `pixelcore`, `shader-programming-glsl`, `game-feel`, `ui-sound-design`.
 - **Deliverable:** Toggle Tema Natal (default saat Desember): lapangan bersalju, bola oranye hi-vis, partikel salju pixel, *fairy lights* & pohon Natal, tiang gawang *candy cane*, efek gol salju/aurora, palet UI festive, dan SFX/BGM musim dingin.

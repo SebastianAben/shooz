@@ -204,6 +204,7 @@ function makeMockSoundEngine(): {
   readonly detachUnlock: ReturnType<typeof vi.fn>;
   readonly setMuted: ReturnType<typeof vi.fn>;
   readonly setTheme: ReturnType<typeof vi.fn>;
+  readonly setMusic: ReturnType<typeof vi.fn>;
   readonly play: ReturnType<typeof vi.fn>;
 } {
   let muted = true;
@@ -214,6 +215,7 @@ function makeMockSoundEngine(): {
     muted = next;
   });
   const setTheme = vi.fn();
+  const setMusic = vi.fn();
   const play = vi.fn(() => !muted);
   return {
     engine: {
@@ -222,6 +224,7 @@ function makeMockSoundEngine(): {
       setMuted,
       isMuted: () => muted,
       setTheme,
+      setMusic,
       play,
     },
     unlock,
@@ -229,6 +232,7 @@ function makeMockSoundEngine(): {
     detachUnlock,
     setMuted,
     setTheme,
+    setMusic,
     play,
   };
 }

@@ -4,6 +4,7 @@ import type { SkinRarity } from "@/contracts/skins";
 import type { StageCueId } from "@/contracts/stage";
 import { createSeededRng } from "@/engine/stage/stageState";
 import type { TunnelCue } from "@/engine/tunnel/player";
+import { createWinterMusic, type MusicLevel, type WinterMusic } from "./winterMusic";
 
 const BUS_LEVELS = { ui: 0.55, sfx: 0.85, crowd: 0.6, music: 0.7 };
 const MASTER_LEVEL = 0.7;
@@ -102,6 +103,8 @@ export interface SoundEngine {
   setMuted(muted: boolean): void;
   isMuted(): boolean;
   setTheme(theme: ThemeId): void;
+  /** The winter tune: how present it should be, or off. Only the Winter Shooz theme has one. */
+  setMusic(level: MusicLevel | "off"): void;
   play(id: SoundId, options?: SoundPlayOptions): boolean;
 }
 
@@ -817,6 +820,15 @@ const RECIPES: Record<SoundId, Recipe> = {
   shard_chime: shardChime,
 };
 
+/** How long the tune steps back for each of these. */
+const MUSIC_DUCK_SECONDS: Partial<Record<SoundId, number>> = {
+  whistle_kickoff: 1,
+  goal_fanfare: 2.6,
+  miss_groan: 1.4,
+  whistle_fulltime: 2.4,
+  rarity_note: 1.6,
+};
+
 const UNLOCK_GESTURES = ["pointerdown", "touchstart", "touchend", "keydown", "click"] as const;
 
 export function createSoundEngine({
@@ -828,6 +840,23 @@ export function createSoundEngine({
   let mix: Mix | null = null;
   let muted = true;
   let theme: ThemeId = "matchday";
+  let musicLevel: MusicLevel | "off" = "off";
+  let music: WinterMusic | null = null;
+
+  /** Starts or stops the tune after anything it depends on has changed. */
+  function syncMusic() {
+    try {
+      const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+      if (musicLevel === "off" || muted || hidden || theme !== "christmas" || !mix || ctx?.state !== "running") {
+        music?.stop();
+        return;
+      }
+      music ??= createWinterMusic(ctx, mix.buses.music, mix.noise.white);
+      music.start(musicLevel);
+    } catch (error) {
+      debugAudioFailure(error);
+    }
+  }
 
   const voices = new Set<Voice>();
   const lastPlayed = new Map<SoundId, number>();
@@ -835,6 +864,7 @@ export function createSoundEngine({
   const chimeRng = rng ?? Math.random;
   const unlockListeners = new Set<() => void>();
   const refreshUnlockListeners = () => {
+    syncMusic();
     for (const refresh of unlockListeners) refresh();
   };
 
@@ -842,6 +872,8 @@ export function createSoundEngine({
     try {
       if (ctx?.state === "closed") {
         ctx.removeEventListener("statechange", refreshUnlockListeners);
+        music?.stop();
+        music = null;
         ctx = null;
         mix = null;
         voices.clear();
@@ -880,6 +912,7 @@ export function createSoundEngine({
     let listening = false;
     const onGesture = () => { void unlock(); };
     const onVisibilityChange = () => {
+      syncMusic();
       if (doc.visibilityState === "visible" && ctx && ctx.state !== "running") {
         refresh();
         if (ctx.state !== "closed") void unlock();
@@ -936,6 +969,7 @@ export function createSoundEngine({
     } catch (error) {
       debugAudioFailure(error);
     } finally {
+      syncMusic();
       if (value) voices.clear();
     }
   }
@@ -994,6 +1028,8 @@ export function createSoundEngine({
       }
 
       const played = scheduleCue(id, at);
+      const duck = MUSIC_DUCK_SECONDS[id];
+      if (played && duck) music?.duck(duck + Math.max(0, options.delayMs ?? 0) / 1000);
       if (played && id === "goal_fanfare" && currentTheme === "christmas") {
         scheduleCue("christmas_chime", at + 0.08);
       }
@@ -1009,7 +1045,14 @@ export function createSoundEngine({
     attachAudioUnlockListeners: attachUnlockListeners,
     setMuted,
     isMuted: () => muted,
-    setTheme: (value) => { theme = value; },
+    setTheme: (value) => {
+      theme = value;
+      syncMusic();
+    },
+    setMusic: (value) => {
+      musicLevel = value;
+      syncMusic();
+    },
     play,
   };
 }

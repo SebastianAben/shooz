@@ -50,6 +50,7 @@ function sanitizePreferences(raw: unknown): UserPreferences {
       typeof candidate.isMuted === "boolean"
         ? candidate.isMuted
         : DEFAULT_USER_PREFERENCES.isMuted,
+    ...(typeof candidate.musicOff === "boolean" ? { musicOff: candidate.musicOff } : {}),
     equippedSkinId:
       typeof candidate.equippedSkinId === "string" ||
       candidate.equippedSkinId === null

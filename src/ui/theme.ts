@@ -29,16 +29,17 @@ export function isMotionPreference(value: unknown): value is MotionPreference {
 }
 
 /**
- * Winter Shooz ("christmas") is the seasonal default during December (month index 11).
- * Outside December, defaults to Matchday Night ("matchday").
+ * Winter Shooz ("christmas") is the seasonal default from 1 December to 15 January (UTC).
+ * Outside that season, defaults to Matchday Night ("matchday").
  */
 export function getDefaultThemeForDate(now: Date = new Date()): ThemeId {
-  return now.getUTCMonth() === 11 ? "christmas" : "matchday";
+  const month = now.getUTCMonth();
+  return month === 11 || (month === 0 && now.getUTCDate() <= 15) ? "christmas" : "matchday";
 }
 
 /**
  * Resolves the initial theme from an explicit shooz_theme cookie if valid,
- * otherwise falls back to the seasonal December default.
+ * otherwise falls back to the seasonal default.
  */
 export function resolveInitialTheme(
   cookieValue: string | null | undefined,

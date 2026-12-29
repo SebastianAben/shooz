@@ -7,8 +7,6 @@ import {
   Snowflake,
   Sparkles,
   Trophy,
-  Volume2,
-  VolumeX,
   Wind,
 } from "lucide-react";
 import {
@@ -135,6 +133,7 @@ import { GOAL_OUTCOME_TOKENS, readStageLayoutInsets } from "@/ui/tokens";
 import type { TunnelCue } from "@/engine/tunnel/player";
 import { StageDebugDrawer } from "./StageDebugDrawer";
 import { ShoozIcon } from "./ShoozIcon";
+import { SoundButton, type SoundState } from "./SoundButton";
 
 type NavTabId = "play" | "locker_room" | "gacha" | "leaderboard";
 /** The profile is opened from the top bar, so it has no tab of its own. */
@@ -302,6 +301,7 @@ export function ShoozShell({
     getSystemReducedMotionServerSnapshot
   );
   const [isMuted, setIsMuted] = useState(false);
+  const [musicOff, setMusicOff] = useState(false);
   const [prefsHydrated, setPrefsHydrated] = useState(false);
   const soundPreferenceChangedRef = useRef(false);
 
@@ -759,6 +759,13 @@ export function ShoozShell({
     soundEngine.setTheme(theme);
   }, [soundEngine, theme]);
 
+  // The winter tune: full in the menus, quiet under a match.
+  const musicLevel = !prefsHydrated || musicOff ? "off" : flow.isInMatch ? "quiet" : "full";
+  useEffect(() => {
+    soundEngine.setMusic(musicLevel);
+    return () => soundEngine.setMusic("off");
+  }, [soundEngine, musicLevel]);
+
   // Hydrate local Daily progress on mount
   useEffect(() => {
     let cancelled = false;
@@ -795,7 +802,10 @@ export function ShoozShell({
       } else if (event.key === LOCAL_DAILY_PROGRESS_STORAGE_KEY) {
         void dailyProgressRepo.getProgress().then(setDailyProgress);
       } else if (event.key === LOCAL_PREFERENCES_STORAGE_KEY) {
-        void prefsRepo.getPreferences().then((prefs) => setIsMuted(prefs.isMuted));
+        void prefsRepo.getPreferences().then((prefs) => {
+          setIsMuted(prefs.isMuted);
+          setMusicOff(prefs.musicOff ?? false);
+        });
       }
     };
     window.addEventListener("storage", onStorage);
@@ -900,6 +910,7 @@ export function ShoozShell({
       }
       if (!soundPreferenceChangedRef.current) {
         setIsMuted(prefs.isMuted);
+        setMusicOff(prefs.musicOff ?? false);
         setPrefsHydrated(true);
       }
       setGoalSkinId(prefs.goalSkinId ?? null);
@@ -950,14 +961,27 @@ export function ShoozShell({
     handleSelectMotion(next);
   }, [motionPref, handleSelectMotion]);
 
-  const handleToggleSound = useCallback(() => {
-    const next = !isMuted;
+  const saveSound = useCallback((next: { readonly isMuted: boolean; readonly musicOff: boolean }) => {
     soundPreferenceChangedRef.current = true;
-    syncEngineMute(next);
-    setIsMuted(next);
+    syncEngineMute(next.isMuted);
+    setIsMuted(next.isMuted);
+    setMusicOff(next.musicOff);
     setPrefsHydrated(true);
-    void prefsRepo.savePreferences({ isMuted: next });
-  }, [isMuted, prefsRepo, syncEngineMute]);
+    void prefsRepo.savePreferences(next);
+  }, [prefsRepo, syncEngineMute]);
+  const handleToggleSound = useCallback(() => saveSound({ isMuted: !isMuted, musicOff }), [saveSound, isMuted, musicOff]);
+  const handleToggleMusic = useCallback(() => saveSound({ isMuted, musicOff: !musicOff }), [saveSound, isMuted, musicOff]);
+
+  const isWinter = theme === "christmas";
+  const soundState: SoundState = isMuted ? "muted" : isWinter && !musicOff ? "music" : "on";
+  // One button for both: with music, without it, silent. Without a tune it only switches the sound.
+  const handleCycleSound = useCallback(() => {
+    if (!isWinter) return handleToggleSound();
+    if (soundState === "music") saveSound({ isMuted: false, musicOff: true });
+    else if (soundState === "on") saveSound({ isMuted: true, musicOff: true });
+    else saveSound({ isMuted: false, musicOff: false });
+    showToast(soundState === "music" ? "Music off" : soundState === "on" ? "Sound off" : "Sound and music on", true);
+  }, [isWinter, soundState, saveSound, handleToggleSound, showToast]);
 
   const handleSelectSkin = useCallback(
     (skin: SkinDefinition) => {
@@ -1223,11 +1247,11 @@ export function ShoozShell({
             shoozCoins={shoozCoins}
             onOpenMenu={openMatchMenu}
             theme={theme}
-            isMuted={isMuted}
+            soundState={soundState}
             motionPref={motionPref}
             effectiveReducedMotion={effectiveReducedMotion}
             onToggleTheme={handleToggleTheme}
-            onToggleSound={handleToggleSound}
+            onCycleSound={handleCycleSound}
             onCycleMotion={handleCycleMotion}
           />
         )}
@@ -1300,22 +1324,7 @@ export function ShoozShell({
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleToggleSound}
-                aria-pressed={!isMuted}
-                aria-label={`Sound: ${isMuted ? "Muted" : "On"}`}
-                title="Sound"
-                data-sfx="none"
-                data-testid="header-sound-toggle"
-                className="tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line-strong bg-raised px-2.5 text-fg-secondary hover:text-fg"
-              >
-                {isMuted ? (
-                  <VolumeX className="h-4 w-4 text-danger" aria-hidden="true" />
-                ) : (
-                  <Volume2 className="h-4 w-4 text-emerald" aria-hidden="true" />
-                )}
-              </button>
+              <SoundButton state={soundState} onPress={handleCycleSound} testId="header-sound-toggle" />
 
               <button
                 type="button"
@@ -1513,9 +1522,11 @@ export function ShoozShell({
         shoozCoins={shoozCoins}
         theme={theme}
         isMuted={isMuted}
+        musicOn={isWinter && !isMuted ? !musicOff : null}
         motionPref={motionPref}
         onToggleTheme={handleToggleTheme}
         onToggleSound={handleToggleSound}
+        onToggleMusic={handleToggleMusic}
         onSelectMotion={handleSelectMotion}
         onClose={flow.closeMenu}
         onQuitConfirmed={flow.quitToLobby}

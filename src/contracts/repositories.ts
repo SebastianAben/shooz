@@ -13,6 +13,8 @@ export const DEVICE_ID_PATTERN =
 export interface UserPreferences {
   readonly theme: ThemeId;
   readonly isMuted: boolean;
+  /** The winter tune. On unless the player turned it off. */
+  readonly musicOff?: boolean;
   readonly equippedSkinId: string | null;
   readonly reducedMotion: boolean;
   readonly lastMode?: GameMode;

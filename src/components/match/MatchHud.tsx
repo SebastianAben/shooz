@@ -1,8 +1,9 @@
 "use client";
 
-import { Menu, Snowflake, Volume2, VolumeX, Wind } from "lucide-react";
+import { Menu, Snowflake, Wind } from "lucide-react";
 import { memo } from "react";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
+import { SoundButton, type SoundState } from "@/components/shell/SoundButton";
 import type { GameMode, ThemeId } from "@/contracts/game";
 import type { MotionPreference } from "@/ui/theme";
 import { GOAL_TIER_TOKENS, tintedChipBackground } from "@/ui/tokens";
@@ -23,11 +24,11 @@ export interface MatchHudProps {
   readonly onOpenMenu: () => void;
   // Desktop-only right controls
   readonly theme: ThemeId;
-  readonly isMuted: boolean;
+  readonly soundState: SoundState;
   readonly motionPref: MotionPreference;
   readonly effectiveReducedMotion: boolean;
   readonly onToggleTheme: () => void;
-  readonly onToggleSound: () => void;
+  readonly onCycleSound: () => void;
   readonly onCycleMotion: () => void;
 }
 
@@ -63,11 +64,11 @@ export const MatchHud = memo(function MatchHud({
   shoozCoins,
   onOpenMenu,
   theme,
-  isMuted,
+  soundState,
   motionPref,
   effectiveReducedMotion,
   onToggleTheme,
-  onToggleSound,
+  onCycleSound,
   onCycleMotion,
 }: MatchHudProps) {
   const modeMeta = MODE_DISPLAY_META[mode];
@@ -169,21 +170,7 @@ export const MatchHud = memo(function MatchHud({
             <Snowflake className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleSound}
-            aria-pressed={!isMuted}
-            aria-label={`Sound: ${isMuted ? "Muted" : "On"}`}
-            title="Sound"
-            data-sfx="none"
-            className="tactile-press inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line-strong bg-raised px-2.5 text-fg-secondary hover:text-fg"
-          >
-            {isMuted ? (
-              <VolumeX className="h-4 w-4 text-danger" aria-hidden="true" />
-            ) : (
-              <Volume2 className="h-4 w-4 text-emerald" aria-hidden="true" />
-            )}
-          </button>
+          <SoundButton state={soundState} onPress={onCycleSound} />
 
           <button
             type="button"

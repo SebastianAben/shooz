@@ -130,6 +130,12 @@ describe("theme resolution & persistence", () => {
     expect(getDefaultThemeForDate(december)).toBe("christmas");
     expect(getDefaultThemeForDate(july)).toBe("matchday");
 
+    // The season runs through 15 January (UTC).
+    expect(getDefaultThemeForDate(new Date("2026-11-30T23:59:59.999Z"))).toBe("matchday");
+    expect(getDefaultThemeForDate(new Date("2026-12-01T00:00:00.000Z"))).toBe("christmas");
+    expect(getDefaultThemeForDate(new Date("2027-01-15T23:59:59.999Z"))).toBe("christmas");
+    expect(getDefaultThemeForDate(new Date("2027-01-16T00:00:00.000Z"))).toBe("matchday");
+
     expect(resolveInitialTheme(undefined, december)).toBe("christmas");
     expect(resolveInitialTheme(null, july)).toBe("matchday");
     expect(resolveInitialTheme("invalid-theme", december)).toBe("christmas");

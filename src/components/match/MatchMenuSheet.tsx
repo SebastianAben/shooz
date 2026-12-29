@@ -1,6 +1,6 @@
 "use client";
 
-import { Snowflake, Volume2, VolumeX } from "lucide-react";
+import { Music2, Snowflake, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { GameMode, ThemeId } from "@/contracts/game";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
@@ -14,9 +14,12 @@ export interface MatchMenuSheetProps {
   readonly clockRunning: boolean;
   readonly theme: ThemeId;
   readonly isMuted: boolean;
+  /** The winter tune; null when there is none to hear. */
+  readonly musicOn?: boolean | null;
   readonly motionPref: MotionPreference;
   readonly onToggleTheme: () => void;
   readonly onToggleSound: () => void;
+  readonly onToggleMusic?: () => void;
   readonly onSelectMotion: (pref: MotionPreference) => void;
   readonly onClose: () => void;
   readonly onQuitConfirmed: () => void;
@@ -52,9 +55,11 @@ export function MatchMenuSheet({
   shoozCoins,
   theme,
   isMuted,
+  musicOn = null,
   motionPref,
   onToggleTheme,
   onToggleSound,
+  onToggleMusic,
   onSelectMotion,
   onClose,
   onQuitConfirmed,
@@ -143,6 +148,27 @@ export function MatchMenuSheet({
               {isMuted ? "Off" : "On"}
             </button>
           </div>
+
+          {musicOn !== null ? (
+            <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-raised px-3 py-2.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-fg">
+                <Music2 className="h-4 w-4 text-emerald" aria-hidden="true" />
+                <span>Winter music</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Winter music"
+                aria-checked={musicOn}
+                onClick={onToggleMusic}
+                data-sfx="none"
+                data-testid="menu-music-toggle"
+                className="tactile-press notch-chip inline-flex h-11 min-w-16 items-center justify-center border border-line-strong bg-surface px-3 text-xs font-semibold text-fg"
+              >
+                {musicOn ? "On" : "Off"}
+              </button>
+            </div>
+          ) : null}
 
           {/* Winter Shooz Theme Toggle */}
           <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-raised px-3 py-2.5">

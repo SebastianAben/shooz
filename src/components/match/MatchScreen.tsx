@@ -380,25 +380,28 @@ export function MatchScreen({
 
       {/* 3. Full Time Summary */}
       {summaryOpen && engine.summary ? (
-        <FloatingPanel placement="summary">
-          <FullTimeCard
-            summary={engine.summary}
-            prompts={engine.prompts}
-            rawInputs={flow.rawInputs}
-            reducedMotion={reducedMotion}
-            rareExamples={flow.rareExamples}
-            dailyStreak={dailySummaryStreak}
-            onShare={() => void flow.shareResult()}
-            onPlayAgain={flow.playAgainFromSummary}
-            onPlayCasual={onPlayCasualFromDaily}
-            place={matchPlace}
-            rankedStatus={rankedStatus}
-            onOpenLeaderboard={onOpenLeaderboard}
-            onSwitchMode={flow.switchModeFromSummary}
-            onReport={flow.openReportSheet}
-            headingRef={fullTimeHeadingRef}
-          />
-        </FloatingPanel>
+        <>
+          <div aria-hidden="true" className="stage-dim" data-testid="full-time-dim" />
+          <FloatingPanel placement="summary">
+            <FullTimeCard
+              summary={engine.summary}
+              prompts={engine.prompts}
+              rawInputs={flow.rawInputs}
+              reducedMotion={reducedMotion}
+              rareExamples={flow.rareExamples}
+              dailyStreak={dailySummaryStreak}
+              onShare={() => void flow.shareResult()}
+              onPlayAgain={flow.playAgainFromSummary}
+              onPlayCasual={onPlayCasualFromDaily}
+              place={matchPlace}
+              rankedStatus={rankedStatus}
+              onOpenLeaderboard={onOpenLeaderboard}
+              onSwitchMode={flow.switchModeFromSummary}
+              onReport={flow.openReportSheet}
+              headingRef={fullTimeHeadingRef}
+            />
+          </FloatingPanel>
+        </>
       ) : null}
 
       {/* Fallback Share Sheet */}

@@ -800,6 +800,16 @@ body {
   transition: opacity 160ms ease;
 }
 
+/* Full Time: the stadium steps back so the result reads first. Under the HUD and the nav. */
+.stage-dim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-stage-overlay);
+  background: color-mix(in srgb, var(--shooz-bg-base) 50%, transparent);
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
 /* A landscape phone has no room under the striker, so the lobby stands beside him. */
 @media (max-width: 1023px) and (orientation: landscape) {
   .floating-panel--lobby {
@@ -1791,7 +1801,8 @@ body {
     transform: translateY(calc(var(--shooz-dock-travel) / 4));
   }
 
-  .floating-panel--summary { opacity: 0; }
+  .floating-panel--summary,
+  .stage-dim { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

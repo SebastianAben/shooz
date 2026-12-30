@@ -262,7 +262,7 @@ The compact switch (48 → 40) is an instant height change with no animation. It
 | Left | Wordmark | `SHOOZ`, Jersey 10 display-2, `--shooz-gold`, **xl only** (≥1440; also lg ≥1280 when space allows, see the collapse table) |
 | Left | **Mode badge** | `DAILY` / `CASUAL` / `RANKED` chip (existing `MODE_DISPLAY_META`), display-1, 2 px notch, tinted 14% |
 | Centre | **7-pip shot progress** | `HeatColumn` × 7 (`hud` on base, `hudLg` on md+), with `aria-label` per shot (existing `describeShot`) |
-| Centre | Progress text | `3/7` (display-1, base) / `Prompt 3/7` (text-sm, md+) |
+| Centre | Progress text | `3/7` (display-1, base) / `Question 3/7` (text-sm, md+) |
 | Right | **Scoreboard** | md+: `Base score` label (text-xs) + value (Jersey display-2, `--shooz-gold`, `tabular-nums`). Base: value only (display-1). Casual with an active skin: emerald `+18 Skin bonus` pill (base: `+18` with `aria-label="Skin bonus 18"`). Daily and Ranked never render the pill (PRD §5.5 integrity). |
 | Right | **Shooz Coins** | `ShoozIcon` 16 px + `tabular` display-1 in `--shooz-coin`, notch-chip. The value doesn't change during a match because coins are awarded at Full Time. |
 | Right | Theme / Audio / Motion | Existing 44 px toggles (`Snowflake`, `Volume2/VolumeX`, `Wind`) |
@@ -272,8 +272,8 @@ The compact switch (48 → 40) is an instant height change with no animation. It
 | Width | Hidden | Visible |
 | --- | --- | --- |
 | ≥ 1280 | — | everything |
-| 1024–1279 | Wordmark | badge, pips, `Prompt n/7`, Base label + score, bonus, coins, theme, sound, motion, Menu |
-| 768–1023 | + Motion, Theme, Sound (→ menu) | badge, pips, `Prompt n/7`, score (no `Base score` label), bonus, coins, Menu |
+| 1024–1279 | Wordmark | badge, pips, `Question n/7`, Base label + score, bonus, coins, theme, sound, motion, Menu |
+| 768–1023 | + Motion, Theme, Sound (→ menu) | badge, pips, `Question n/7`, score (no `Base score` label), bonus, coins, Menu |
 | 420–767 | (base layout) | Menu, badge, pips, `n/7`, score, bonus, coins |
 | 375–419 | + coins (→ menu row "Shooz Coins 1,240") | Menu, badge, pips, `n/7`, score, bonus |
 | < 375 | + `n/7` text. The pips still carry progress: the current pip is outlined, and the `<ul aria-label="Shots">` keeps per-shot labels. | Menu, badge, pips, score, bonus |
@@ -322,7 +322,7 @@ The list and the surface are siblings inside the motion element, so they enter a
 
 **Typing-compact mode** (soft keyboard open, `isKeyboardOpen`):
 
-- The category chip and `Prompt n/7` text hide (both repeated in the HUD).
+- The category chip and `Question n/7` text hide (both repeated in the HUD).
 - The meta row height becomes 24 px.
 - Paddings change from `pt-2.5 pb-2` to `pt-2 pb-1.5`.
 - The prompt text, rules and hint stay. The target height is about 160–170 px.
@@ -397,7 +397,7 @@ The dock stays **mounted** while collapsed, which keeps state and measurements s
 | Layout | `grid-cols-[1fr_auto]`, padding 8/12 | padding 10/16 |
 | Left, line 1 (20 px) | `GoalPips` sm · tier chip (display-1, tier colour, 14% tint; misses use muted) · `+80` (display-1, tabular) · Casual `+12 skin bonus` chip | same + UR `✦ Upgraded from …` chip (Casual) |
 | Left, line 2 (16 px, text-xs → md+ text-sm, truncates with `title`) | Goal: `Mbappé · Picked by 2.1% of players` (pick rate **omitted** when null). Wrong: `"Mbape" — not on the list`. Timeout: `Time's up`. Base puts the UR chip text at the start of this line. | same |
-| Right | `Next prompt` / `Full time` button, `btn-primary`, 44 px tall, min-width 112 | 48 px, min-width 160, label + `⏎` hint glyph on fine pointers |
+| Right | `Next question` / `Full time` button, `btn-primary`, 44 px tall, min-width 112 | 48 px, min-width 160, label + `⏎` hint glyph on fine pointers |
 | Hold progress | **3 px bar on the pill's bottom edge** (inside the notch), `--shooz-gold`, `scaleX` linear from the existing `holdStartScale`. It replaces the 2 px underline inside the button and matches the countdown bar on the prompt card's edge. | same |
 | Border | 1 px in the **outcome colour** (`GOAL_OUTCOME_TOKENS`), `--shooz-border-strong` for a miss, the same colour language as the banner | same |
 | Placement | Bottom anchor = dock anchor. Its top must be ≥ CSS y of row 356 (P1 guarantees it: e.g. 712 vs 666 at 1280×800, 772 vs 391 at 390×844). | — |
@@ -593,7 +593,7 @@ In `match` mode the toast moves to `top: calc(var(--shooz-hud-bottom) + 8px)`. A
 | 6b | `src/components/shell/ShoozShell.tsx` (HUD props) | Pass `hudShots`/`hudBaseScore`/`hudSkinBonusScore` to the HUD instead of the raw engine values. | Codex |
 | 7 | **new** `src/components/match/MatchDock.tsx` | Fixed bottom-centre panel. `data-state="open" \| "collapsed"`. `inert` + `aria-hidden` when collapsed. Typing-compact class. Freezes `--shooz-kb-inset` during the exit. | Codex |
 | 8 | `src/components/match/RevealPanel.tsx` → `RevealPill.tsx` | Two-line pill (§4.4). Hold bar on the bottom edge. Outcome-colour border. The same props plus `variant` are kept, so existing tests can migrate. | Codex |
-| 9 | `src/components/match/PromptCard.tsx` | New `chrome: "panel" \| "embedded"` prop (embedded = no border or background, used inside the dock) and `compact: boolean` (hides the category chip and `Prompt n/7`, tighter paddings). Content rules unchanged. | Codex |
+| 9 | `src/components/match/PromptCard.tsx` | New `chrome: "panel" \| "embedded"` prop (embedded = no border or background, used inside the dock) and `compact: boolean` (hides the category chip and `Question n/7`, tighter paddings). Content rules unchanged. | Codex |
 | 10 | `src/components/match/AnswerCombobox.tsx` | Remove the `"below"` branch. Placement is `"above-card" \| "above-input"`. Anchor the list to the dock top through `bottom: calc(100% + 6px)` of the dock, not the input row. | Codex |
 | 11 | `src/components/match/useVisualViewportRows.ts` → `useKeyboardSafeLayout.ts` | §5.3–5.5. Inputs: dock ref, `fit.anchors`, `hudBottom`/compact, breakpoint. Output: `{ isKeyboardOpen, placement, maxVisibleRows, liftPx }` plus the CSS variables. Delete the ≥1024 → `below` branch and the HUD-bottom-based row math. | Codex |
 | 12 | `src/components/match/MatchHud.tsx` | Floating bar geometry (§3.1). Add the Shooz Coins slot and the collapse table (§3.3). Make it a variant of a shared `TopBar` container with the nav variant (§3.4). Compact prop driven by `isKeyboardOpen`. | Codex |

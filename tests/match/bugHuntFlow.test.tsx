@@ -100,7 +100,7 @@ describe("the answer clock follows the server", () => {
     await m.submit();
     m.finishClip();
     await m.advance();
-    expect(m.onToast).toHaveBeenCalledWith("Couldn't advance to the next prompt. Try again.");
+    expect(m.onToast).toHaveBeenCalledWith("Couldn't advance to the next question. Try again.");
     act(() => m.flow().openMenu());
     await step(10_000);
     act(() => m.flow().closeMenu());
@@ -200,7 +200,7 @@ describe("smaller seams", () => {
     act(() => { void n.flow().requestHint(); });
     await step(1100);
     expect(n.flow().hintVisible).toBe(false);
-    expect(n.onToast).toHaveBeenCalledWith("Hint unavailable for this prompt.");
+    expect(n.onToast).toHaveBeenCalledWith("Hint unavailable for this question.");
   });
 
   it("plays with the skin the server put on, not with one the player does not own", async () => {

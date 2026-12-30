@@ -615,7 +615,7 @@ describe("PB05 Daily Quit Guard & MatchMenuSheet copy", () => {
     expect(screen.getByText("Quit today's Daily?")).toBeTruthy();
     expect(
       screen.getByText(
-        "Your Daily ends here and unanswered prompts count as misses. You can't replay it today."
+        "Your Daily ends here and unanswered questions count as misses. You can't replay it today."
       )
     ).toBeTruthy();
     expect(screen.getByTestId("confirm-quit-button").textContent).toContain(

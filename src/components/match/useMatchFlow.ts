@@ -1148,7 +1148,7 @@ export function useMatchFlow({
                 ) {
                   resyncMatchRef.current();
                 } else {
-                  onToastRef.current("Couldn't advance to the next prompt. Try again.");
+                  onToastRef.current("Couldn't advance to the next question. Try again.");
                 }
                 return;
               }
@@ -1161,7 +1161,7 @@ export function useMatchFlow({
                 ) {
                   resyncMatchRef.current();
                 } else {
-                  onToastRef.current("Couldn't advance to the next prompt. Try again.");
+                  onToastRef.current("Couldn't advance to the next question. Try again.");
                 }
                 return;
               }
@@ -1187,7 +1187,7 @@ export function useMatchFlow({
               setPreviewDeadlinePerfMs(deadlines.previewDeadlinePerfMs);
 
               setAnnouncement(
-                `Prompt ${nextIndex + 1} of ${engineRef.current.totalPrompts}. ${
+                `Question ${nextIndex + 1} of ${engineRef.current.totalPrompts}. ${
                   PROMPT_CATEGORY_SPOKEN[nextPrompt.category]
                 }. Get ready.`
               );
@@ -1202,7 +1202,7 @@ export function useMatchFlow({
                 ) {
                   resyncMatchRef.current();
                 } else {
-                  onToastRef.current("Couldn't advance to the next prompt. Try again.");
+                  onToastRef.current("Couldn't advance to the next question. Try again.");
                 }
               }
             } finally {
@@ -1229,7 +1229,7 @@ export function useMatchFlow({
         const nextPrompt = currentEngine.prompts[nextIndex];
         if (nextPrompt) {
           setAnnouncement(
-            `Prompt ${nextIndex + 1} of ${currentEngine.totalPrompts}. ${
+            `Question ${nextIndex + 1} of ${currentEngine.totalPrompts}. ${
               PROMPT_CATEGORY_SPOKEN[nextPrompt.category]
             }. Get ready.`
           );
@@ -1409,7 +1409,7 @@ export function useMatchFlow({
       const prompt = match.prompts[match.currentPromptIndex];
       if (prompt) {
         setAnnouncement(
-          `Prompt ${match.currentPromptIndex + 1} of ${match.totalPrompts}. ${
+          `Question ${match.currentPromptIndex + 1} of ${match.totalPrompts}. ${
             PROMPT_CATEGORY_SPOKEN[prompt.category]
           }. Get ready.`
         );
@@ -1947,7 +1947,7 @@ export function useMatchFlow({
       if (!hint) {
         // Spent earlier, by a request whose answer got lost.
         dispatchEngine({ type: "HINT_SPENT" });
-        if (isCurrentPrompt()) onToastRef.current("Hint unavailable for this prompt.");
+        if (isCurrentPrompt()) onToastRef.current("Hint unavailable for this question.");
         return;
       }
       // Show it first: once it is spent, the engine shows no other hint.
@@ -1955,7 +1955,7 @@ export function useMatchFlow({
       dispatchEngine({ type: "HINT_SPENT" });
     } catch {
       if (isCurrentPrompt() && uiRef.current.beat === "answering_typing") {
-        onToastRef.current("Hint unavailable for this prompt.");
+        onToastRef.current("Hint unavailable for this question.");
       }
     } finally {
       if (isCurrentPrompt()) {

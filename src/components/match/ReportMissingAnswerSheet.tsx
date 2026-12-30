@@ -82,7 +82,7 @@ export function ReportMissingAnswerSheet({
             htmlFor="shooz-report-prompt"
             className="text-xs font-semibold text-fg-secondary"
           >
-            Prompt
+            Question
           </label>
           <select
             id="shooz-report-prompt"
@@ -92,7 +92,7 @@ export function ReportMissingAnswerSheet({
           >
             {prompts.map((prompt, idx) => (
               <option key={prompt.id} value={prompt.id}>
-                Prompt {idx + 1} · {prompt.promptText.slice(0, 40)}
+                Question {idx + 1} · {prompt.promptText.slice(0, 40)}
               </option>
             ))}
           </select>

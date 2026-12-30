@@ -62,7 +62,7 @@ Short, sporty and confident. Sentence case for body copy. UPPERCASE only for dis
 | --- | --- |
 | Primary navigation | `Play` · `Locker Room` · `Gacha` · `Leaderboard` |
 | Modes | `DAILY` · `CASUAL` · `RANKED` (chips); `Daily Challenge`, `Casual Mode`, `Ranked Mode` (titles) |
-| Match progress | `Prompt 3/7` (long), `3/7` (HUD) |
+| Match progress | `Question 3/7` (long), `3/7` (HUD) |
 | Phases | `Get ready…` (3s preview), `Kick off!` (timer starts), `Time's up` (timeout) |
 | Score | `Base score`, `Skin bonus` (Casual only), `Total` |
 | Ranked skin note | `Cosmetic only · no bonus in Ranked` |

@@ -40,7 +40,7 @@ export const MODE_DISPLAY_META: Readonly<
   daily: {
     chip: "DAILY",
     title: "Daily Challenge",
-    subtitle: "Same 7 prompts for everyone today.",
+    subtitle: "Same 7 questions for everyone today.",
     accentVar: "var(--shooz-gold)",
   },
   casual: {

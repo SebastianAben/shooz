@@ -194,11 +194,12 @@ export function RevealPill({
             type="button"
             onClick={onNext}
             data-testid="next-prompt-button"
-            aria-label={isLastPrompt ? "Full time" : "Next prompt"}
+            aria-label={isLastPrompt ? "Full time" : "Next question"}
             className="btn btn-primary h-11 min-w-20 min-[412px]:min-w-28 md:h-12 md:min-w-40"
           >
             <span className="btn-face px-2 text-sm md:px-4 md:text-base">
-              {isLastPrompt ? "Full time" : <>Next<span className="hidden min-[412px]:inline">&nbsp;prompt</span></>}
+              {/* One flex item, so the face's gap only separates the label from the key hint. */}
+              <span>{isLastPrompt ? "Full time" : <>Next<span className="hidden min-[412px]:inline">&nbsp;question</span></>}</span>
               <span aria-hidden="true" className="reveal-pill__enter-key">⏎</span>
             </span>
           </button>

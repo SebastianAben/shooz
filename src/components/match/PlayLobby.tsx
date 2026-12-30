@@ -208,7 +208,7 @@ export function PlayLobby({
 
       {isPracticeBuild ? (
         <p className="text-xs text-fg-muted">
-          Practice build: prompts are sample data and scores stay on this device.
+          Practice build: questions are sample data and scores stay on this device.
         </p>
       ) : null}
 

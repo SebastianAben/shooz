@@ -28,13 +28,13 @@ export interface MatchMenuSheetProps {
 const QUIT_TEXT: Readonly<Record<GameMode, { readonly title: string; readonly warning: string; readonly button: string }>> = {
   daily: {
     title: "Quit today's Daily?",
-    warning: "Your Daily ends here and unanswered prompts count as misses. You can't replay it today.",
+    warning: "Your Daily ends here and unanswered questions count as misses. You can't replay it today.",
     button: "Quit Daily",
   },
   casual: { title: "Quit this match?", warning: "This match won't be saved.", button: "Quit match" },
   ranked: {
     title: "Quit this Ranked match?",
-    warning: "It still counts as one of your matches this week. Unanswered prompts score 0, and your rating changes.",
+    warning: "It still counts as one of your matches this week. Unanswered questions score 0, and your rating changes.",
     button: "Quit Ranked match",
   },
 };
@@ -85,7 +85,7 @@ export function MatchMenuSheet({
           ? quit.warning
           : clockRunning
             ? "The clock keeps running while this is open."
-            : "Paused between prompts."
+            : "Paused between questions."
       }
       onClose={handleClose}
     >

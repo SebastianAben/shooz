@@ -124,7 +124,7 @@ export function PromptCard({
         }`}
       >
         <h2 className="sr-only">
-          Prompt {promptIndex + 1} of {totalPrompts}
+          Question {promptIndex + 1} of {totalPrompts}
         </h2>
 
         {/* Meta Row: Category + desktop Prompt N/7 | Right: Hint / Extra time / Timer or Verdict */}
@@ -134,7 +134,7 @@ export function PromptCard({
               {categoryLabel}
             </span>
             <span className="tabular hidden text-xs font-semibold text-fg-muted lg:inline">
-              Prompt {promptIndex + 1}/{totalPrompts}
+              Question {promptIndex + 1}/{totalPrompts}
             </span>
           </div>
 

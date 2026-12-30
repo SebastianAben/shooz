@@ -57,7 +57,7 @@ The shell replaces the one-shot `dailyResetAtIso` state with a `useUtcDayClock()
 
 **Forfeit is a change to `completeMatch`** (today it summarizes only existing `results`): add `completeMatch(matchId, { forfeit: true })` that pads every unanswered prompt with a `miss` result (`timedOut: true`, 0 points) before building the summary, so `results.length === totalPrompts === 7` and the pip strip stays valid.
 
-Quit during Daily uses the same forfeit: the Match menu confirm copy for Daily becomes `Quit today's Daily?` / `Your Daily ends here and unanswered prompts count as misses. You can't replay it today.` / `Keep playing` · `Quit Daily`. Casual keeps `This match won't be saved.`
+Quit during Daily uses the same forfeit: the Match menu confirm copy for Daily becomes `Quit today's Daily?` / `Your Daily ends here and unanswered questions count as misses. You can't replay it today.` / `Keep playing` · `Quit Daily`. Casual keeps `This match won't be saved.`
 
 **Store contract additions** (`ServerTriviaStore`, mirrored later in Drizzle as a unique index `(client_id, daily_date_utc)`):
 
@@ -106,7 +106,7 @@ Recording: `onMatchCompleted(summary)` with `summary.mode === "daily"` builds th
 
 ```
 ┌ DAILY ─ Daily #12 ──────────── [12 DEC UTC] ●┐   chip + title; date badge = Jersey 10 k=1, `DD MMM UTC` uppercase
-│ Same 7 prompts for everyone today.           │
+│ Same 7 questions for everyone today.         │
 │ [flame 3-day streak] [0 Skin Bonus · Fair Field]  Resets in 05:12:09 │
 └──────────────────────────────────────────────┘
 CTA bar: [ PLAY DAILY ]                            primary plinth (label replaces `Kick off` when Daily selected)
@@ -328,7 +328,7 @@ Device checks (not automatable, must be run and logged): §3.7 feel check, plus 
 | Daily complete | `Daily complete` · `{score} / 700` · `Best {n}` · `Next Daily in {HH:MM:SS}` · `New best!` |
 | CTAs | `Play Daily` · `Play Casual` · `Play again` · `Share result` (Ranked keeps `Kick off`) |
 | Daily errors | `You've already played today's Daily.` · `A new Daily just started. Refreshing…` (on `DAILY_DATE_ROLLED`) |
-| Daily quit | `Quit today's Daily?` · `Your Daily ends here and unanswered prompts count as misses. You can't replay it today.` · `Keep playing` · `Quit Daily` |
+| Daily quit | `Quit today's Daily?` · `Your Daily ends here and unanswered questions count as misses. You can't replay it today.` · `Keep playing` · `Quit Daily` |
 | Casual | `Starter skin · cosmetic preview` · `{n} Shooz Coins` · `+{n} Shooz Coins` · `Rare answer: {name}` |
 
 ---

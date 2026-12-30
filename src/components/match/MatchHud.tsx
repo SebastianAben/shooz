@@ -42,13 +42,13 @@ function describeShot(entry: ShotEntry, index: number): string {
   const num = index + 1;
   switch (entry.status) {
     case "goal":
-      return `Prompt ${num}: ${GOAL_TIER_TOKENS[entry.tier].shortLabel}, ${entry.points} points`;
+      return `Question ${num}: ${GOAL_TIER_TOKENS[entry.tier].shortLabel}, ${entry.points} points`;
     case "miss":
-      return `Prompt ${num}: no goal`;
+      return `Question ${num}: no goal`;
     case "current":
-      return `Prompt ${num}: current`;
+      return `Question ${num}: current`;
     case "upcoming":
-      return `Prompt ${num}: upcoming`;
+      return `Question ${num}: upcoming`;
   }
 }
 
@@ -117,7 +117,7 @@ export const MatchHud = memo(function MatchHud({
         </ul>
         <span data-testid="hud-progress" className="tabular hidden shrink-0 text-fg-secondary min-[375px]:inline">
           <span className="font-display text-display-1 md:hidden">{displayPromptNumber}/{totalPrompts}</span>
-          <span className="hidden text-sm font-semibold md:inline">Prompt {displayPromptNumber}/{totalPrompts}</span>
+          <span className="hidden text-sm font-semibold md:inline">Question {displayPromptNumber}/{totalPrompts}</span>
         </span>
       </div>
 

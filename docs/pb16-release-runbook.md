@@ -20,8 +20,8 @@ player -> Cloudflare -> tunnel -> Nginx Proxy Manager -> 172.17.0.1:4400 -> app 
 
 1. **Done on 31 December 2026: two repositories.** `shooz-private` is for work, the image and the runner. `shooz` is public and has the same code and history without the questions, the answers and the notes about them (`scripts/public-copy/hidden.txt`). `scripts/public-copy/publish.sh` updates the public one and refuses when it still finds a question; `--check` only looks. The image contains the answers, so its GHCR package must stay private, and the runner must never belong to the public repository: a stranger's pull request could try to run on it.
 2. **Address, decided by the owner on 31 December 2026: `shooz.albern.space`.** It becomes `BETTER_AUTH_URL`. Changing it later signs everybody out and makes guests lose their device's collection, because browser storage belongs to one address.
-3. **Make a new Google client** (Google Cloud Console, APIs & Services, Credentials, OAuth client ID, Web application). Redirect address: `https://shooz.albern.space/api/auth/callback/google`. On the consent screen choose External, add the address of `/privacy`, use only the scopes `openid` and `email`, and publish the app. In "Testing" only listed test users can sign in.
-4. **Read `/privacy`** and say whether it is right.
+3. **Make a new Google client**, signed in as `playshooz.game@gmail.com` (the game's own account, so the owner's address never shows) (Google Cloud Console, APIs & Services, Credentials, OAuth client ID, Web application). Redirect address: `https://shooz.albern.space/api/auth/callback/google`. On the consent screen choose External, add the address of `/privacy`, use only the scopes `openid` and `email`, and publish the app. In "Testing" only listed test users can sign in.
+4. **Done on 31 December 2026:** the owner approved `/privacy`; its contact is `playshooz.game@gmail.com`.
 
 ## 2. First setup on the server
 

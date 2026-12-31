@@ -67,6 +67,15 @@ export default function PrivacyPage() {
             <li>We keep how often each answer was given by all players together. That count does not say who gave it.</li>
           </ul>
         </Part>
+
+        <Part title="Questions">
+          <p>
+            Ask us anything about your data:{" "}
+            <a href="mailto:playshooz.game@gmail.com" className="inline-block py-1 text-fg underline underline-offset-2 [overflow-wrap:anywhere]">
+              playshooz.game@gmail.com
+            </a>
+          </p>
+        </Part>
       </article>
     </main>
   );

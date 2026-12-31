@@ -64,6 +64,7 @@ Accepted, as decided in PB10: a guest can play the Daily and then play it again 
 | `renamedKeys.ts` | Kept. It is small, does nothing on a new address, and still saves the guest collection of a device that was last used before the rename |
 | Unstable `gachaPage` test | Fixed. It needed two taps within 350 ms; the test now holds the clock still |
 | Web address | `shooz.albern.space`, decided 31 December 2026 |
-| Google client, `/privacy` | Waiting for the owner |
+| Google client | Made by the owner, 31 December 2026; not tested yet |
+| `/privacy` | Approved by the owner, 31 December 2026 |
 
 Tests after the Phase 4 bug hunt: 137 files, 2,378 passed, with PostgreSQL 14. On the PB16 code before it: 136 files, 2,360 passed; the server tests also passed with PostgreSQL 17 earlier the same day. Two full rounds before it failed in 3 and 4 PostgreSQL files on the very busy Mac, because those files wait for each other longer than the limit of two minutes. The limit is now ten minutes.

@@ -97,6 +97,7 @@ export function resolveCelebration(input: {
         startMs: input.signatureStartMs ?? input.startMs,
         durationMs: hook.durationMs,
         leadIn,
+        epilogueMaxMs: hook.epilogueMaxMs,
         beats: hook.beats,
         volley: input.tier === "half_field" && generic ? generic : undefined,
       };
@@ -480,6 +481,10 @@ export function sampleGenericCelebration(
 /** When the celebration is over, its confetti and fireworks included. */
 export const celebrationEndMs = (plan: CelebrationPlan): number =>
   Math.max(plan.startMs + plan.durationMs, plan.volley ? plan.volley.startMs + plan.volley.durationMs : 0);
+
+/** When the stage stops drawing it: its end, or the longest it may go on after the clip. */
+export const celebrationEpilogueEndMs = (plan: CelebrationPlan, clipDurationMs: number): number =>
+  Math.min(clipDurationMs + (plan.epilogueMaxMs ?? CELEBRATION_EPILOGUE_MAX_MS), celebrationEndMs(plan));
 
 /** The beat playing at `localMs`, how high the striker is off the ground and how far he has moved, metres. */
 export function signatureBeatAt<T extends Pick<SignatureBeat, "atMs" | "hopM" | "airMs" | "xM">>(

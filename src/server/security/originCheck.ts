@@ -9,7 +9,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 function isPublicHttpsHost(request: Request): boolean {
   try {
     const site = new URL(process.env.BETTER_AUTH_URL?.trim() ?? "");
-    return site.protocol === "https:" && request.headers.get("host")?.trim().toLowerCase() === site.host;
+    return site.protocol === "https:" && normalizeHost(request.headers.get("host") ?? "", "https:") === site.host;
   } catch {
     return false;
   }

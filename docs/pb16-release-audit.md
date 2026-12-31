@@ -28,7 +28,7 @@ One player went through the whole production build: Daily as a guest, sign in wi
 | WebKit, phone size | 54 to 60 FPS in most clips; Halfway Meteor Strike 51, No-Look / Rabona Wonder 45, the first clips 48 to 51 |
 | Whole Casual match | 58.6 FPS in Chrome (slowed down) and in WebKit at phone size, 59.4 in WebKit at desktop size |
 
-- Halfway Meteor Strike needs 7 to 8 ms of script per frame while the ball flies, spread over the pitch, the scene effects and Pixi. There is no single cause to remove, and a clip may not change its look without the owner. A physical phone decides whether it needs work.
+- Halfway Meteor Strike needs 7 to 8 ms of script per frame while the ball flies, spread over the pitch, the scene effects and Pixi. The bug hunt made the fire cheaper (about 10% less work per frame, the same picture), which adds only about 2 FPS. There is no single cause to remove, and a clip may not change its look without the owner. A physical phone decides whether it needs work.
 - First visit: about 70 requests and 3.9 MB. Drawings are now kept by the browser for an hour; before, the browser asked for each one again at every visit.
 
 ## 3. WebGPU
@@ -44,7 +44,7 @@ Same page, same slowed-down processor, one run each: WebGPU was equal or slower 
 | Secrets | None found in the files, the image or the git history |
 | Known holes in packages | `pnpm audit --prod`: none |
 | Requests from other sites | Refused (403) |
-| Too many requests | New: 20 logins, 60 matches, 600 other changes per visitor and minute |
+| Too many requests | New: 20 logins, 60 returns from Google, 60 matches, 600 other requests that write per visitor and minute |
 | Test tools | New: off in production (`/animation-lab`, `?debug=1`, free coins) |
 | Headers | New: no framing by other sites, no guessing of file types, no camera, microphone or location |
 | Cookies behind the proxy | Fixed: the login cookie is also removed when the proxy reports `http` |
@@ -66,4 +66,4 @@ Accepted, as decided in PB10: a guest can play the Daily and then play it again 
 | Web address | `shooz.albern.space`, decided 31 December 2026 |
 | Google client, `/privacy` | Waiting for the owner |
 
-Tests on the final code: 136 files, 2,360 passed, with PostgreSQL 14; the server tests also passed with PostgreSQL 17 earlier the same day. Two full rounds before it failed in 3 and 4 PostgreSQL files on the very busy Mac, because those files wait for each other longer than the limit of two minutes. The limit is now ten minutes.
+Tests after the Phase 4 bug hunt: 137 files, 2,378 passed, with PostgreSQL 14. On the PB16 code before it: 136 files, 2,360 passed; the server tests also passed with PostgreSQL 17 earlier the same day. Two full rounds before it failed in 3 and 4 PostgreSQL files on the very busy Mac, because those files wait for each other longer than the limit of two minutes. The limit is now ten minutes.

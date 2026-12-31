@@ -91,14 +91,23 @@ export interface WinterMusic {
   isPlaying(): boolean;
 }
 
-export function createWinterMusic(ctx: BaseAudioContext, output: AudioNode, noise: AudioBuffer): WinterMusic {
-  const fader = ctx.createGain();
-  const ducker = ctx.createGain();
-  fader.gain.value = SILENT;
-  fader.connect(ducker);
-  ducker.connect(output);
+/** One source of a note, with the time it is planned to play. */
+interface PlannedSource {
+  readonly source: AudioScheduledSourceNode;
+  readonly start: number;
+  readonly end: number;
+}
 
-  /** A filter that stays connected for the whole life of the tune. */
+/**
+ * The band for one stretch of music, from start to stop. A new stretch gets a new band, so the old one can
+ * fade out under it and never comes back up when the music starts again at once.
+ */
+function createBand(ctx: BaseAudioContext, output: AudioNode, noise: AudioBuffer) {
+  const fader = ctx.createGain();
+  fader.gain.value = SILENT;
+  fader.connect(output);
+
+  /** A filter that stays connected for the whole life of the band. */
   function filter(type: BiquadFilterType, frequency: number, q: number, dest: AudioNode) {
     const node = ctx.createBiquadFilter();
     node.type = type;
@@ -126,12 +135,7 @@ export function createWinterMusic(ctx: BaseAudioContext, output: AudioNode, nois
   feedback.connect(delay);
   sung.connect(echo);
 
-  const sounding = new Set<AudioScheduledSourceNode>();
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let level: MusicLevel | null = null;
-  /** The next note and the time its loop began, so a pause goes on where it stopped. */
-  let index = 0;
-  let loopStart = 0;
+  const planned = new Set<PlannedSource>();
 
   /** Runs its sources through one envelope and takes the note apart when it is over. */
   function sound(
@@ -148,15 +152,16 @@ export function createWinterMusic(ctx: BaseAudioContext, output: AudioNode, nois
     let playing = sources.length;
     for (const source of sources) {
       source.connect(gain);
-      sounding.add(source);
+      const plan = { source, start: at, end: at + length + 0.01 };
+      planned.add(plan);
       source.onended = () => {
-        sounding.delete(source);
+        planned.delete(plan);
         source.disconnect();
         playing -= 1;
         if (playing === 0) gain.disconnect();
       };
       source.start(at);
-      source.stop(at + length + 0.01);
+      source.stop(plan.end);
     }
   }
 
@@ -199,6 +204,45 @@ export function createWinterMusic(ctx: BaseAudioContext, output: AudioNode, nois
     }
   }
 
+  function fade(to: number, seconds: number) {
+    const now = ctx.currentTime;
+    fader.gain.cancelScheduledValues(now);
+    fader.gain.setTargetAtTime(to, now, seconds / 3);
+  }
+
+  return {
+    playNote,
+    fade,
+    /** Fades out for good: notes that have not begun never do, the others end no later than planned. */
+    retire() {
+      fade(SILENT, FADE_SECONDS);
+      const now = ctx.currentTime;
+      for (const { source, start, end } of planned) {
+        try {
+          source.stop(start > now ? now : Math.min(end, now + FADE_SECONDS));
+        } catch {
+          // One source that refuses must not keep the others sounding.
+        }
+      }
+      setTimeout(() => fader.disconnect(), FADE_SECONDS * 4000);
+    },
+  };
+}
+
+export function createWinterMusic(ctx: BaseAudioContext, output: AudioNode, noise: AudioBuffer): WinterMusic {
+  const ducker = ctx.createGain();
+  ducker.connect(output);
+
+  let band: ReturnType<typeof createBand> | null = null;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let level: MusicLevel | null = null;
+  /** The next note and the time its loop began, so a pause goes on where it stopped. */
+  let index = 0;
+  let loopStart = 0;
+  /** When this stretch plays its first note, and which note that is. */
+  let firstAt = 0;
+  let firstIndex = 0;
+
   function schedule() {
     const now = ctx.currentTime;
     for (;;) {
@@ -210,49 +254,54 @@ export function createWinterMusic(ctx: BaseAudioContext, output: AudioNode, nois
       const at = loopStart + note.step * WINTER_STEP_SECONDS;
       if (at > now + LOOKAHEAD_SECONDS) return;
       // A busy page may come back late: leave those notes out instead of playing them all at once.
-      if (at >= now) playNote(note, at);
+      if (at >= now) band?.playNote(note, at);
       index += 1;
     }
   }
 
-  function fade(to: number, seconds: number) {
-    const now = ctx.currentTime;
-    fader.gain.cancelScheduledValues(now);
-    fader.gain.setTargetAtTime(to, now, seconds / 3);
-  }
-
   function stop() {
-    if (timer === null) return;
+    if (!band) return;
     clearInterval(timer);
-    timer = null;
+    band.retire();
+    band = null;
     level = null;
-    fade(SILENT, FADE_SECONDS);
     const now = ctx.currentTime;
-    for (const source of sounding) source.stop(now + FADE_SECONDS);
-    // Notes planned ahead were cut before they sounded; go on from the bar that was playing.
-    const step = Math.max(0, Math.floor((now - loopStart) / WINTER_STEP_SECONDS)) % WINTER_LOOP_STEPS;
-    const bar = Math.floor(step / STEPS_PER_BAR) * STEPS_PER_BAR;
+    if (now < firstAt) {
+      index = firstIndex;
+      return;
+    }
+    // Notes planned ahead were cut before they sounded; go on from the bar that was playing. Near the end of
+    // the loop the next one is already planned, so the step can be negative: that is still the last bar.
+    const step = Math.floor((now - loopStart) / WINTER_STEP_SECONDS) % WINTER_LOOP_STEPS;
+    const bar = Math.floor(((step + WINTER_LOOP_STEPS) % WINTER_LOOP_STEPS) / STEPS_PER_BAR) * STEPS_PER_BAR;
     index = WINTER_NOTES.findIndex((note) => note.step >= bar);
   }
 
   return {
     start(next) {
-      if (timer !== null && level === next) return;
-      fade(MUSIC_LEVELS[next], timer === null ? FADE_SECONDS : 0.9);
+      if (band) {
+        if (level !== next) band.fade(MUSIC_LEVELS[next], 0.9);
+        level = next;
+        return;
+      }
+      band = createBand(ctx, ducker, noise);
+      band.fade(MUSIC_LEVELS[next], FADE_SECONDS);
       level = next;
-      if (timer !== null) return;
-      loopStart = ctx.currentTime + 0.1 - WINTER_NOTES[index]!.step * WINTER_STEP_SECONDS;
+      firstAt = ctx.currentTime + 0.1;
+      firstIndex = index % WINTER_NOTES.length;
+      index = firstIndex;
+      loopStart = firstAt - WINTER_NOTES[index]!.step * WINTER_STEP_SECONDS;
       timer = setInterval(schedule, TICK_MS);
       schedule();
     },
     stop,
     duck(seconds) {
-      if (timer === null) return;
+      if (!band) return;
       const now = ctx.currentTime;
       ducker.gain.cancelScheduledValues(now);
       ducker.gain.setTargetAtTime(0.25, now, 0.04);
       ducker.gain.setTargetAtTime(1, now + seconds, 0.4);
     },
-    isPlaying: () => timer !== null,
+    isPlaying: () => band !== null,
   };
 }

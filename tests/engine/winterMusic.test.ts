@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSoundEngine } from "@/engine/audio";
-import { WINTER_LOOP_STEPS, WINTER_NOTES, WINTER_STEP_SECONDS } from "@/engine/audio/winterMusic";
+import { createWinterMusic, WINTER_LOOP_STEPS, WINTER_NOTES, WINTER_STEP_SECONDS } from "@/engine/audio/winterMusic";
 
 class Param {
   value = 0;
@@ -15,11 +15,25 @@ class Param {
 /** Counts every sound source and remembers when it starts and stops. */
 function fakeContext() {
   const sources: { start: number; stop: number }[] = [];
-  const node = () => ({ connect: vi.fn(), disconnect: vi.fn(), gain: new Param(), frequency: new Param(), Q: new Param(), detune: new Param() });
+  let refusing = -1;
+  const nodes: { gain: Param; disconnect: ReturnType<typeof vi.fn> }[] = [];
+  const node = () => keep({ connect: vi.fn(), disconnect: vi.fn(), gain: new Param(), frequency: new Param(), Q: new Param(), detune: new Param() });
+  function keep<T extends (typeof nodes)[number]>(made: T): T {
+    nodes.push(made);
+    return made;
+  }
   const source = () => {
     const times = { start: NaN, stop: Infinity };
     sources.push(times);
-    return { ...node(), start: (at: number) => { times.start = at; }, stop: (at: number) => { times.stop = Math.min(times.stop, at); } };
+    const number = sources.length - 1;
+    return {
+      ...node(),
+      start: (at: number) => { times.start = at; },
+      stop: (at: number) => {
+        if (refusing === number) throw new DOMException("no", "InvalidStateError");
+        times.stop = Math.min(times.stop, at);
+      },
+    };
   };
   const ctx = Object.assign(new EventTarget(), {
     state: "running", currentTime: 0, sampleRate: 100, destination: node(),
@@ -29,7 +43,7 @@ function fakeContext() {
     createBuffer: (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
     createBufferSource: source, createOscillator: source,
   });
-  return { ctx, sources, audible: () => sources.filter((s) => s.stop > s.start && s.stop > ctx.currentTime).length };
+  return { ctx, sources, nodes, refuse: (number: number) => { refusing = number; }, audible: () => sources.filter((s) => s.stop > s.start && s.stop > ctx.currentTime).length };
 }
 
 async function rig() {
@@ -108,6 +122,88 @@ describe("the winter tune", () => {
     ctx.currentTime = 20;
     vi.advanceTimersByTime(250);
     expect(sources.slice(before).every((s) => s.start >= 20)).toBe(true);
+  });
+
+  it("changes between full and quiet without starting a bar again", async () => {
+    const { engine, sources, run } = await rig();
+    engine.setTheme("christmas");
+    engine.setMusic("full");
+    run(5);
+    const planned = sources.length;
+    const ends = sources.map((s) => s.stop);
+    engine.setMusic("quiet");
+    expect(sources).toHaveLength(planned);
+    expect(sources.map((s) => s.stop)).toEqual(ends);
+  });
+
+  it("keeps the old notes down when it stops and starts at once", async () => {
+    const { engine, ctx, sources, nodes, run } = await rig();
+    engine.setTheme("christmas");
+    engine.setMusic("full");
+    run(5);
+    const old = sources.map((s) => ({ ...s }));
+    const before = nodes.length;
+    engine.setMuted(true);
+    engine.setMuted(false);
+    sources.slice(0, old.length).forEach((s, i) => {
+      // What had not begun never does, and nothing lasts longer than planned.
+      if (old[i]!.start > ctx.currentTime) expect(s.stop).toBeLessThanOrEqual(s.start);
+      else expect(s.stop).toBeLessThanOrEqual(Math.min(old[i]!.stop, ctx.currentTime + 0.121));
+    });
+    // The gain that faded to silence is not turned up again: the new notes have their own.
+    const faded = nodes.slice(0, before).filter((n) => n.gain.setTargetAtTime.mock.lastCall?.[0] === 0.0001);
+    expect(faded.length).toBeGreaterThan(0);
+    vi.advanceTimersByTime(1000);
+    expect(faded.some((n) => n.disconnect.mock.calls.length > 0)).toBe(true);
+  });
+
+  it("stops everything even when one note refuses to stop", async () => {
+    const { engine, sources, run, ctx, refuse } = await rig();
+    engine.setTheme("christmas");
+    engine.setMusic("full");
+    run(5);
+    refuse(sources.findIndex((s) => s.stop > ctx.currentTime));
+    engine.setMusic("off");
+    expect(sources.filter((s) => s.stop > s.start && s.stop > ctx.currentTime + 0.121).length).toBeLessThanOrEqual(1);
+    const planned = sources.length;
+    run(3);
+    expect(sources).toHaveLength(planned);
+  });
+
+  it("goes on from the last bar when it pauses in the last second of the loop", async () => {
+    const { engine, sources, ctx } = await rig();
+    const music = createWinterMusic(ctx as unknown as BaseAudioContext, ctx.destination as unknown as AudioNode, {} as AudioBuffer);
+    void engine;
+    const firstNotes = (from: number) => {
+      const at = sources.slice(from).filter((s) => s.stop > s.start).map((s) => s.start);
+      return at.filter((t) => t - Math.min(...at) < 0.9).length;
+    };
+    music.start("full");
+    const opening = firstNotes(0);
+    music.stop();
+    // Stopped before the first note: the tune still opens with its first bar.
+    let from = sources.length;
+    music.start("full");
+    expect(firstNotes(from)).toBe(opening);
+    const loop = WINTER_LOOP_STEPS * WINTER_STEP_SECONDS;
+    while (ctx.currentTime < loop - 0.5) {
+      ctx.currentTime += 0.25;
+      vi.advanceTimersByTime(250);
+    }
+    music.stop();
+    from = sources.length;
+    const lastBar = WINTER_NOTES.filter((n) => n.step >= 31 * 8);
+    expect(lastBar.length).toBeGreaterThan(0);
+    music.start("full");
+    // The tune is one bar from its end, so the opening comes round 8 steps after the first note.
+    const again = ctx.currentTime + 0.1 + 8 * WINTER_STEP_SECONDS;
+    ctx.currentTime += 1;
+    vi.advanceTimersByTime(250);
+    const kicks = sources.slice(from).map((s) => s.start);
+    expect(kicks.some((at) => Math.abs(at - again) < 0.001)).toBe(true);
+    // The last bar rings the chorus bells; the first bar has none, so the bars differ in size.
+    expect(firstNotes(from)).not.toBe(opening);
+    music.stop();
   });
 
   it("is silent while the page is hidden and comes back after", async () => {

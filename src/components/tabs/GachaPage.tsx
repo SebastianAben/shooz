@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Play, Snowflake, Target, Ticket } from "lucide-react";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
@@ -65,6 +65,8 @@ const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
 const TRIO_MS = 6500;
 
 const DOUBLE_TAP_MS = 350;
+/** The longest a reload may wait for the next page. */
+const LEAVING_MS = 10_000;
 
 const priceOf = (skin: SkinDefinition) => GACHA_ECONOMY.shopPrices[skin.rarity];
 const plural = (n: number, one: string) => `${amount(n)} ${one}${n === 1 ? "" : "s"}`;
@@ -72,6 +74,8 @@ const plural = (n: number, one: string) => `${amount(n)} ${one}${n === 1 ? "" : 
 /** What the player reads when the server refuses or does not answer. */
 function describeFailure(error: unknown): { readonly text: string; readonly keepRequest: boolean } {
   if (error instanceof ApiRequestError && error.status > 0 && error.status < 500) {
+    // The first try may have been paid without an answer, so its id is kept.
+    if (error.status === 429) return { text: "Too many tries. Wait a minute: you never pay twice for one pull.", keepRequest: true };
     if (error.code === "WALLET_BUSY") return { text: "The club office is busy. Nothing was spent. Try again.", keepRequest: true };
     if (error.code === "BANNER_NOT_FOUND" || error.code === "OUT_OF_SEASON") {
       return { text: "The Christmas season is over. Nothing was spent.", keepRequest: false };
@@ -99,6 +103,8 @@ export function GachaPage({
     readonly key: number;
     readonly items: readonly RevealItem[];
     readonly pulled: 1 | 10 | null;
+    /** Where it came from: "Pull again" never spends on another banner. */
+    readonly bannerId: string | null;
     readonly host: Element;
   } | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -107,6 +113,9 @@ export function GachaPage({
   const [openPull, setOpenPull] = useState(readOpenPull);
   const sendingRef = useRef(false);
   const mountedRef = useRef(false);
+  /** The browser is closing the page, which cancels the request: that is not an answer. */
+  const leavingRef = useRef(false);
+  const bannerButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   const confirmAtRef = useRef(0);
 
   const byId = useMemo(() => new Map(skins.map((skin) => [skin.id, skin])), [skins]);
@@ -127,12 +136,13 @@ export function GachaPage({
   const payFor = useCallback((count: 1 | 10): { readonly payWith: GachaPayment; readonly price: string; readonly short: number } => {
     const tickets = banner.costGachaTickets * count;
     // Trying again costs what the open pull cost, and may have been paid already.
-    const open = openPull?.failed && openPull.request.count === count ? openPull.request.payWith : null;
+    const mine = openPull?.request.bannerId === banner.id || !banners.some(({ id }) => id === openPull?.request.bannerId);
+    const open = openPull?.failed && mine && openPull.request.count === count ? openPull.request.payWith : null;
     if (open === "shooz_coins") return { payWith: open, price: `${amount(banner.costShoozCoins * count)} coins`, short: 0 };
     if (open || (wallet && wallet.gachaTickets >= tickets)) return { payWith: "gacha_tickets", price: plural(tickets, "ticket"), short: 0 };
     const coins = banner.costShoozCoins * count;
     return { payWith: "shooz_coins", price: `${amount(coins)} coins`, short: Math.max(0, coins - (wallet?.shoozCoins ?? 0)) };
-  }, [banner, wallet, openPull]);
+  }, [banner, banners, wallet, openPull]);
 
   async function send<T>(call: () => Promise<T>, onFailure: (keepRequest: boolean) => void): Promise<T | null> {
     if (sendingRef.current) return null;
@@ -155,12 +165,13 @@ export function GachaPage({
     }
   }
 
-  const show = (items: readonly RevealItem[], pulled: 1 | 10 | null) =>
+  const show = (items: readonly RevealItem[], pulled: 1 | 10 | null, bannerId: string | null) =>
     // Outside the page, which lies under the header. Inside the shell, whose buttons click.
     setReveal((last) => ({
       key: (last?.key ?? 0) + 1,
       items,
       pulled,
+      bannerId,
       host: pageRef.current?.closest("[data-shell-mode]") ?? document.body,
     }));
 
@@ -177,7 +188,10 @@ export function GachaPage({
     keepOpen({ request, failed: false, playerTag });
     const answer: GachaPullResponse | null = await send(
       () => walletRepo.pull(request, playerTag),
-      (keepRequest) => settle(keepRequest ? { request, failed: true, playerTag } : null)
+      (keepRequest) => {
+        // Kept as unanswered, so the page asks for it by itself when it opens again.
+        if (!leavingRef.current) settle(keepRequest ? { request, failed: true, playerTag } : null);
+      }
     );
     if (!answer) return;
     onWalletChange(answer.wallet);
@@ -188,11 +202,20 @@ export function GachaPage({
       const skin = byId.get(skinId);
       return skin ? [{ skin, isNew, shardsAwarded }] : [];
     });
-    show(items, request.count);
+    // The player may have looked at another banner meanwhile, or come back after a reload.
+    if (banners.some(({ id }) => id === request.bannerId)) onSelectBanner(request.bannerId);
+    show(items, request.count, request.bannerId);
   };
-  // A pull that may have been paid goes first, whichever button is pressed.
+  // A pull that may have been paid goes first, whichever button is pressed. When it is for the other
+  // banner the player is taken there first, and pays for nothing they did not see.
   const pull = (count: 1 | 10) => {
     const open = readOpenPull();
+    const other = open && open.request.bannerId !== banner.id ? banners.find(({ id }) => id === open.request.bannerId) : null;
+    if (open && other) {
+      onSelectBanner(other.id);
+      setNotice(`Your last pull ×${open.request.count} here has no answer yet. Press Pull ×${open.request.count} to finish it: you never pay twice for one pull.`);
+      return;
+    }
     return open
       ? sendPull(open.request, open.playerTag)
       : sendPull({ bannerId: banner.id, count, payWith: payFor(count).payWith, requestId: createRequestId() });
@@ -203,10 +226,26 @@ export function GachaPage({
   });
   useEffect(() => {
     mountedRef.current = true;
+    let stayed: number | undefined;
+    const comeBack = () => { leavingRef.current = false; };
+    const leave = () => {
+      leavingRef.current = true;
+      // A link that only opens an app or a file fires "beforeunload" too, and the page stays.
+      window.clearTimeout(stayed);
+      stayed = window.setTimeout(comeBack, LEAVING_MS);
+    };
+    // Chrome cancels the request before "pagehide"; Safari on a phone only knows "pagehide".
+    window.addEventListener("beforeunload", leave);
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", comeBack);
     const open = readOpenPull();
     if (open && !open.failed) void sendPullRef.current(open.request, open.playerTag);
     return () => {
       mountedRef.current = false;
+      window.clearTimeout(stayed);
+      window.removeEventListener("beforeunload", leave);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", comeBack);
     };
   }, []);
 
@@ -227,7 +266,7 @@ export function GachaPage({
     if (!next) return;
     openPurchase.current = null;
     onWalletChange(next);
-    show([{ skin, isNew: true, shardsAwarded: 0 }], null);
+    show([{ skin, isNew: true, shardsAwarded: 0 }], null, null);
   };
 
   // Every skin takes its turn in front, Commons too, in an order that mixes the rarities.
@@ -278,9 +317,19 @@ export function GachaPage({
     };
   }, []);
 
+  const moveBanner = (event: KeyboardEvent) => {
+    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = banners[(banners.findIndex(({ id }) => id === banner.id) + step + banners.length) % banners.length]!;
+    onSelectBanner(next.id);
+    bannerButtons.current[next.id]?.focus();
+  };
+
   const one = payFor(1);
   const ten = payFor(10);
-  const again = reveal?.pulled ? payFor(reveal.pulled) : null;
+  // No second pull when the banner has closed since: the page shows another one then.
+  const again = reveal?.pulled && reveal.bannerId === banner.id ? payFor(reveal.pulled) : null;
   const starRarity = SKIN_RARITY_TOKENS[star.rarity];
   const starMove = celebrationName(star);
 
@@ -346,13 +395,15 @@ export function GachaPage({
 
         <div role="tabpanel" id="gacha-panel" aria-labelledby={`gacha-tab-${tab}`} className="tunnel__panel">
           {tab !== "shop" && banners.length > 1 ? (
-            <div role="radiogroup" aria-label="Banner" className="tunnel__banners">
+            <div role="radiogroup" aria-label="Banner" className="tunnel__banners" onKeyDown={moveBanner}>
               {banners.map(({ id, name, type }) => (
                 <button
                   key={id}
+                  ref={(element) => { bannerButtons.current[id] = element; }}
                   type="button"
                   role="radio"
                   aria-checked={id === banner.id}
+                  tabIndex={id === banner.id ? 0 : -1}
                   data-sfx="tap"
                   onClick={() => onSelectBanner(id)}
                   className="tactile-press"

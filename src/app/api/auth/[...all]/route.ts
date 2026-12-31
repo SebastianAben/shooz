@@ -35,6 +35,14 @@ function accountsOffResponse(): NextResponse {
   );
 }
 
+/** Google sent the player here, so there must be a page to see: the game, with the reason. */
+function backToGameResponse(): NextResponse {
+  return new NextResponse(null, {
+    status: 302,
+    headers: { Location: "/?error=sign_in_unavailable", "Cache-Control": "no-store" },
+  });
+}
+
 function normalizeSegments(all: readonly string[] | undefined): string {
   return (all ?? []).join("/");
 }
@@ -65,20 +73,14 @@ export async function GET(
   }
 
   try {
-    limitRequests(request, "login");
+    limitRequests(request, "callback");
     const auth = getAuthInstance();
     if (!auth) {
       return accountsOffResponse();
     }
     const authRes = await auth.handler(request);
     if (authRes.status >= 500) {
-      return new NextResponse(null, {
-        status: 302,
-        headers: {
-          Location: "/?error=sign_in_unavailable",
-          "Cache-Control": "no-store",
-        },
-      });
+      return backToGameResponse();
     }
     const extraCookies: string[] = [];
     if (responseSetsActiveSessionCookie(authRes)) {
@@ -88,7 +90,9 @@ export async function GET(
     }
     return cloneResponseWithCookies(authRes, extraCookies);
   } catch (error) {
-    return handleRouteError(error);
+    // Writes an unexpected error to the log.
+    handleRouteError(error);
+    return backToGameResponse();
   }
 }
 

@@ -113,6 +113,23 @@ describe("present", () => {
     expect((await t.service.getWallet(t.player)).gachaTickets).toBe(0);
   });
 
+  it("is saved whenever an answer shows it, also when a pull or an equip is only repeated", async () => {
+    const t = setup(Date.parse("2027-11-30T12:00:00Z"));
+    await t.give({ shoozCoins: 1000, gachaTickets: 0 });
+    const old = { bannerId: "all-star-mix", count: 1, payWith: "shooz_coins", requestId: randomUUID() } as const;
+    await t.service.pull(t.player, old);
+    t.clock.at = Date.parse("2027-12-01T12:00:00Z");
+    expect((await t.service.pull(t.player, old)).wallet.gachaTickets).toBe(CHRISTMAS_PRESENT_TICKETS);
+    t.clock.at = Date.parse("2028-01-16T00:00:00Z");
+    expect((await t.service.getWallet(t.player)).gachaTickets).toBe(CHRISTMAS_PRESENT_TICKETS);
+
+    const u = setup();
+    await u.give({ gachaTickets: 0 });
+    await u.service.equipSkin(u.player, createDefaultWallet().equippedSkinId);
+    u.clock.at = CLOSED;
+    expect((await u.service.getWallet(u.player)).gachaTickets).toBe(CHRISTMAS_PRESENT_TICKETS);
+  });
+
   it("is not given outside the season", async () => {
     const t = setup(CLOSED);
     await t.give({});

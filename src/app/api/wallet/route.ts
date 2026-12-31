@@ -5,7 +5,7 @@ import {
   resolvePlayer,
   runWithResolvedPlayer,
 } from "@/server/identity";
-import { isHttpsRequest } from "@/server/security";
+import { isHttpsRequest, limitRequests } from "@/server/security";
 import {
   getServerTriviaService,
   getSharedLocalTriviaStore,
@@ -23,6 +23,8 @@ const DEVICE_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
 export async function GET(request: NextRequest) {
   try {
+    // Reading can also close a match and pay it.
+    limitRequests(request, "write");
     const resolved = await resolvePlayer(request, { requirePlayer: true });
     return await runWithResolvedPlayer(resolved, async () => {
       const walletService = getServerWalletService();

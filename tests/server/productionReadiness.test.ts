@@ -3,6 +3,7 @@ import { GET as health } from "@/app/api/health/route";
 import AnimationLabPage from "@/app/animation-lab/page";
 import { isHttpsRequest } from "@/server/security";
 import { handleRouteError } from "@/server/trivia";
+import * as datasetLoader from "@/server/trivia/datasetLoader";
 import nextConfig from "../../next.config";
 
 vi.mock("@/prototypes/animation-lab/AnimationLabView", () => ({ AnimationLabView: () => null }));
@@ -37,6 +38,7 @@ describe("Ready for players", () => {
       new Request("http://127.0.0.1:3000/api/wallet", { headers: { host, "x-forwarded-proto": "http" } });
     vi.stubEnv("BETTER_AUTH_URL", "https://play.shooz.example");
     expect(isHttpsRequest(request("play.shooz.example"))).toBe(true);
+    expect(isHttpsRequest(request("play.shooz.example:443"))).toBe(true);
     expect(isHttpsRequest(request("192.168.0.101:3000"))).toBe(false);
     vi.stubEnv("BETTER_AUTH_URL", "http://play.shooz.example");
     expect(isHttpsRequest(request("play.shooz.example"))).toBe(false);
@@ -50,6 +52,13 @@ describe("Ready for players", () => {
     const down = await health();
     expect(down.status).toBe(503);
     expect(await down.json()).toEqual({ ok: false });
+  });
+
+  it("is not healthy when the question bank cannot fill a match", async () => {
+    vi.stubEnv("DATABASE_URL", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(datasetLoader, "loadCuratedDataset").mockReturnValue({ prompts: [], entities: [], isSyntheticFallback: false });
+    expect((await health()).status).toBe(503);
   });
 
   it("does not let another site put the game in a frame, and names no framework", async () => {

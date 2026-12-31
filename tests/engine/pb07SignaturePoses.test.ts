@@ -1,12 +1,14 @@
 /** PB07: a skin's own celebration poses, from the beats to the pictures the stage asks for. */
 import { describe, expect, it } from "vitest";
 import {
-  celebrationEndMs, createCelebrationSampleScratch, resolveCelebration, sampleCelebration, signatureBeatAt,
+  celebrationEndMs, celebrationEpilogueEndMs, createCelebrationSampleScratch, resolveCelebration, sampleCelebration, signatureBeatAt,
 } from "@/engine/stage/celebrationPlan";
 import { HYBRID_FACE_HEX, dropStampedMouth } from "@/engine/stage/hybrid/faceOverlay";
 import { PixelBuffer } from "@/engine/stage/pixelArtFactory";
 import { SIGNATURE_REGISTRY } from "@/engine/stage/signatureRegistry";
+import { hasBeak } from "@/engine/stage/skinAppearance";
 import { hasSignaturePoses, SIGNATURE_FRAME_PREFIX, type SignatureCell, type SignatureSheet } from "@/engine/stage/signatureSheet";
+import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 
 const plan = (family: string, signatureStartMs?: number) => resolveCelebration({
   animationId: signatureStartMs === undefined ? "screamer_30_yard_thunderbastard" : "half_field_center_circle_lob",
@@ -54,6 +56,21 @@ describe("PB07 signature poses", () => {
     const out = createCelebrationSampleScratch();
     expect(sampleCelebration(late, 1200, 320, false, out)).toBe(true);
     expect([out.confettiActive, out.signatureFrame]).toEqual([true, null]);
+  });
+
+  it("after #14 a Christmas celebration plays to its end and the other skins keep their limit", () => {
+    // #14 is 3500 ms long and its closing shot starts at 3270 ms.
+    const end = (family: string) => {
+      const late = plan(family, 3270);
+      return [celebrationEpilogueEndMs(late, 3500), celebrationEndMs(late)];
+    };
+    for (const family of ["xmas_bear", "xmas_imp", "xmas_heron", "xmas_snowman"]) expect(end(family)[0]).toBe(end(family)[1]);
+    for (const family of SIGNATURE_REGISTRY.keys()) if (!family.startsWith("xmas_")) expect(end(family)[0]).toBe(4500);
+  });
+
+  it("the Snow Keeper has a carrot nose instead of a mouth", () => {
+    expect(hasBeak(SKIN_ROSTER.find((s) => s.rig.celebrationFamily === "xmas_snowman")!.rig)).toBe(true);
+    expect(hasBeak(SKIN_ROSTER.find((s) => s.rig.celebrationFamily === "xmas_bear")!.rig)).toBe(false);
   });
 
   it("asks for the skin's own sheet only when every pose is there", () => {

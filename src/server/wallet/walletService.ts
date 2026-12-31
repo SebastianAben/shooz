@@ -155,6 +155,9 @@ export function createWalletService(
   /** Every change starts from the wallet with this season's present in it. */
   const opened = (existing: StoredWallet | null) =>
     withChristmasPresent(existing ?? createDefaultWallet(), seasonNow());
+  /** Nothing new was asked, but the present may be: what an answer shows is saved. */
+  const presentAdded = (existing: StoredWallet | null, wallet: StoredWallet) =>
+    existing !== null && wallet !== existing;
   const view = (wallet: StoredWallet) => toWalletView(wallet, seasonNow());
 
   async function creditMatchCoins(
@@ -176,7 +179,7 @@ export function createWalletService(
         return {
           wallet,
           value: { credited: false, wallet: view(wallet) },
-          changed: false,
+          changed: presentAdded(existing, wallet),
         };
       }
       const nextWallet: StoredWallet = {
@@ -223,7 +226,7 @@ export function createWalletService(
     try {
       return await store.updateWallet<WalletView>(deviceId, (existing) => {
         const wallet = opened(existing);
-        return { wallet, value: view(wallet), changed: existing !== null };
+        return { wallet, value: view(wallet), changed: presentAdded(existing, wallet) };
       });
     } catch (error) {
       if (isTriviaServiceError(error) && error.code === "WALLET_BUSY") return view(opened(stored));
@@ -257,7 +260,7 @@ export function createWalletService(
         return {
           wallet,
           value: view(wallet),
-          changed: false,
+          changed: presentAdded(existing, wallet),
         };
       }
       const nextWallet: StoredWallet = {
@@ -317,7 +320,7 @@ export function createWalletService(
               items: prior.items,
               wallet: view(wallet),
             },
-            changed: false,
+            changed: presentAdded(existing, wallet),
           };
         }
         throw new TriviaServiceError(
@@ -437,7 +440,7 @@ export function createWalletService(
           return {
             wallet,
             value: view(wallet),
-            changed: false,
+            changed: presentAdded(existing, wallet),
           };
         }
         throw new TriviaServiceError(

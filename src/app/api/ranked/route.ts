@@ -9,6 +9,7 @@ import {
   runWithResolvedPlayer,
   type ResolvedPlayer,
 } from "@/server/identity";
+import { limitRequests } from "@/server/security";
 import { loadRankedNews } from "@/server/ranked";
 import {
   getServerTriviaService,
@@ -21,6 +22,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
+    // Reading can also close a match and pay it.
+    limitRequests(request, "write");
     if (!getAuthConfig().enabled) {
       const resolved = await resolvePlayer(request).catch(() => null);
       const response = jsonNoStore<RankedStatus>(

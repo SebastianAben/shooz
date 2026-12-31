@@ -2,11 +2,11 @@ import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GachaPage } from "@/components/tabs/GachaPage";
-import { writeOpenPull } from "@/components/tabs/openPull";
+import { readOpenPull, writeOpenPull } from "@/components/tabs/openPull";
 import type { GachaPullItem, SkinRarity } from "@/contracts/skins";
 import type { WalletView } from "@/contracts/gacha";
 import { ApiRequestError } from "@/repositories/api";
-import { ALL_STAR_MIX, SKIN_ROSTER } from "@/repositories/local";
+import { ALL_STAR_MIX, gachaBannersAt, SKIN_ROSTER } from "@/repositories/local";
 import { createMemoryWallet } from "../helpers/memoryWallet";
 
 const tunnel = vi.hoisted(() => ({
@@ -39,9 +39,11 @@ function setup(start: Partial<WalletView> = {}, props: Partial<Parameters<typeof
   function Host() {
     const [wallet, setWallet] = useState<WalletView | null>(memory.current());
     const [goal, setGoal] = useState<string | null>(null);
+    const [bannerId, setBannerId] = useState<string | null>(null);
+    const banners = props.banners ?? [ALL_STAR_MIX];
     return (
       <GachaPage
-        skins={SKIN_ROSTER} banners={[ALL_STAR_MIX]} banner={ALL_STAR_MIX} onSelectBanner={vi.fn()} wallet={wallet} walletRepo={memory.repo}
+        skins={SKIN_ROSTER} banners={banners} banner={banners.find(({ id }) => id === bannerId) ?? banners.at(-1)!} onSelectBanner={setBannerId} wallet={wallet} walletRepo={memory.repo}
         onWalletChange={setWallet} onReloadWallet={async () => setWallet(await memory.repo.getWallet())}
         onEquip={onEquip} goalSkinId={goal} onSelectGoal={setGoal} quickReveal={false} onToggleQuickReveal={vi.fn()}
         theme="matchday" reducedMotion={false} onCue={vi.fn()} onShards={onShards} {...props}
@@ -54,6 +56,7 @@ function setup(start: Partial<WalletView> = {}, props: Partial<Parameters<typeof
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  writeOpenPull(null);
   tunnel.scenes.length = 0;
   tunnel.settle.length = 0;
   tunnel.skip.mockClear();
@@ -130,6 +133,11 @@ it("repeats a pull without an answer under the same id, and a refused one under 
   repo.pull.mockRejectedValueOnce(new ApiRequestError(0, "REQUEST_TIMEOUT", "slow"));
   fireEvent.click(pullButton(1));
   expect((await screen.findByRole("alert")).textContent).toContain("you never pay twice");
+  // The request limit says nothing about the first try.
+  repo.pull.mockRejectedValueOnce(new ApiRequestError(429, "TOO_MANY_REQUESTS", "wait"));
+  await waitFor(() => expect(pullButton(1).disabled).toBe(false));
+  fireEvent.click(pullButton(1));
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Wait a minute"));
   repo.pull.mockRejectedValueOnce(new ApiRequestError(409, "NOT_ENOUGH_TICKETS", "no"));
   await waitFor(() => expect(pullButton(1).disabled).toBe(false));
   fireEvent.click(pullButton(1));
@@ -137,9 +145,9 @@ it("repeats a pull without an answer under the same id, and a refused one under 
   repo.pull.mockRejectedValueOnce(new ApiRequestError(409, "NOT_ENOUGH_TICKETS", "no"));
   await waitFor(() => expect(pullButton(1).disabled).toBe(false));
   fireEvent.click(pullButton(1));
-  await waitFor(() => expect(repo.pull).toHaveBeenCalledTimes(3));
-  expect(ids()[1]).toBe(ids()[0]);
-  expect(ids()[2]).not.toBe(ids()[1]);
+  await waitFor(() => expect(repo.pull).toHaveBeenCalledTimes(4));
+  expect([ids()[1], ids()[2]]).toEqual([ids()[0], ids()[0]]);
+  expect(ids()[3]).not.toBe(ids()[0]);
 });
 
 it("tries a lost ticket pull again as the same pull, though the ticket is gone and there are no coins", async () => {
@@ -218,4 +226,77 @@ it("asks again for a pull under the player who made it, before anything else is 
   writeOpenPull({ request, failed: false }, "pt_guest");
   const { repo } = setup({ shoozCoins: 300 });
   await waitFor(() => expect(repo.pull).toHaveBeenCalledWith(request, "pt_guest"));
+});
+
+const TWO_BANNERS = gachaBannersAt(new Date("2026-12-25T12:00:00Z"));
+const CHRISTMAS = TWO_BANNERS.at(-1)!;
+const radio = (name: string) => screen.getByRole("radio", { name });
+
+it("pulls again on the banner of the reveal, also when the player looked at the other one meanwhile", async () => {
+  expect(TWO_BANNERS).toHaveLength(2);
+  const { repo, current } = setup({ gachaTickets: 5 }, { banners: TWO_BANNERS });
+  let answer = () => {};
+  repo.pull.mockImplementation(() => new Promise((resolve) => {
+    answer = () => resolve({ items: [item("skin-penguin", "C", false, 10)], wallet: current() });
+  }));
+  fireEvent.click(radio(ALL_STAR_MIX.name));
+  fireEvent.click(pullButton(1));
+  fireEvent.click(radio(CHRISTMAS.name));
+  await act(async () => answer());
+  await screen.findByTestId("gacha-reveal");
+  settle();
+  await pause();
+  fireEvent.click(await screen.findByRole("button", { name: /^Pull again/ }));
+  await waitFor(() => expect(repo.pull).toHaveBeenCalledTimes(2));
+  expect(repo.pull.mock.calls.map(([request]) => request.bannerId)).toEqual([ALL_STAR_MIX.id, ALL_STAR_MIX.id]);
+});
+
+it("offers no second pull when the banner has closed since", async () => {
+  const banners = [...TWO_BANNERS];
+  const { repo, change } = setup({ gachaTickets: 5 }, { banners });
+  repo.pull.mockImplementation(async () => {
+    banners.pop();
+    return { items: [item("skin-penguin", "C", false, 10)], wallet: change({ gachaTickets: 4 }) };
+  });
+  fireEvent.click(pullButton(1));
+  await screen.findByTestId("gacha-reveal");
+  settle();
+  expect(screen.queryByRole("button", { name: /^Pull again/ })).toBeNull();
+});
+
+it("shows the banner of an unanswered pull before it is sent again", async () => {
+  const { repo } = setup({ gachaTickets: 5 }, { banners: TWO_BANNERS });
+  repo.pull.mockRejectedValueOnce(new ApiRequestError(0, "NETWORK", "lost"));
+  fireEvent.click(radio(ALL_STAR_MIX.name));
+  fireEvent.click(pullButton(1));
+  await screen.findByRole("alert");
+  await waitFor(() => expect(pullButton(1).disabled).toBe(false));
+  fireEvent.click(radio(CHRISTMAS.name));
+  fireEvent.click(pullButton(1));
+  expect(repo.pull).toHaveBeenCalledTimes(1);
+  expect(radio(ALL_STAR_MIX.name).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("alert").textContent).toContain("Your last pull ×1 here has no answer yet");
+  fireEvent.click(pullButton(1));
+  await waitFor(() => expect(repo.pull).toHaveBeenCalledTimes(2));
+  expect(repo.pull.mock.calls[1]).toEqual(repo.pull.mock.calls[0]);
+});
+
+it.each(["beforeunload", "pagehide"])("keeps a pull that a reload cut off as unanswered, not as failed (%s)", async (event) => {
+  const { repo } = setup();
+  let cut = () => {};
+  repo.pull.mockImplementation(() => new Promise((_, reject) => { cut = () => reject(new ApiRequestError(0, "NETWORK", "cancelled")); }));
+  fireEvent.click(pullButton(1));
+  fireEvent(window, new Event(event));
+  await act(async () => cut());
+  expect(readOpenPull(null)?.failed).toBe(false);
+});
+
+it("moves between the banners with the arrow keys", () => {
+  setup({}, { banners: TWO_BANNERS });
+  const first = radio(CHRISTMAS.name);
+  first.focus();
+  fireEvent.keyDown(first, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(radio(ALL_STAR_MIX.name));
+  expect(radio(ALL_STAR_MIX.name).getAttribute("aria-checked")).toBe("true");
+  expect(radio(CHRISTMAS.name).tabIndex).toBe(-1);
 });

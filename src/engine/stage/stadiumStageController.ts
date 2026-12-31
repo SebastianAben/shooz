@@ -24,8 +24,7 @@ import {
 import type { CelebrationPlan, SignatureCelebrationRegistry } from "@/contracts/celebrations";
 import { KNEE_SLIDE_PX_PER_M } from "./kneeSlide";
 import {
-  CELEBRATION_EPILOGUE_MAX_MS,
-  celebrationEndMs,
+  celebrationEpilogueEndMs,
   createCelebrationSampleScratch,
   resolveCelebration,
   sampleCelebration,
@@ -339,6 +338,13 @@ const IDLE_STRIKER_POS: PitchPoint = { xM: 0, yM: 0, zM: 17.5 };
 const IDLE_BALL_POS: PitchPoint = { xM: 0.45, yM: 0.11, zM: 17.0 };
 const IDLE_KEEPER_POS: PitchPoint = { xM: 0, yM: 0, zM: 0.8 };
 
+function samePresent(a: PresentTargetConfig, b: PresentTargetConfig): boolean {
+  return a.mode === b.mode && a.scaleFactor === b.scaleFactor
+    && a.backbufferWidth === b.backbufferWidth && a.backbufferHeight === b.backbufferHeight
+    && a.window.x === b.window.x && a.window.y === b.window.y
+    && a.window.width === b.window.width && a.window.height === b.window.height;
+}
+
 export class StadiumStageController {
   private app: Application | null = null;
   private initPromise: Promise<void> | null = null;
@@ -597,19 +603,7 @@ export class StadiumStageController {
     }
 
     const next = resolvePresentTargetConfig(fit);
-    const unchanged =
-      next.mode === this.presentConfig.mode &&
-      next.scaleFactor === this.presentConfig.scaleFactor &&
-      next.backbufferWidth === this.presentConfig.backbufferWidth &&
-      next.backbufferHeight === this.presentConfig.backbufferHeight &&
-      next.window.x === this.presentConfig.window.x &&
-      next.window.y === this.presentConfig.window.y &&
-      next.window.width === this.presentConfig.window.width &&
-      next.window.height === this.presentConfig.window.height;
-
-    if (unchanged) {
-      return;
-    }
+    if (samePresent(next, this.presentConfig)) return;
 
     this.presentConfig = next;
     this.applyPresentPipeline();
@@ -677,6 +671,7 @@ export class StadiumStageController {
           const head = skinArtOf(this.state.equippedRig);
           if (head) this.skinArt = await loadSkinArt(head, loadImageToPixelBufferRaw);
           if (this.isDestroyed) return;
+          if (head && !this.skinArt) this.missingHeads.add(head);
           this.optionAStrikerCache = new OptionAStrikerTextureCache(loadedOptionA);
           this.changeKeeperKit();
           this.optionAWrapTail = buildOptionAWrapTailTextures();
@@ -2417,6 +2412,8 @@ export class StadiumStageController {
               ? "animating_miss"
               : "animating_goal",
         };
+      } else if (this.epilogue && !recovered.isPaused) {
+        recovered = { ...recovered, phase: "celebrating" };
       }
       this.state = recovered;
       this.emitState();
@@ -2424,12 +2421,7 @@ export class StadiumStageController {
 
     if (this.pendingFit) {
       const next = resolvePresentTargetConfig(this.pendingFit);
-      const changed =
-        next.mode !== this.presentConfig.mode ||
-        next.scaleFactor !== this.presentConfig.scaleFactor ||
-        next.backbufferWidth !== this.presentConfig.backbufferWidth ||
-        next.backbufferHeight !== this.presentConfig.backbufferHeight;
-      if (changed) {
+      if (!samePresent(next, this.presentConfig)) {
         this.presentConfig = next;
         this.applyPresentPipeline();
       }
@@ -3026,7 +3018,7 @@ export class StadiumStageController {
       const completedOutcome = anim.outcome;
       const celebPlan = anim.celebrationPlan;
       const celebEndMs = celebPlan
-        ? Math.min(timeline.durationMs + CELEBRATION_EPILOGUE_MAX_MS, celebrationEndMs(celebPlan))
+        ? celebrationEpilogueEndMs(celebPlan, timeline.durationMs)
         : 0;
       const needsEpilogue =
         celebPlan !== null && celebEndMs > timeline.durationMs + FIXED_TICK_MS;

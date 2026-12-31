@@ -5,11 +5,13 @@ import { TriviaServiceError } from "@/server/wallet/serviceError";
  * numbers leave room for a crowd: one player sends about 10 changes a minute.
  */
 export const RATE_LIMITS = {
-  /** Starting a login and coming back from Google. */
+  /** Starting a login. */
   login: 20,
+  /** Coming back from Google. Apart, so a login that was allowed to start can also end. */
+  callback: 60,
   /** New matches. Each one is a row in the database. */
   match: 60,
-  /** Everything else that changes something. */
+  /** Everything else that changes something, also reading the wallet: that can pay a match. */
   write: 600,
 } as const;
 
@@ -25,6 +27,8 @@ const holder = globalThis as unknown as {
 /** An IPv6 home gets a whole /64, so only the first half of the address says who it is. */
 function visitorKey(address: string): string {
   if (!address.includes(":")) return address;
+  const ipv4 = /^::ffff:(.+)$/i.exec(address);
+  if (ipv4) return ipv4[1]!;
   const [head = "", tail] = address.toLowerCase().split("::");
   const groups = head ? head.split(":") : [];
   if (tail !== undefined) {

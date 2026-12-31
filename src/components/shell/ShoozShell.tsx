@@ -527,7 +527,7 @@ export function ShoozShell({
     void prefsRepo.getPreferences().then((prefs) => {
       if (cancelled || prefs.christmasPresentSeen === presentSeason) return;
       void prefsRepo.savePreferences({ christmasPresentSeen: presentSeason });
-      showToast(`Merry Christmas! ${CHRISTMAS_PRESENT_TICKETS} Gacha Tickets are in your wallet.`);
+      showToast(`Merry Christmas! ${CHRISTMAS_PRESENT_TICKETS} Gacha Tickets are in your wallet.`, true);
     });
     return () => {
       cancelled = true;
@@ -795,8 +795,9 @@ export function ShoozShell({
   const musicLevel = !prefsHydrated || musicOff ? "off" : flow.isInMatch ? "quiet" : "full";
   useEffect(() => {
     soundEngine.setMusic(musicLevel);
-    return () => soundEngine.setMusic("off");
   }, [soundEngine, musicLevel]);
+  // Only when the game closes: stopping between two levels would start the bar again.
+  useEffect(() => () => soundEngine.setMusic("off"), [soundEngine]);
 
   // Hydrate local Daily progress on mount
   useEffect(() => {

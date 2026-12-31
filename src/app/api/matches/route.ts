@@ -125,18 +125,6 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
       );
     }
 
-    let packId: string | undefined;
-    if (body.packId !== undefined) {
-      if (typeof body.packId !== "string") {
-        throw new TriviaServiceError(
-          400,
-          "INVALID_PACK_ID",
-          "packId must be a string."
-        );
-      }
-      packId = body.packId;
-    }
-
     // Legacy tabs may send clientId in the body; header wins and accounts ignore both.
     const fallbackGuestDeviceId =
       body.mode === "daily" &&
@@ -167,7 +155,6 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
           mode === "casual" && Array.isArray(recentPromptIds)
             ? recentPromptIds
             : undefined,
-        packId: mode === "ranked" ? undefined : packId,
       })
     );
 

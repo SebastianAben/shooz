@@ -4,7 +4,7 @@
  * Host nodes are only borrowed: `hold` remembers what they looked like and `destroy` puts it back.
  */
 import { Container, Graphics, Sprite } from "pixi.js";
-import { PixelBuffer } from "../../pixelArtFactory";
+import { createDynamicPixelSurface, flushPixelSurface, PixelBuffer } from "../../pixelArtFactory";
 import { sceneDepth, type SceneActor } from "../../hybrid/scenes/types";
 import {
   ballAt,
@@ -108,39 +108,58 @@ const FIRE = [
   { hex: 0xffb83a, k: 0.58, fade: 0.85 },
   { hex: 0xfff2b4, k: 0.34, fade: 0.8 },
 ] as const;
-/** Blobs melted together: one run of pixels per row and colour, however many blobs lie on it. */
-function fire(brush: Brush, blobs: readonly Blob[]): void {
-  brush.flush();
-  for (const { hex, k, fade } of FIRE) {
-    const spans = new Map<number, [number, number][]>();
-    for (const b of blobs) {
-      const r = b.r * (k - fade * b.age);
-      if (r <= 0.45) continue;
-      const R = Math.round(r),
-        cx = Math.round(b.x),
-        cy = Math.round(b.y);
-      for (let dy = -R; dy <= R; dy += 1) {
-        const y = cy + dy;
-        if (y < -12 || y > 380) continue;
-        const w = Math.floor(Math.sqrt((R + 0.35) ** 2 - dy * dy));
-        const row = spans.get(y);
-        if (row) row.push([cx - w, cx + w + 1]);
-        else spans.set(y, [[cx - w, cx + w + 1]]);
-      }
-    }
-    for (const [y, row] of spans) {
-      row.sort((a, b) => a[0] - b[0]);
-      let [from, to] = row[0]!;
-      for (const [a, b] of row) {
-        if (a > to) {
-          brush.box(from, y, to - from, 1, hex);
-          from = a;
+/** The rows and columns a flame may cover: the picture plus room for the camera shake. */
+const FLAME = { x: -24, y: -12, w: 688, h: 393 };
+/** 0xRRGGBB as one opaque pixel of a little-endian RGBA buffer. */
+const opaque = (hex: number) => (0xff000000 | ((hex & 255) << 16) | (hex & 0xff00) | (hex >> 16)) >>> 0;
+/**
+ * Blobs melted together, colour over colour. They are written into one picture: as rectangles this was
+ * thousands of one-pixel rows in every frame, too much for a phone.
+ */
+class Flame {
+  private readonly surface = createDynamicPixelSurface(FLAME.w, FLAME.h);
+  private readonly pixels = new Uint32Array(this.surface.buf.data.buffer);
+  readonly sprite = new Sprite(this.surface.texture);
+  /** The rows the last flame covered: they are the only ones to wipe. */
+  private drawn: [number, number] = [0, 0];
+  constructor() {
+    this.sprite.position.set(FLAME.x, FLAME.y);
+    this.sprite.visible = false;
+  }
+  draw(blobs: readonly Blob[]): void {
+    const [oldFrom, oldTo] = this.drawn;
+    this.pixels.fill(0, oldFrom * FLAME.w, oldTo * FLAME.w);
+    let first: number = FLAME.h,
+      last = 0;
+    for (const { hex, k, fade } of FIRE) {
+      const color = opaque(hex);
+      for (const b of blobs) {
+        const r = b.r * (k - fade * b.age);
+        if (r <= 0.45) continue;
+        const R = Math.round(r),
+          cx = Math.round(b.x) - FLAME.x,
+          cy = Math.round(b.y) - FLAME.y,
+          end = Math.min(R, FLAME.h - 1 - cy);
+        first = Math.min(first, Math.max(0, cy - R));
+        last = Math.max(last, cy + end + 1);
+        for (let dy = Math.max(-R, -cy); dy <= end; dy += 1) {
+          const w = Math.floor(Math.sqrt((R + 0.35) ** 2 - dy * dy)),
+            row = (cy + dy) * FLAME.w,
+            from = Math.max(0, cx - w),
+            to = Math.min(FLAME.w, cx + w + 1);
+          if (from < to) this.pixels.fill(color, row + from, row + to);
         }
-        to = Math.max(to, b);
       }
-      brush.box(from, y, to - from, 1, hex);
     }
-    brush.flush();
+    this.drawn = first < last ? [first, last] : [0, 0];
+    // An empty range next to a used one: take the used one alone.
+    const from = oldFrom < oldTo ? Math.min(oldFrom, this.drawn[0]) : this.drawn[0];
+    flushPixelSurface(this.surface, first < last ? [from, Math.max(oldTo, last)] : [oldFrom, oldTo]);
+    this.sprite.visible = true;
+  }
+  destroy(): void {
+    this.sprite.destroy();
+    this.surface.texture.destroy(true);
   }
 }
 
@@ -237,6 +256,11 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
   world.addChildAt(ground.g, world.getChildIndex(pool.g) + 1);
   world.addChild(over.g);
   pool.g.blendMode = "add";
+  // A flame burns under everything else its layer draws.
+  const airFlame = new Flame(),
+    backFlame = new Flame();
+  const airLayer = new Container({ children: [airFlame.sprite, air.g] }),
+    backLayer = new Container({ children: [backFlame.sprite, back.g] });
 
   const held = new Map<Container, Held>();
   /** Borrow one property of a node the scene does not own. */
@@ -398,7 +422,7 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
         age: 0.1 + 0.25 * rnd(i),
       });
     }
-    fire(air, blobs);
+    airFlame.draw(blobs);
     if (u > 0.45) bolts(over, p.x, p.y, R * 0.8, 18 + 30 * u, t, 3);
   }
 
@@ -472,7 +496,7 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
       }
       blobs.push({ x: p.x, y: p.y, r: R * 1.05, age: 0 });
     }
-    fire(air, blobs);
+    airFlame.draw(blobs);
     if (!rm && ms < 1890) bolts(near > 0.25 ? back : air, p.x, p.y, R, Math.min(110, Math.max(12, 1.5 * p.s)), t, 4);
     const floor = b.z > -0.5 ? project(cam, b.x, 0, b.z) : null;
     if (floor)
@@ -577,7 +601,7 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
         if (q) blobs.push({ x: q.x, y: q.y, r: (0.36 - 0.26 * v) * s * u, age: 0.1 + 0.7 * v });
       }
     }
-    fire(back, blobs);
+    backFlame.draw(blobs);
   }
 
   /** Two boot furrows of torn turf from the catch to where he sits. */
@@ -722,10 +746,11 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
       const cam = frame.camera,
         turf = theme === "christmas" ? "christmas" : "matchday";
       for (const { g } of brushes) g.clear();
+      for (const flame of [airFlame, backFlame]) flame.sprite.visible = false;
       const behind = frame.ball.z < -0.1 ? inNet : onPitch;
-      for (const { g } of [air, back]) if (g.parent !== behind) behind.addChild(g);
-      air.g.zIndex = sceneDepth(frame.ball.z) + 2;
-      back.g.zIndex = sceneDepth(frame.keeper.z) - 1;
+      for (const node of [airLayer, backLayer]) if (node.parent !== behind) behind.addChild(node);
+      airLayer.zIndex = sceneDepth(frame.ball.z) + 2;
+      backLayer.zIndex = sceneDepth(frame.keeper.z) - 1;
       light(context);
       for (const man of frame.actors) {
         const node = face(cam, man);
@@ -757,6 +782,8 @@ export const createScene14Fx: SceneFxFactory = (tools) => {
       for (const [node, was] of held) if (!node.destroyed) Object.assign(node, was);
       held.clear();
       for (const { g } of brushes) g.destroy();
+      for (const flame of [airFlame, backFlame]) flame.destroy();
+      for (const node of [airLayer, backLayer]) node.destroy();
     },
   };
 };

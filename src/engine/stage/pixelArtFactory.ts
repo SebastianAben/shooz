@@ -1566,14 +1566,23 @@ export function createDynamicPixelSurface(
   return { edgePad, canvas, buf, texture, ctx, imageData };
 }
 
-export function flushPixelSurface(surface: DynamicPixelSurface): void {
+/** Shows what was drawn; `rows` (from, to) saves work when the rest of an unpadded surface is unchanged. */
+export function flushPixelSurface(surface: DynamicPixelSurface, rows?: readonly [number, number]): void {
   const { ctx, imageData } = surface;
   if (!ctx || !imageData) {
     return;
   }
-  if (surface.edgePad === 0) imageData.data.set(surface.buf.data);
-  else copyWithMirroredEdges(surface.buf, imageData.data, surface.edgePad);
-  ctx.putImageData(imageData, 0, 0);
+  if (rows && surface.edgePad === 0) {
+    const [from, to] = rows;
+    const line = surface.buf.width * 4;
+    if (from >= to) return;
+    imageData.data.set(surface.buf.data.subarray(from * line, to * line), from * line);
+    ctx.putImageData(imageData, 0, 0, 0, from, surface.buf.width, to - from);
+  } else {
+    if (surface.edgePad === 0) imageData.data.set(surface.buf.data);
+    else copyWithMirroredEdges(surface.buf, imageData.data, surface.edgePad);
+    ctx.putImageData(imageData, 0, 0);
+  }
   surface.texture.source.update();
 }
 

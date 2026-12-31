@@ -82,8 +82,8 @@ export function unknownSkinLayers(rig: ModularSpriteRigSpec): readonly string[] 
   ];
 }
 
-/** A beak is the skin's mouth, so its faces are eyes only. */
-export const isBeakHead = (head: SkinHead): boolean => head === "penguin" || head === "red_heron" || head === "snow_heron";
+/** A beak is the skin's mouth, and a carrot nose sits where a mouth would be, so these faces are eyes only. */
+export const isBeakHead = (head: SkinHead): boolean => head === "penguin" || head === "red_heron" || head === "snow_heron" || head === "snow_keeper";
 export const hasBeak = (rig: ModularSpriteRigSpec | null): boolean => isBeakHead(resolveSkinAppearance(rig).head);
 
 /** The two body builds have their own baked sheets, shadows and rig measurements. */

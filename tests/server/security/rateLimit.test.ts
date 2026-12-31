@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { POST as signIn } from "@/app/api/auth/[...all]/route";
+import { GET as comeBack, POST as signIn } from "@/app/api/auth/[...all]/route";
+import { GET as readWallet } from "@/app/api/wallet/route";
 import { withSameOrigin } from "@/server/security";
 import { RATE_LIMITS, limitRequests, resetRateLimitsForTesting } from "@/server/security/rateLimit";
 
@@ -39,6 +40,26 @@ describe("Request limits per visitor", () => {
     use(RATE_LIMITS.login, "2001:db8:0:7::1");
     expect(() => use(1, "2001:0db8:0000:0007:aaaa:bbbb:cccc:dddd")).toThrow();
     expect(() => use(1, "2001:db8:0:8::1")).not.toThrow();
+  });
+
+  it("keeps IPv4 visitors apart when they are written as IPv6", () => {
+    use(RATE_LIMITS.login, "::ffff:192.0.2.1");
+    expect(() => use(1, "192.0.2.1")).toThrow();
+    expect(() => use(1, "::ffff:198.51.100.7")).not.toThrow();
+  });
+
+  it("also covers reading the wallet, which can save a present or pay a match", async () => {
+    use(RATE_LIMITS.write, "203.0.113.7", "write");
+    expect((await readWallet(from("203.0.113.7"))).status).toBe(429);
+  });
+
+  it("sends a player who comes back from Google too often to the game, not to a page of code", async () => {
+    use(RATE_LIMITS.callback, "203.0.113.7", "callback");
+    const back = await comeBack(
+      new NextRequest("http://localhost/api/auth/callback/google?code=x&state=y", { headers: { "cf-connecting-ip": "203.0.113.7" } }),
+      { params: Promise.resolve({ all: ["callback", "google"] }) }
+    );
+    expect([back.status, back.headers.get("location")]).toEqual([302, "/?error=sign_in_unavailable"]);
   });
 
   it("does nothing without the setting or without the header, so nobody is counted together", () => {

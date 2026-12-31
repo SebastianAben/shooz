@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { quietSeason } from "../../helpers/quietSeason";
 import { GACHA_ECONOMY } from "@/contracts/gacha";
 import { GOAL_TIER_BASE_POINTS, MATCH_CONFIG, type GoalTier } from "@/contracts/game";
 import { calculateShoozCoinsReward } from "@/engine/match/casualBonus";
@@ -135,7 +136,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
     const dir = makeTempDir();
     const walletFile = join(dir, "wallets.json");
     const walletStore = createLocalWalletStore({ persistFilePath: walletFile });
-    const wallet = createWalletService({ store: walletStore });
+    const wallet = createWalletService({ now: quietSeason, store: walletStore });
     const dataset = buildDataset(16);
     const service = createServerTriviaService({
       dataset,
@@ -194,7 +195,7 @@ describe("Match & Wallet integration + PB08 coin rule", () => {
       persistFilePath: walletFile,
       lockWaitTimeoutMs: 30,
     });
-    const wallet = createWalletService({ store: walletStore });
+    const wallet = createWalletService({ now: quietSeason, store: walletStore });
     const triviaStore = createLocalServerStore({ persistFilePath: triviaFile });
     const service = createServerTriviaService({
       dataset,

@@ -5,6 +5,7 @@ import type {
   AccountStatus,
   GuestPreview,
 } from "@/contracts/account";
+import { CHRISTMAS_PRESENT_TICKETS, christmasSeasonAt } from "@/contracts/christmasSeason";
 import { GACHA_ECONOMY } from "@/contracts/gacha";
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import {
@@ -20,7 +21,7 @@ import {
   type WalletRow,
 } from "@/db";
 import { TriviaServiceError, isTriviaServiceError } from "@/server/wallet/serviceError";
-import { createDefaultWallet } from "@/server/wallet/walletStore";
+import { countChristmasPresents, createDefaultWallet, withChristmasPresent } from "@/server/wallet/walletStore";
 import {
   DISPLAY_NAME_CHANGE_COOLDOWN_MS,
   generateSuggestedDisplayName,
@@ -89,14 +90,15 @@ function mapAccountDbError(area: string, error: unknown): never {
 function isUntouchedDefaultWallet(row: WalletRow | undefined): boolean {
   if (!row) return true;
   const def = createDefaultWallet();
+  const presents = countChristmasPresents(row.paidMatchIds);
   if (
     row.shoozCoins !== def.shoozCoins ||
-    row.gachaTickets !== def.gachaTickets ||
+    row.gachaTickets !== def.gachaTickets + presents * CHRISTMAS_PRESENT_TICKETS ||
     row.jerseyShards !== def.jerseyShards ||
     row.equippedSkinId !== def.equippedSkinId ||
     row.ownedSkinIds.length !== 1 ||
     row.ownedSkinIds[0] !== GACHA_ECONOMY.starterSkinId ||
-    row.paidMatchIds.length > 0 ||
+    row.paidMatchIds.length > presents ||
     row.recentRequests.length > 0
   ) {
     return false;
@@ -161,9 +163,14 @@ async function loadGuestPreview(
   }
 
   const def = createDefaultWallet();
+  // The same number of tickets as on the screen behind it, also before the present is saved.
+  const withSeasonPresent = withChristmasPresent(
+    { ...def, gachaTickets: walletRow?.gachaTickets ?? def.gachaTickets, paidMatchIds: walletRow?.paidMatchIds ?? [] },
+    christmasSeasonAt(new Date())
+  );
   return {
     shoozCoins: walletRow?.shoozCoins ?? def.shoozCoins,
-    gachaTickets: walletRow?.gachaTickets ?? def.gachaTickets,
+    gachaTickets: withSeasonPresent.gachaTickets,
     jerseyShards: walletRow?.jerseyShards ?? def.jerseyShards,
     ownedSkinIds: walletRow ? [...walletRow.ownedSkinIds] : [...def.ownedSkinIds],
     equippedSkinId: walletRow?.equippedSkinId ?? def.equippedSkinId,

@@ -21,6 +21,8 @@ export interface UserPreferences {
   /** The skin the player saves Jersey Shards for. */
   readonly goalSkinId?: string | null;
   readonly quickReveal?: boolean;
+  /** The season whose present this device has already announced. */
+  readonly christmasPresentSeen?: string;
   readonly updatedAtIso: string;
 }
 

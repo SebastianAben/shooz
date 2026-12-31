@@ -1373,6 +1373,24 @@ body {
   color: var(--shooz-gold);
 }
 
+.tunnel__banners { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tunnel__banners > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1px solid var(--shooz-border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--shooz-bg-raised);
+  color: var(--shooz-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.tunnel__banners > button[aria-checked="true"] { border-color: var(--shooz-gold); color: var(--shooz-gold); }
+
 /* The padding keeps focus rings inside the scroll box. */
 .tunnel__panel {
   display: flex;

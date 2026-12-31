@@ -14,7 +14,10 @@ import {
 import type { LabBoneName } from "../../src/prototypes/animation-lab/labChoreography";
 
 export type MascotHead = "imp" | "wildcat" | "sky_seven" | "penguin" | "samba_star" | "cool_blue" | "gorilla" | "dino_blast"
-  | "blue_lion" | "royal_guard" | "boxer_imp" | "red_heron";
+  | "blue_lion" | "royal_guard" | "boxer_imp" | "red_heron"
+  | "santa_bear" | "jingle_imp" | "snow_heron" | "snow_keeper";
+/** Heads that sit on the stout bear instead of the ordinary human figure. */
+export const STOUT_HEADS: ReadonlySet<string> = new Set(["santa_bear"]);
 type Ramp = readonly [string, string, string, string];
 type Vec3 = readonly [number, number, number];
 
@@ -108,6 +111,44 @@ const MASCOT_RAMPS: Readonly<Record<MascotHead, Partial<Record<MatIdValue, Ramp>
     // Yellow feet.
     [MAT_ID.BOOTS_DARK]: ["#80520C", "#BC8018", "#E8AE2C", "#FCD868"],
   },
+  // PB15. The bear keeps his own fur; the hat, its fur and the gold use ids he has no other use for.
+  santa_bear: {
+    [MAT_ID.SKIN]: ["#6E0F1C", "#A81A26", "#D93034", "#F6785E"],
+    [MAT_ID.HAIR]: ["#9AA6BE", "#D2DAE6", "#F2F5F8", "#FFFFFF"],
+    [MAT_ID.KEEPER_GLOVE]: ["#8E5E12", "#CC9420", "#F6C840", "#FFEFA0"],
+  },
+  jingle_imp: {
+    [MAT_ID.SKIN]: ["#6B1238", "#A81F48", "#DB4460", "#F79A94"],
+    [MAT_ID.HAIR]: ["#150A18", "#2A1228", "#44203C", "#6A3A58"],
+    [MAT_ID.BEAR_MUZZLE]: ["#8C5A34", "#CFA05C", "#F3DC9C", "#FFF4CE"],
+    // Hat.
+    [MAT_ID.BEAR_FUR]: ["#0C3A2C", "#17664A", "#2A9A66", "#7ED69A"],
+    // Bell.
+    [MAT_ID.KEEPER_GLOVE]: ["#8E5E12", "#CC9420", "#F6C840", "#FFEFA0"],
+    // The red of the candy cane.
+    [MAT_ID.BEAR_NOSE_CLAW]: ["#7A1020", "#B81C2C", "#E83A3E", "#FF8A78"],
+  },
+  snow_heron: {
+    [MAT_ID.SKIN]: ["#7E8CA8", "#BCC8DA", "#E8EEF4", "#FFFFFF"],
+    // Knitted hat and scarf.
+    [MAT_ID.HAIR]: ["#6E0F24", "#AC1C30", "#DE3A40", "#F88672"],
+    // Wing tips.
+    [MAT_ID.BEAR_MUZZLE]: ["#2C5C86", "#4A92BE", "#84C8E6", "#C8ECF8"],
+    [MAT_ID.BEAR_NOSE_CLAW]: ["#94600C", "#D49418", "#F8C434", "#FFE88C"],
+    [MAT_ID.BOOTS_DARK]: ["#80520C", "#BC8018", "#E8AE2C", "#FCD868"],
+  },
+  snow_keeper: {
+    // Snow.
+    [MAT_ID.SKIN]: ["#8496B4", "#C0CEE2", "#EAF1F8", "#FFFFFF"],
+    // Top hat.
+    [MAT_ID.HAIR]: ["#0D0F18", "#1C2030", "#30374C", "#5A6684"],
+    // Carrot.
+    [MAT_ID.BEAR_NOSE_CLAW]: ["#A04410", "#DE6A14", "#FF9428", "#FFC46C"],
+    // Scarf and hat band.
+    [MAT_ID.BEAR_FUR]: ["#0C3A2C", "#17664A", "#2A9A66", "#7ED69A"],
+    // Keeper's gloves.
+    [MAT_ID.KEEPER_GLOVE]: ["#8E5E12", "#CC9420", "#F6C840", "#FFEFA0"],
+  },
 };
 
 export const mascotRamps = (head: MascotHead) => ({ ...PALETTE_RAMPS, ...MASCOT_RAMPS[head] });
@@ -153,15 +194,86 @@ export function attachMascotHead(
   };
 
   // Neck: same place and width as the human one, so the collar line does not move.
-  add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12), SKIN, [0, 0.02, 0]);
+  if (!STOUT_HEADS.has(head)) add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12), SKIN, [0, 0.02, 0]);
 
-  if (head === "imp" || head === "boxer_imp") {
+  const { BEAR_FUR: CLOTH, KEEPER_GLOVE: GOLD, COLLAR_TRIM: WHITE } = MAT_ID;
+  /** A soft pointed hat: a tapering tube along `path`, closed at the brim. */
+  const floppy = (path: readonly Vec3[], r: readonly [number, number], id: MatIdValue) => {
+    const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p)));
+    for (let i = 0; i <= 22; i += 1) {
+      const t = i / 22;
+      const p = curve.getPoint(t);
+      add(ball(r[0] + (r[1] - r[0]) * t), id, [p.x, p.y, p.z]);
+    }
+  };
+
+  if (head === "santa_bear") {
+    // The bear's own head stays; everything here is put on top of it.
+    plain.length = 0;
+    add(new THREE.TorusGeometry(0.106, 0.034, 10, 26), HAIR, [0, 0.285, 0.004], [Math.PI / 2 - 0.1, 0, 0.04]);
+    floppy([[0, 0.295, 0.006], [0.018, 0.36, 0.012], [0.095, 0.378, 0.02], [0.155, 0.322, 0.03]], [0.1, 0.03], SKIN);
+    add(ball(0.044), HAIR, [0.17, 0.284, 0.034]);
+    // Beard under the muzzle and along the cheeks.
+    for (const [x, y, z, r] of [
+      [0, 0.055, -0.13, 0.062], [-0.06, 0.07, -0.115, 0.05], [0.06, 0.07, -0.115, 0.05],
+      [-0.105, 0.105, -0.085, 0.042], [0.105, 0.105, -0.085, 0.042],
+    ] as const) add(ball(r), HAIR, [x, y, z]);
+    // Belt with a gold buckle.
+    add(new THREE.TorusGeometry(0.205, 0.03, 8, 30), MAT_ID.BOOTS_DARK, [0, -0.01, 0], [Math.PI / 2, 0, 0], [1.08, 0.94, 1.2], "spine");
+    add(new THREE.BoxGeometry(0.1, 0.085, 0.04), GOLD, [0, -0.01, -0.212], undefined, undefined, "spine");
+  } else if (head === "snow_keeper") {
+    // One round snowball, carrot, scarf, top hat a little to one side.
+    add(ball(0.15), SKIN, [0, 0.148, 0], undefined, [1.02, 0.98, 1]);
+    add(cone(0.03, 0.15, 12), NOSE, [0.0, 0.125, -0.205], [-Math.PI / 2 - 0.05, 0, 0]);
+    const lean: Vec3 = [0, 0, -0.14];
+    add(new THREE.CylinderGeometry(0.15, 0.155, 0.022, 28), HAIR, [0.012, 0.25, 0.004], lean);
+    add(new THREE.CylinderGeometry(0.104, 0.1, 0.125, 24), HAIR, [0.022, 0.318, 0.006], lean);
+    add(new THREE.CylinderGeometry(0.105, 0.105, 0.034, 24), CLOTH, [0.016, 0.276, 0.005], lean);
+    // Scarf: on the chest, because the head can come off.
+    add(new THREE.TorusGeometry(0.1, 0.04, 10, 26), CLOTH, [0, 0.232, -0.004], [Math.PI / 2 - 0.12, 0, 0], [1.12, 1.05, 1], "chest");
+    add(new THREE.BoxGeometry(0.07, 0.2, 0.03), CLOTH, [-0.095, 0.1, -0.168], [0.1, 0, -0.1], undefined, "chest");
+    // Long sleeves and keeper's gloves.
+    for (const side of ["foreArmL", "foreArmR"] as const) {
+      const inward = side === "foreArmL" ? 1 : -1;
+      plain.push(...meshes(side).slice(1));
+      add(new THREE.CylinderGeometry(0.052, 0.049, 0.2, 14), MAT_ID.KIT_CORAL, [0, -0.09, 0], undefined, undefined, side);
+      add(ball(0.054), MAT_ID.KIT_CORAL, [0, 0, 0], undefined, undefined, side);
+      add(new THREE.CylinderGeometry(0.062, 0.054, 0.2, 14), MAT_ID.KIT_CORAL, [0, -0.17, 0], undefined, undefined, side === "foreArmL" ? "upperArmL" : "upperArmR");
+      add(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 14), WHITE, [inward * 0.004, -0.205, 0], undefined, undefined, side);
+      add(ball(0.066), GOLD, [inward * 0.008, -0.268, -0.006], undefined, [0.92, 1.12, 0.8], side);
+    }
+  } else if (head === "snow_heron") {
+    // Long neck, narrow head, dagger beak; knitted hat with a bobble and a scarf.
+    add(new THREE.CylinderGeometry(0.056, 0.064, 0.14, 14), SKIN, [0, 0.055, 0]);
+    add(ball(0.124), SKIN, [0, 0.168, 0], undefined, [0.96, 1.06, 1]);
+    add(cone(0.034, 0.2, 14), NOSE, [0, 0.108, -0.195], [-Math.PI / 2 - 0.12, 0, 0], [1.1, 1, 0.8]);
+    add(ball(0.132), HAIR, [0, 0.224, 0.012], undefined, [0.98, 0.86, 1]);
+    add(new THREE.TorusGeometry(0.122, 0.028, 10, 28), WHITE, [0, 0.222, 0.004], [Math.PI / 2 - 0.16, 0, 0]);
+    add(ball(0.046), WHITE, [0, 0.352, 0.016]);
+    add(new THREE.TorusGeometry(0.088, 0.036, 10, 26), HAIR, [0, 0.03, 0], [Math.PI / 2 - 0.1, 0, 0], [1.05, 1.05, 1]);
+    add(new THREE.BoxGeometry(0.066, 0.19, 0.03), HAIR, [0.085, -0.09, -0.15], [0.12, 0, 0.1]);
+    add(new THREE.BoxGeometry(0.068, 0.036, 0.034), WHITE, [0.093, -0.165, -0.142], [0.12, 0, 0.1]);
+    for (const side of ["foreArmL", "foreArmR"] as const) {
+      const inward = side === "foreArmL" ? 1 : -1;
+      plain.push(...meshes(side).slice(1));
+      add(ball(0.155), SKIN, [inward * 0.018, -0.13, 0], undefined, [0.4, 1, 0.22], side);
+      for (const [x, y, h] of [[0.022, -0.25, 0.1], [-0.006, -0.265, 0.11], [0.048, -0.225, 0.09]] as const) {
+        add(cone(0.026, h, 8), LIGHT, [inward * x, y, 0], [Math.PI, 0, 0], [1, 1, 0.6], side);
+      }
+    }
+  } else if (head === "imp" || head === "boxer_imp" || head === "jingle_imp") {
+    if (head === "jingle_imp") {
+      // Elf hat between the horns, its tip and bell over one side.
+      add(new THREE.TorusGeometry(0.108, 0.027, 10, 28), WHITE, [0, 0.262, 0.012], [Math.PI / 2 - 0.14, 0, 0]);
+      floppy([[0, 0.262, 0.014], [-0.01, 0.318, 0.022], [-0.07, 0.35, 0.035], [-0.15, 0.3, 0.05]], [0.098, 0.026], CLOTH);
+      add(ball(0.036), GOLD, [-0.168, 0.264, 0.052]);
+    }
     add(ball(0.136), SKIN, [0, 0.145, 0], undefined, [0.98, 1.04, 0.98]);
     // Short slicked-back hair; the sweep ends in a widow's peak on the forehead.
     add(ball(0.141), HAIR, [0, 0.176, 0.034], undefined, [0.96, 0.92, 0.98]);
     brow(0.145, 0.142, [80, 34], [0.075, 0.018]);
-    // The boxer's horns are shorter: the headguard already makes his head big.
-    const tip = head === "boxer_imp" ? 0.375 : 0.415;
+    // Shorter under a headguard or a hat, which already make the head big.
+    const tip = head === "imp" ? 0.415 : 0.375;
     for (const s of [-1, 1] as const) {
       // Horn: one smooth taper that leaves the skull sideways and turns up.
       const from = new THREE.Vector3(s * 0.07, 0.25, 0);
@@ -385,6 +497,23 @@ export function attachMascotHead(
   };
 }
 
+/** The present Santa Bear holds up in one pose. */
+export function addGift(rig: CharacterRigInstance, materials: Readonly<Record<MatIdValue, THREE.Material>>): THREE.Group {
+  const group = new THREE.Group();
+  const box = (w: number, h: number, d: number, id: MatIdValue, y = 0) => {
+    const geom = new THREE.BoxGeometry(w, h, d);
+    rig.disposables.push(geom);
+    const m = new THREE.Mesh(geom, materials[id]);
+    m.position.y = y;
+    group.add(m);
+  };
+  box(0.42, 0.25, 0.26, MAT_ID.KEEPER_GLOVE);
+  box(0.075, 0.258, 0.268, MAT_ID.SKIN);
+  box(0.12, 0.06, 0.08, MAT_ID.SKIN, 0.155);
+  rig.bones.chest.add(group);
+  return group;
+}
+
 /** Things only a skin's own celebration poses need. The session that calls this bakes nothing else. */
 export function addSignatureProps(
   rig: CharacterRigInstance,
@@ -412,6 +541,16 @@ export function addSignatureProps(
       const [fx, fy] = [x * Math.cos(turn), -0.262 + x * Math.sin(turn)];
       add("foreArmR", rod(0.016, h), GOLD, [fx, fy, -0.44 - h / 2], up);
       add("foreArmR", cone(0.038, 0.09), GOLD, [fx, fy, -0.47 - h], up);
+    }
+  }
+  if (skin === "jingle_imp") {
+    // Candy cane in the right fist, white with red bands: long shaft down, hook on top.
+    const { COLLAR_TRIM: WHITE, BEAR_NOSE_CLAW: RED } = MAT_ID;
+    const up: Vec3 = [-Math.PI / 2, 0, 0];
+    for (let i = 0; i < 14; i += 1) add("foreArmR", rod(0.026, 0.082), i % 2 ? RED : WHITE, [0, -0.262, 0.72 - i * 0.08], up);
+    for (let i = 0; i <= 10; i += 1) {
+      const a = (i / 10) * Math.PI;
+      add("foreArmR", new THREE.SphereGeometry(0.029, 10, 8), Math.floor(i / 2) % 2 ? WHITE : RED, [0.1 - Math.cos(a) * 0.1, -0.262, -0.33 - Math.sin(a) * 0.12]);
     }
   }
   if (skin === "wildcat" || skin === "blue_lion") {

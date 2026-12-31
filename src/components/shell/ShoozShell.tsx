@@ -39,6 +39,8 @@ import {
   type WalletRepository,
   type WalletView,
 } from "@/contracts/gacha";
+import { CHRISTMAS_PRESENT_TICKETS } from "@/contracts/christmasSeason";
+import { skinsOnShow } from "@/components/tabs/festiveSkins";
 import type { AccountRepository, AccountStatus } from "@/contracts/account";
 import type { SkinDefinition } from "@/contracts/skins";
 import {
@@ -116,7 +118,7 @@ import {
 import {
   LOCAL_DAILY_PROGRESS_STORAGE_KEY,
   LOCAL_PREFERENCES_STORAGE_KEY,
-  ALL_STAR_MIX,
+  gachaBannersAt,
   SKIN_ROSTER,
   applyDailyCompletion,
   createLocalDailyProgressRepository,
@@ -387,6 +389,18 @@ export function ShoozShell({
 
   const activeDailyDateUtc = utcClock.todayKey;
 
+  // On the server's day, so the browser and the server close the season at the same midnight.
+  const banners = useMemo(() => gachaBannersAt(new Date(`${activeDailyDateUtc}T00:00:00.000Z`)), [activeDailyDateUtc]);
+  const inSeason = banners.some(({ type }) => type === "christmas_limited");
+  const [bannerId, setBannerId] = useState<string | null>(null);
+  // The limited banner is the news, so it opens first.
+  const gachaBanner = banners.find(({ id }) => id === bannerId) ?? banners.at(-1)!;
+  const keptFestive = SKIN_ROSTER
+    .filter(({ id, isSeasonalChristmas }) => isSeasonalChristmas && (id === selectedSkinId || wallet?.ownedSkinIds.includes(id)))
+    .map(({ id }) => id).join();
+  // The Locker Room is built again for a new list, so the list only changes with what is on it.
+  const shownSkins = useMemo(() => skinsOnShow(SKIN_ROSTER, inSeason, keptFestive.split(",")), [inSeason, keptFestive]);
+
   const todayDailyEntry = useMemo(() => {
     const localEntry = dailyProgress.completedByDateUtc[activeDailyDateUtc];
     if (localEntry && !localEntry.provisional) {
@@ -501,6 +515,21 @@ export function ShoozShell({
     } while (changes !== walletChangesRef.current);
     applyWallet(next);
   }, [walletRepo, applyWallet]);
+
+  // Said once per device and season. The server put the tickets in.
+  const presentSeason = wallet?.christmasPresent;
+  useEffect(() => {
+    if (!presentSeason) return;
+    let cancelled = false;
+    void prefsRepo.getPreferences().then((prefs) => {
+      if (cancelled || prefs.christmasPresentSeen === presentSeason) return;
+      void prefsRepo.savePreferences({ christmasPresentSeen: presentSeason });
+      showToast(`Merry Christmas! ${CHRISTMAS_PRESENT_TICKETS} Gacha Tickets are in your wallet.`);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [presentSeason, prefsRepo, showToast]);
 
   const refreshDailyStatus = useCallback(async (requestedDate?: string) => {
     if (typeof triviaRepo.getDailyStatus !== "function") {
@@ -1421,12 +1450,15 @@ export function ShoozShell({
         ) : activeTab === "locker_room" ? (
           <div key="locker_room" className="shell-page shell-page--locker">
             <LockerRoomPreview
-              skins={SKIN_ROSTER}
+              skins={shownSkins}
               equippedSkin={equippedSkin}
               ownedSkinIds={wallet?.ownedSkinIds ?? null}
               onSelectSkin={handleSelectSkin}
               onCelebrate={handleCelebrate}
-              onOpenGacha={() => openTab("gacha")}
+              onOpenGacha={(skin) => {
+                setBannerId(banners.find(({ poolSkinIds }) => poolSkinIds.includes(skin.id))?.id ?? null);
+                openTab("gacha");
+              }}
               initialTrySkinId={trySkinId}
               filter={lockerFilter}
               onFilterChange={setLockerFilter}
@@ -1440,7 +1472,7 @@ export function ShoozShell({
             <ProfilePage
               account={account}
               getProfile={accountRepo.getProfile}
-              skins={SKIN_ROSTER}
+              skins={shownSkins}
               equippedSkin={equippedSkin}
               ownedSkinIds={wallet?.ownedSkinIds ?? null}
               theme={theme}
@@ -1453,7 +1485,9 @@ export function ShoozShell({
           <div key="gacha" className="shell-page shell-page--tunnel">
             <GachaPage
               skins={SKIN_ROSTER}
-              banner={ALL_STAR_MIX}
+              banners={banners}
+              banner={gachaBanner}
+              onSelectBanner={setBannerId}
               wallet={wallet}
               walletRepo={walletRepo}
               onWalletChange={applyWallet}

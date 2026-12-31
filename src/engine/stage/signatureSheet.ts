@@ -13,7 +13,7 @@ export const SIGNATURE_FRAME_PREFIX = "sig_";
 export const SIGNATURE_FULL_HEIGHT = 116;
 
 /** Skins whose sheet ships. Any other skin with a signature keeps the generic celebrations. */
-export const SHIPPED_SIGNATURES: readonly SkinHead[] = ["sky_seven", "penguin", "samba_star", "cool_blue", "gorilla", "dino_blast", "human", "bear", "blue_lion", "royal_guard", "boxer_imp", "red_heron", "imp", "wildcat"];
+export const SHIPPED_SIGNATURES: readonly SkinHead[] = ["sky_seven", "penguin", "samba_star", "cool_blue", "gorilla", "dino_blast", "human", "bear", "blue_lion", "royal_guard", "boxer_imp", "red_heron", "imp", "wildcat", "santa_bear", "jingle_imp", "snow_heron", "snow_keeper"];
 
 type Pair = readonly [number, number];
 /** One pose: where it is on the sheet, its kit measurements, and head and hands from the ground point. */

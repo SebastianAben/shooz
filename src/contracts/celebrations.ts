@@ -31,6 +31,10 @@ export const SIGNATURE_CELEBRATION_IDS = [
   "paw_swipe",
   "knockout_drop",
   "one_leg_zen",
+  "ho_ho_ho",
+  "candy_cane_strut",
+  "snow_angel",
+  "head_save",
 ] as const;
 
 export type SignatureCelebrationId = (typeof SIGNATURE_CELEBRATION_IDS)[number];

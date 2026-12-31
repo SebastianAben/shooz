@@ -108,7 +108,7 @@ describe("executeGachaPulls — pity promises, missing Legendary, duplicates, an
   });
 
   it("lifts the 50th pull without Legendary+ to Legendary, picks a missing Legendary, and resets both counters", () => {
-    const allSsrIds = SKIN_ROSTER.filter((s) => s.rarity === "SSR").map((s) => s.id);
+    const allSsrIds = SKIN_ROSTER.filter((s) => s.rarity === "SSR" && !s.isSeasonalChristmas).map((s) => s.id);
     expect(allSsrIds.length).toBeGreaterThanOrEqual(3);
     const ownedSsr = allSsrIds.slice(0, allSsrIds.length - 1);
     const missingSsr = allSsrIds[allSsrIds.length - 1]!;
@@ -188,7 +188,7 @@ describe("executeGachaPulls — pity promises, missing Legendary, duplicates, an
     });
 
     // Natural SSR (9500 in [9400, 9900)) on 50th pull -> not lifted (triggeredPity='none'), still picks missing SSR
-    const allSsrIds = SKIN_ROSTER.filter((s) => s.rarity === "SSR").map((s) => s.id);
+    const allSsrIds = SKIN_ROSTER.filter((s) => s.rarity === "SSR" && !s.isSeasonalChristmas).map((s) => s.id);
     const missingSsr = allSsrIds[allSsrIds.length - 1]!;
     const naturalSsrOn50 = executeGachaPulls({
       banner: ALL_STAR_MIX,

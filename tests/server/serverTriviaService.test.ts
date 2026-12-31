@@ -509,6 +509,6 @@ describe("serverTriviaService", () => {
     const match = await service.createMatch({ mode: "casual", theme: "christmas" });
     expect(match.prompts).toHaveLength(7);
     expect(match.prompts.filter((p) => p.category === "christmas_special"))
-      .toHaveLength(3);
+      .toHaveLength(2);
   });
 });

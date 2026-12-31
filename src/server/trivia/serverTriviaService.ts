@@ -803,6 +803,9 @@ function shuffleWithRng<T>(items: readonly T[], rng: () => number): T[] {
   return copy;
 }
 
+/** Festive questions in a Casual match of the winter theme. */
+const FESTIVE_SLOTS = 2;
+
 function isFestivePrompt(prompt: CuratedPromptRecord): boolean {
   return (
     prompt.festivePool === true ||
@@ -1137,12 +1140,16 @@ export function createServerTriviaService(
             (normalizedPack === "christmas" && isFestivePrompt(prompt))
         ), rng).slice(0, remainingCount);
       } else if (theme === "christmas") {
-        const festiveSlots = Math.max(0, 3 - chosen.filter(isFestivePrompt).length);
+        const festiveSlots = Math.max(0, FESTIVE_SLOTS - chosen.filter(isFestivePrompt).length);
         preferred = shuffleWithRng(group.filter(isFestivePrompt), rng)
           .slice(0, Math.min(festiveSlots, remainingCount));
       }
       const preferredIds = new Set(preferred.map(({ id }) => id));
-      const rest = shuffleWithRng(group.filter(({ id }) => !preferredIds.has(id)), rng);
+      const others = shuffleWithRng(group.filter(({ id }) => !preferredIds.has(id)), rng);
+      // In the winter theme a third festive question only fills a hole.
+      const rest = theme === "christmas" && !normalizedPack
+        ? [...others.filter((prompt) => !isFestivePrompt(prompt)), ...others.filter(isFestivePrompt)]
+        : others;
       chosen.push(...preferred, ...rest.slice(0, remainingCount - preferred.length));
     }
 

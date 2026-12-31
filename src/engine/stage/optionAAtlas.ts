@@ -301,17 +301,23 @@ export function recolorOptionAFrameBuffer(
     const secondaryRgb = buildHueShiftedKitRamp(rig.jerseySecondaryHex).map(hexToRgb);
     const stripedKit = isOptionAStripedKit(rig);
 
+    // Red and white candy stripes swallow a number of either colour, so it sits on a plain patch.
+    const patch = rig.jerseyLayer === "jersey_candy_stripes" && frameMeta.showNumber
+      ? { x: mirrored ? cell - 1 - frameMeta.nx : frameMeta.nx, y: frameMeta.ny, halfW: options.smallArt ? 7 : 10, h: options.smallArt ? 9 : 12 }
+      : null;
+
     const data = cellBuf.data;
     for (let y = 0; y < cell; y += 1) {
       for (let x = 0; x < cell; x += 1) {
         const idx = (y * cell + x) * 4;
         if ((data[idx + 3] ?? 0) < 128) continue;
         const packed = packRgbKey(data[idx]!, data[idx + 1]!, data[idx + 2]!);
+        const onPatch = patch !== null && Math.abs(x - patch.x) <= patch.halfW && y >= patch.y - 2 && y < patch.y + patch.h;
 
         const jerseyBand = OPTION_A_JERSEY_CORAL_PACKED_INDEX.get(packed);
         if (jerseyBand !== undefined) {
           const useSecondary =
-            stripedKit && (((Math.floor((x - stripeX) / stripePx) % 2) + 2) % 2) === 1;
+            stripedKit && !onPatch && (((Math.floor((x - stripeX) / stripePx) % 2) + 2) % 2) === 1;
           const col = (useSecondary ? secondaryRgb : primaryRgb)[jerseyBand]!;
           data[idx] = col.r;
           data[idx + 1] = col.g;

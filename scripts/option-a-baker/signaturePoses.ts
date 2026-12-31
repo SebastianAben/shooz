@@ -7,13 +7,42 @@ import type { MascotHead } from "./mascotHeads";
 
 export type SignatureSkin = MascotHead | "playmaker" | "bear";
 /** `look`: pitch, yaw and roll of the head in the world (0,180,0 = straight at us), whatever the body does. */
-export type SignaturePoses = ReadonlyArray<readonly [id: string, pose: AuthoredPoseDef, look?: readonly [number, number, number]]>;
+/** `headAt`: metres the head has moved from the neck. `gift`: metres from the chest to the present he holds. */
+export interface PoseExtra { readonly headAt?: readonly [number, number, number]; readonly gift?: readonly [number, number, number] }
+export type SignaturePoses = ReadonlyArray<readonly [id: string, pose: AuthoredPoseDef, look?: readonly [number, number, number], extra?: PoseExtra]>;
 
 /** The full-size sprite of #10-#12, and the two sizes of the closing shots of #13 and #14. */
 export const SIGNATURE_HEIGHTS = [116, 78, 76] as const;
 
 const p = parsePoseRow;
 export const SIGNATURE_POSES: Partial<Record<SignatureSkin, SignaturePoses>> = {
+  // Ho Ho Ho: both paws on the belly, laughs, then holds up a present.
+  santa_bear: [
+    ["sig_laugh_a", p("-0.04 | 6,180,0 10 8 12 | 34,0,-34 84,-52,0 34,0,34 84,52,0 | 12,0,-20 -20 8 | 12,0,20 -20 8")],
+    ["sig_laugh_b", p("-0.07 | -4,180,0 -6 -4 2 | 40,0,-34 84,-52,0 40,0,34 84,52,0 | 20,0,-20 -36 14 | 20,0,20 -36 14")],
+    ["sig_gift", p("0 | 2,180,0 4 4 10 | 164,0,-20 6 164,0,20 6 | 4,0,-16 -8 4 | 4,0,16 -8 4"), undefined, { gift: [0, 0.87, -0.06] }],
+  ],
+  // Candy Cane Strut: cane up, across, then leans on it with his legs crossed.
+  jingle_imp: [
+    ["sig_cane_up", p("0 | 0,180,0 2 4 6 | -14,0,-40 30 128,0,24 6 | 34,0,-10 -60 12 | 2,0,10 -4 2")],
+    ["sig_cane_out", p("-0.03 | 0,180,-6 0 2 4 | 10,0,-62 70 74,0,50 14 | 6,0,-16 -14 6 | 30,0,12 -56 14")],
+    ["sig_cane_lean", p("0 | 0,180,0 0,0,-7 0,0,-5 4,0,8 | -26,0,-52 84,-60,0 20,0,34 52 | 2,0,-2 -4 2 | 12,0,-20 -20 22")],
+  ],
+  // Snow Angel: wings wide, falls flat on his back, flaps in the snow.
+  snow_heron: [
+    ["sig_spread", p("0 | 0,180,0 2 4 6 | 24,0,-98 14 24,0,98 14 | 2,0,-10 -4 2 | 2,0,10 -4 2")],
+    ["sig_tip", p("0 | 48,130,0 4 4 -6 | 40,0,-96 10 40,0,96 10 | 24,0,-14 -30 -10 | 10,0,14 -20 -10")],
+    ["sig_angel_a", p("0 | 80,152,0 0 0 -6 | 6,0,-36 6 6,0,36 6 | 6,0,-8 -6 10 | 6,0,8 -6 10")],
+    ["sig_angel_b", p("0 | 80,152,0 0 0 -6 | 10,0,-138 6 10,0,138 6 | 6,0,-30 -6 10 | 6,0,30 -6 10")],
+  ],
+  // Head Save: his head drops off, he catches it like a keeper, and puts it back.
+  snow_keeper: [
+    ["sig_ready", p("-0.12 | -8,180,0 -8 -2 10 | 40,0,-40 60 40,0,40 60 | 40,0,-22 -66 24 | 40,0,22 -66 24")],
+    ["sig_loose", p("-0.08 | -4,180,0 -6 -4 0 | 70,0,-34 60 70,0,34 60 | 30,0,-18 -50 18 | 30,0,18 -50 18"), [4, 180, 16], { headAt: [0.05, 0.02, -0.26] }],
+    ["sig_catch", p("-0.16 | -8,180,0 -10 -8 0 | 40,0,-14 92,-40,0 40,0,14 92,40,0 | 46,0,-20 -76 28 | 46,0,20 -76 28"), [6, 180, 0], { headAt: [0, -0.34, -0.33] }],
+    ["sig_back_on", p("0 | 0,180,0 2 4 6 | 116,0,-34 84 116,0,34 84 | 4,0,-12 -8 4 | 4,0,12 -8 4")],
+    ["sig_proud", p("0 | 0,180,0 4 6 8 | 60,0,-70 60 60,0,70 60 | 2,0,-14 -4 2 | 2,0,14 -4 2")],
+  ],
   // Air Spin Leap: faces us, leaps, half a turn in the air, lands with his back to us.
   sky_seven: [
     ["sig_load", p("-0.20 | -10,180,0 -16 -8 20 | -52,0,-26 24 -52,0,26 24 | 62,0,-12 -108 34 | 62,0,12 -108 34")],

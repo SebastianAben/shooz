@@ -1,3 +1,4 @@
+import { christmasSeasonAt } from "@/contracts/christmasSeason";
 import { THEME_IDS, type ThemeId } from "@/contracts/game";
 import type { UserPreferencesRepository } from "@/contracts/repositories";
 import { createLocalUserPreferencesRepository } from "@/repositories/local/userPreferencesRepository";
@@ -33,8 +34,7 @@ export function isMotionPreference(value: unknown): value is MotionPreference {
  * Outside that season, defaults to Matchday Night ("matchday").
  */
 export function getDefaultThemeForDate(now: Date = new Date()): ThemeId {
-  const month = now.getUTCMonth();
-  return month === 11 || (month === 0 && now.getUTCDate() <= 15) ? "christmas" : "matchday";
+  return christmasSeasonAt(now) ? "christmas" : "matchday";
 }
 
 /**

@@ -491,6 +491,26 @@ const MASCOT_FACE_HEX: Readonly<Record<MascotHead, Readonly<Record<string, strin
     [HYBRID_FACE_HEX.skinLight]: "#ECEAEC",
     [HYBRID_FACE_HEX.humanBrow]: "#241A1C",
   },
+  // Stout: the bear's own face, nothing to swap.
+  santa_bear: {},
+  jingle_imp: {
+    [HYBRID_FACE_HEX.skinShadow]: "#6B1238",
+    [HYBRID_FACE_HEX.skinBase]: "#A81F48",
+    [HYBRID_FACE_HEX.skinLight]: "#DB4460",
+    [HYBRID_FACE_HEX.humanBrow]: "#150A18",
+  },
+  snow_heron: {
+    [HYBRID_FACE_HEX.skinShadow]: "#7E8CA8",
+    [HYBRID_FACE_HEX.skinBase]: "#BCC8DA",
+    [HYBRID_FACE_HEX.skinLight]: "#E8EEF4",
+    [HYBRID_FACE_HEX.humanBrow]: "#2C3A54",
+  },
+  snow_keeper: {
+    [HYBRID_FACE_HEX.skinShadow]: "#8496B4",
+    [HYBRID_FACE_HEX.skinBase]: "#C0CEE2",
+    [HYBRID_FACE_HEX.skinLight]: "#EAF1F8",
+    [HYBRID_FACE_HEX.humanBrow]: "#1C2030",
+  },
 };
 
 /** A beak is the skin's mouth: of the stamped face only the eyes stay. */

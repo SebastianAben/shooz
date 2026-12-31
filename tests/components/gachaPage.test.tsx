@@ -41,7 +41,7 @@ function setup(start: Partial<WalletView> = {}, props: Partial<Parameters<typeof
     const [goal, setGoal] = useState<string | null>(null);
     return (
       <GachaPage
-        skins={SKIN_ROSTER} banner={ALL_STAR_MIX} wallet={wallet} walletRepo={memory.repo}
+        skins={SKIN_ROSTER} banners={[ALL_STAR_MIX]} banner={ALL_STAR_MIX} onSelectBanner={vi.fn()} wallet={wallet} walletRepo={memory.repo}
         onWalletChange={setWallet} onReloadWallet={async () => setWallet(await memory.repo.getWallet())}
         onEquip={onEquip} goalSkinId={goal} onSelectGoal={setGoal} quickReveal={false} onToggleQuickReveal={vi.fn()}
         theme="matchday" reducedMotion={false} onCue={vi.fn()} onShards={onShards} {...props}

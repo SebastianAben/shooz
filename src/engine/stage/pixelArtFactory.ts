@@ -971,7 +971,8 @@ export function resolveBackNumberColors(rig: ModularSpriteRigSpec): {
 
   // Dark navy ink with crisp light border on pale/Argentina-striped kits;
   // Crisp white ink with bold dark outline on saturated/dark kits (Bear #10, Imp #7, Wildcat #19)
-  if (primaryLight || (isStriped && secondaryLight)) {
+  // Candy stripes carry the number on a plain red patch, so white ink.
+  if (primaryLight || (isStriped && secondaryLight && rig.jerseyLayer !== "jersey_candy_stripes")) {
     return { inkHex: "#151929", outlineHex: "#F9F9F6" };
   }
   return { inkHex: "#F9F9F6", outlineHex: "#151929" };

@@ -313,7 +313,7 @@ describe("PB05 Casual rotation", () => {
     expect(prompts.every(({ id }: { id: string }) => !recentPromptIds.includes(id))).toBe(true);
     expect((await service.createMatch({ mode: "casual", theme: "christmas" })).prompts.filter(
       (prompt) => prompt.packId === "festive"
-    )).toHaveLength(3);
+    )).toHaveLength(2);
   });
 
   it.each([7, 10, 14])("uses fresh prompts first and fills a unique pack from a pool of %s", async (size) => {

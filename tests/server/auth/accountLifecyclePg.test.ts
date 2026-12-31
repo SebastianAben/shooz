@@ -36,6 +36,7 @@ import { POST as createReportRoute } from "@/app/api/reports/route";
 import { POST as devWalletRoute } from "@/app/api/wallet/dev/route";
 import { POST as equipWalletRoute } from "@/app/api/wallet/equip/route";
 import { GET as getWalletRoute } from "@/app/api/wallet/route";
+import { CHRISTMAS_PRESENT_TICKETS, christmasSeasonAt } from "@/contracts/christmasSeason";
 import { DEVICE_ID_COOKIE } from "@/contracts/gacha";
 import { MATCH_CONFIG } from "@/contracts/game";
 import {
@@ -380,9 +381,11 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
         headers: { cookie: jar.header(), "x-shooz-client-id": matchOnlyGuestId },
       })
     );
+    // The routes run on the real clock, and in the season the present is in every wallet.
+    const startTickets = 1 + (christmasSeasonAt(new Date()) ? CHRISTMAS_PRESENT_TICKETS : 0);
     expect((await matchOnlyAcctRes.json()).guest).toEqual({
       shoozCoins: 300,
-      gachaTickets: 1,
+      gachaTickets: startTickets,
       jerseyShards: 0,
       ownedSkinIds: ["skin-penguin"],
       equippedSkinId: "skin-penguin",
@@ -418,7 +421,7 @@ describePg("PB10 step 5: PostgreSQL account setup, bring/fresh, display names, t
       setupNeeded: true,
       guest: {
         shoozCoins: 1300,
-        gachaTickets: 1,
+        gachaTickets: startTickets,
         jerseyShards: 500,
         ownedSkinIds: ["skin-penguin"],
         equippedSkinId: "skin-penguin",

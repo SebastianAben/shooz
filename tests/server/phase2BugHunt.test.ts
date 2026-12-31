@@ -13,6 +13,7 @@ import {
   createLocalServerStore, createServerTriviaService, getServerTriviaService, loadCuratedDataset, setServerTriviaServiceForTesting,
 } from "@/server/trivia";
 import { createLocalWalletStore, createWalletService, setServerWalletServiceForTesting } from "@/server/wallet";
+import { quietSeason } from "../helpers/quietSeason";
 
 const dataset = loadCuratedDataset();
 const clientId = randomUUID();
@@ -158,10 +159,10 @@ describe("pulls", () => {
 
   it("keeps the coins once every skin is owned", async () => {
     const store = createLocalWalletStore({ persistFilePath: null });
-    const wallet = createWalletService({ store, randomInt: (_, max) => max - 1 });
+    const wallet = createWalletService({ store, now: quietSeason, randomInt: (_, max) => max - 1 });
     await wallet.runDevAction(clientId, "add_coins");
     await store.updateWallet(clientId, (w) => ({
-      wallet: { ...w!, ownedSkinIds: SKIN_ROSTER.filter((s) => s.rarity !== "UR").map((s) => s.id) }, value: null,
+      wallet: { ...w!, ownedSkinIds: SKIN_ROSTER.filter((s) => s.rarity !== "UR" || s.isSeasonalChristmas).map((s) => s.id) }, value: null,
     }));
     const last = pullOnce();
     expect((await wallet.pull(clientId, last)).wallet.ownedSkinIds).toHaveLength(SKIN_ROSTER.length);

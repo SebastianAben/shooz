@@ -17,6 +17,7 @@ import {
   useDevicePixelRatio,
   type LockerRoomCanvasHandle,
 } from "./LockerRoomCanvas";
+import { yearRound } from "./festiveSkins";
 import { CATEGORY_LABELS, amount, celebrationName } from "./gachaText";
 
 export interface LockerRoomPreviewProps {
@@ -27,7 +28,8 @@ export interface LockerRoomPreviewProps {
   readonly onSelectSkin: (skin: SkinDefinition) => void;
   /** Plays the skin's own celebration on the pitch. */
   readonly onCelebrate: (skin: SkinDefinition) => void;
-  readonly onOpenGacha: () => void;
+  /** With the skin he tries on. */
+  readonly onOpenGacha: (skin: SkinDefinition) => void;
   /** A skin that was tried on before a look at its celebration. */
   readonly initialTrySkinId?: string | null;
   readonly filter: LockerFilter;
@@ -38,13 +40,14 @@ export interface LockerRoomPreviewProps {
   readonly reducedMotion: boolean;
 }
 
-export type LockerFilter = "all" | SkinCategory;
+export type LockerFilter = "all" | SkinCategory | "christmas";
 const FILTER_LABELS: Readonly<Record<LockerFilter, string>> = {
   all: "All",
   direct_player: "Players",
   animal_jersey: "Animals",
   team_entity: "Clubs",
   mascot_player_jersey: "Crossover",
+  christmas: "Christmas",
 };
 
 export function LockerRoomPreview({
@@ -76,7 +79,11 @@ export function LockerRoomPreview({
   const worn = trying ?? equippedSkin;
   const casualBonuses = resolveEffectiveSkinBonuses("casual", worn);
   const celebration = celebrationName(worn);
-  const inFilter = (id: LockerFilter) => (id === "all" ? skins : skins.filter((skin) => skin.category === id));
+  const festive = skins.filter((skin) => skin.isSeasonalChristmas);
+  const inFilter = (id: LockerFilter) =>
+    id === "all" ? skins : id === "christmas" ? festive : skins.filter((skin) => skin.category === id);
+  // Out of season, without a festive skin, the filter is gone.
+  const shownFilter = filter === "christmas" && festive.length === 0 ? "all" : filter;
 
   // Say the new skin once per change, wherever the change came from, and nothing on arrival.
   const [announcedId, setAnnouncedId] = useState(equippedSkin.id);
@@ -134,13 +141,14 @@ export function LockerRoomPreview({
         </div>
 
         <div role="group" aria-label="Filter skins" className="locker__filters">
-          {(["all", ...SKIN_CATEGORIES] as const).map((id) => {
-            const group = inFilter(id);
+          {(["all", ...(festive.length > 0 ? ["christmas" as const] : []), ...SKIN_CATEGORIES] as const).map((id) => {
+            // Festive skins only count under their own name: without them the squad is still complete.
+            const group = id === "christmas" ? festive : yearRound(inFilter(id));
             return (
               <button
                 key={id}
                 type="button"
-                aria-pressed={filter === id}
+                aria-pressed={shownFilter === id}
                 aria-label={ownedSkinIds ? `${FILTER_LABELS[id]}, ${group.filter(owns).length} of ${group.length} owned` : undefined}
                 data-sfx="tap"
                 onClick={(event) => {
@@ -158,7 +166,7 @@ export function LockerRoomPreview({
 
         <div className="locker__list">
           <div className="locker__cards">
-            {inFilter(filter).map((skin) => (
+            {inFilter(shownFilter).map((skin) => (
               <SkinCard
                 key={skin.id}
                 skin={skin}
@@ -184,7 +192,7 @@ export function LockerRoomPreview({
           </p>
           <p className="text-xs text-fg-secondary">
             {trying
-              ? `Not yours yet. In the Gacha, or ${amount(GACHA_ECONOMY.shopPrices[trying.rarity])} shards in the shop.`
+              ? `Not yours yet. ${trying.isSeasonalChristmas ? "In the Christmas banner" : "In the Gacha"}, or ${amount(GACHA_ECONOMY.shopPrices[trying.rarity])} shards in the shop.`
               : "In Daily and Ranked: cosmetic only"}
           </p>
           {celebration || trying ? (
@@ -201,7 +209,7 @@ export function LockerRoomPreview({
                 </button>
               ) : null}
               {trying ? (
-                <button type="button" onClick={onOpenGacha} className="btn btn-primary">
+                <button type="button" onClick={() => onOpenGacha(trying)} className="btn btn-primary">
                   <span className="btn-face">Go to Gacha</span>
                 </button>
               ) : null}
@@ -280,7 +288,9 @@ function SkinCard({
             {skin.name}
           </span>
           <span className="line-clamp-2 text-xs leading-tight text-fg-muted">
-            {isLocked ? "Not owned yet" : CATEGORY_LABELS[skin.category]}
+            {skin.isSeasonalChristmas
+              ? <span className="text-frost">Christmas{isLocked ? ", not owned yet" : ""}</span>
+              : isLocked ? "Not owned yet" : CATEGORY_LABELS[skin.category]}
           </span>
         </span>
       </span>

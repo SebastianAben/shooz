@@ -39,7 +39,7 @@ const raster = (poses, o, mascotHead) => {
   for (const [name, rig] of [
     ["human", s.humanRig],
     ["bear", s.bearRig],
-  ].slice(0, mascotHead ? 1 : 2))
+  ].filter(([n]) => !mascotHead || (n === "bear") === (mascotHead === "santa_bear")))
     for (const q of poses) {
       s.applyPoseClampedToGround(rig, authoredToRigPose(parsePoseRow(q.row)));
       // seat-lock: pelvis never moves, feet are IK targets on the floor
@@ -274,12 +274,15 @@ export function bake(mascotHead = null) {
   }, mascotHead);
   const canvas = document.createElement("canvas");
   canvas.width = 8 * cw;
-  canvas.height = ch * Math.ceil(data.length / 8);
+  // A stout mascot uses the cells of the bear, which follow the human ones.
+  const first = mascotHead === "santa_bear" ? data.length : 0;
+  canvas.height = ch * Math.ceil((first + data.length) / 8);
   const ctx = canvas.getContext("2d");
   // Reject clipped poses, oversized figures, and any drift of a planted boot.
   const rest = new Map();
   const frames = {};
-  data.forEach(({ rgba, id, rig, head, chest }, i) => {
+  data.forEach(({ rgba, id, rig, head, chest }, n) => {
+    const i = first + n;
     if (id === "rest") rest.set(rig, rgba);
     const reference = rest.get(rig);
     let left = cw,

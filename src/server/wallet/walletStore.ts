@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { CHRISTMAS_PRESENT_TICKETS, type ChristmasSeason } from "@/contracts/christmasSeason";
 import { GACHA_ECONOMY } from "@/contracts/gacha";
 import {
   SKIN_RARITIES,
@@ -102,6 +103,35 @@ export function createDefaultWallet(): StoredWallet {
     paidMatchIds: [],
     recentRequests: [],
   };
+}
+
+const PRESENT_KEY_PREFIX = "present:christmas-";
+
+export const hasChristmasPresent = (paidIds: readonly string[], season: ChristmasSeason): boolean =>
+  paidIds.includes(PRESENT_KEY_PREFIX + season.id);
+
+/**
+ * PB15: the tickets of the season, once. The mark sits with the other payments, so neither the wallet
+ * nor the database needs a new field.
+ */
+export function withChristmasPresent(wallet: StoredWallet, season: ChristmasSeason | null): StoredWallet {
+  if (!season || hasChristmasPresent(wallet.paidMatchIds, season)) return wallet;
+  return {
+    ...wallet,
+    gachaTickets: wallet.gachaTickets + CHRISTMAS_PRESENT_TICKETS,
+    paidMatchIds: rememberPaid(wallet.paidMatchIds, PRESENT_KEY_PREFIX + season.id),
+  };
+}
+
+export const countChristmasPresents = (paidIds: readonly string[]): number =>
+  paidIds.filter((id) => id.startsWith(PRESENT_KEY_PREFIX)).length;
+
+/** Old match ids make room for new ones. Presents stay, or a busy player would get one twice. */
+export function rememberPaid(paidIds: readonly string[], id: string): readonly string[] {
+  const all = [...paidIds, id];
+  const presents = all.filter((entry) => entry.startsWith(PRESENT_KEY_PREFIX));
+  const matches = all.filter((entry) => !entry.startsWith(PRESENT_KEY_PREFIX));
+  return [...presents, ...matches.slice(-(MAX_PAID_MATCH_IDS - presents.length))];
 }
 
 export function cloneWallet(wallet: StoredWallet): StoredWallet {

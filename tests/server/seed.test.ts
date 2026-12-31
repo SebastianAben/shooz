@@ -14,7 +14,7 @@ vi.mock("@/db/index", async (importOriginal) => ({
   }),
 }));
 
-it("upserts the festive flag for all eight curated Christmas prompts", async () => {
+it("upserts the festive flag for all sixteen Christmas prompts", async () => {
   const values = vi.fn<(rows: NewPromptRow[]) => { onConflictDoUpdate: typeof update }>();
   const update = vi.fn<(options: { set: { festivePool: SQL } }) => Promise<void>>();
   values.mockReturnValue({ onConflictDoUpdate: update });
@@ -30,7 +30,7 @@ it("upserts the festive flag for all eight curated Christmas prompts", async () 
   const festiveRows = rows.filter(({ festivePool }) => festivePool);
   expect(rows).toHaveLength(dataset.prompts.length);
   expect(rows.every(({ festivePool }) => typeof festivePool === "boolean")).toBe(true);
-  expect(festiveRows).toHaveLength(8);
+  expect(festiveRows).toHaveLength(16);
   expect(festiveRows.map(({ id }) => id)).toEqual(
     dataset.prompts.filter(({ festivePool }) => festivePool).map(({ id }) => id)
   );

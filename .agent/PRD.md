@@ -187,7 +187,7 @@ Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-togg
 - **Stadion Musim Dingin 64-Bit:** Rumput bersalju tipis, **bola sepak oranye/merah hi-vis**, salju pixel turun halus, *fairy lights* di tribun, pohon Natal pixel, dan aksen *candy cane* pada tiang gawang.
 - **Efek Gol Spesial Natal:** Ledakan percikan salju + kembang api merah-emas pada *Screamer*; kilatan aurora borealis di atas tribun saat gol dan kereta Santa berwarna yang melintas saat selebrasi pada *Half Field Shot*.
 - **UI & Audio Festive:** Aksen palet pine green, crimson, gold, dan frosted ice + opsi SFX lonceng & BGM chiptune musim dingin.
-- **Konten Natal:** *Christmas Limited Banner* (*Santa Bear #25*, *Festive Red Devil*, *Winter Liver Bird*, *Snowman Goalkeeper*) serta *Christmas Trivia Pack* (*Boxing Day Classics*, *Snow Match Legends*).
+- **Konten Natal:** *Christmas Limited Banner* (*Santa Bear #25*, *Jingle Imp #24*, *Snow Heron #26*, *Snow Keeper #1*; nama final disetujui pemilik 30 Desember 2026) serta *Christmas Trivia Pack* (*Boxing Day Classics*, *Snow Match Legends*).
 
 ---
 

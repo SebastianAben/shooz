@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
-  "verifiedAt": "2026-12-29",
+  "version": "1.3.0",
+  "verifiedAt": "2026-12-30",
   "entities": [
     {
       "id": "club-1-fc-kaiserslautern",
@@ -11096,6 +11096,871 @@
       "canonicalName": "Martin Max",
       "aliases": [],
       "category": "player"
+    },
+    {
+      "id": "player-clint-dempsey",
+      "canonicalName": "Clint Dempsey",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-michael-bradley",
+      "canonicalName": "Michael Bradley",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jozy-altidore",
+      "canonicalName": "Jozy Altidore",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-damarcus-beasley",
+      "canonicalName": "DaMarcus Beasley",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-brad-guzan",
+      "canonicalName": "Brad Guzan",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jermaine-jones",
+      "canonicalName": "Jermaine Jones",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-omar-gonzalez",
+      "canonicalName": "Omar Gonzalez",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-graham-zusi",
+      "canonicalName": "Graham Zusi",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-geoff-cameron",
+      "canonicalName": "Geoff Cameron",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-herculez-gomez",
+      "canonicalName": "Herculez Gomez",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-clarence-goodson",
+      "canonicalName": "Clarence Goodson",
+      "aliases": [],
+      "subtitle": "USA · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-cyle-larin",
+      "canonicalName": "Cyle Larin",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-tajon-buchanan",
+      "canonicalName": "Tajon Buchanan",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-stephen-eustaquio",
+      "canonicalName": "Stephen Eustáquio",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-milan-borjan",
+      "canonicalName": "Milan Borjan",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-atiba-hutchinson",
+      "canonicalName": "Atiba Hutchinson",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alistair-johnston",
+      "canonicalName": "Alistair Johnston",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-richie-laryea",
+      "canonicalName": "Richie Laryea",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kamal-miller",
+      "canonicalName": "Kamal Miller",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-sam-adekugbe",
+      "canonicalName": "Sam Adekugbe",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-doneil-henry",
+      "canonicalName": "Doneil Henry",
+      "aliases": [],
+      "subtitle": "Canada · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-guillermo-ochoa",
+      "canonicalName": "Guillermo Ochoa",
+      "aliases": [
+        "Memo Ochoa"
+      ],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-hirving-lozano",
+      "canonicalName": "Hirving Lozano",
+      "aliases": [
+        "Chucky Lozano"
+      ],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-raul-jimenez",
+      "canonicalName": "Raúl Jiménez",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-edson-alvarez",
+      "canonicalName": "Edson Álvarez",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-hector-herrera",
+      "canonicalName": "Héctor Herrera",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jesus-gallardo",
+      "canonicalName": "Jesús Gallardo",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jorge-sanchez",
+      "canonicalName": "Jorge Sánchez",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-orbelin-pineda",
+      "canonicalName": "Orbelín Pineda",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nestor-araujo",
+      "canonicalName": "Néstor Araujo",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-johan-vasquez",
+      "canonicalName": "Johan Vásquez",
+      "aliases": [],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-julio-dominguez",
+      "canonicalName": "Julio Domínguez",
+      "aliases": [
+        "Julio César Domínguez"
+      ],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-fernando-muslera",
+      "canonicalName": "Fernando Muslera",
+      "aliases": [],
+      "subtitle": "Uruguay · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-burak-yilmaz",
+      "canonicalName": "Burak Yılmaz",
+      "aliases": [],
+      "subtitle": "Türkiye · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-felipe-melo",
+      "canonicalName": "Felipe Melo",
+      "aliases": [],
+      "subtitle": "Brazil · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-emmanuel-eboue",
+      "canonicalName": "Emmanuel Eboué",
+      "aliases": [],
+      "subtitle": "Ivory Coast · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-selcuk-inan",
+      "canonicalName": "Selçuk İnan",
+      "aliases": [],
+      "subtitle": "Türkiye · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-albert-riera",
+      "canonicalName": "Albert Riera",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-aurelien-chedjou",
+      "canonicalName": "Aurélien Chedjou",
+      "aliases": [],
+      "subtitle": "Cameroon · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-semih-kaya",
+      "canonicalName": "Semih Kaya",
+      "aliases": [],
+      "subtitle": "Türkiye · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gokhan-zan",
+      "canonicalName": "Gökhan Zan",
+      "aliases": [],
+      "subtitle": "Türkiye · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-arturo-vidal",
+      "canonicalName": "Arturo Vidal",
+      "aliases": [],
+      "subtitle": "Chile · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-claudio-marchisio",
+      "canonicalName": "Claudio Marchisio",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-fernando-llorente",
+      "canonicalName": "Fernando Llorente",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-andrea-barzagli",
+      "canonicalName": "Andrea Barzagli",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-stephan-lichtsteiner",
+      "canonicalName": "Stephan Lichtsteiner",
+      "aliases": [],
+      "subtitle": "Switzerland · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kwadwo-asamoah",
+      "canonicalName": "Kwadwo Asamoah",
+      "aliases": [],
+      "subtitle": "Ghana · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-joao-cancelo",
+      "canonicalName": "João Cancelo",
+      "aliases": [],
+      "subtitle": "Portugal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-fernandinho",
+      "canonicalName": "Fernandinho",
+      "aliases": [],
+      "subtitle": "Brazil · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-aymeric-laporte",
+      "canonicalName": "Aymeric Laporte",
+      "aliases": [],
+      "subtitle": "Spain · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-michael-essien",
+      "canonicalName": "Michael Essien",
+      "aliases": [],
+      "subtitle": "Ghana · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-joe-cole",
+      "canonicalName": "Joe Cole",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alex-brazil",
+      "canonicalName": "Alex (Brazil)",
+      "aliases": [
+        "Alex",
+        "Alex Rodrigo Dias da Costa"
+      ],
+      "subtitle": "Brazil · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-claudio-pizarro",
+      "canonicalName": "Claudio Pizarro",
+      "aliases": [],
+      "subtitle": "Peru · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-ashley-young",
+      "canonicalName": "Ashley Young",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gabriel-agbonlahor",
+      "canonicalName": "Gabriel Agbonlahor",
+      "aliases": [
+        "Gabby Agbonlahor"
+      ],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-john-carew",
+      "canonicalName": "John Carew",
+      "aliases": [],
+      "subtitle": "Norway · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-scott-carson",
+      "canonicalName": "Scott Carson",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-olof-mellberg",
+      "canonicalName": "Olof Mellberg",
+      "aliases": [],
+      "subtitle": "Sweden · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-martin-laursen",
+      "canonicalName": "Martin Laursen",
+      "aliases": [],
+      "subtitle": "Denmark · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nigel-reo-coker",
+      "canonicalName": "Nigel Reo-Coker",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-shaun-maloney",
+      "canonicalName": "Shaun Maloney",
+      "aliases": [],
+      "subtitle": "Scotland · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-wilfred-bouma",
+      "canonicalName": "Wilfred Bouma",
+      "aliases": [],
+      "subtitle": "Netherlands · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-zat-knight",
+      "canonicalName": "Zat Knight",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-rio-ferdinand",
+      "canonicalName": "Rio Ferdinand",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-patrice-evra",
+      "canonicalName": "Patrice Evra",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-michael-carrick",
+      "canonicalName": "Michael Carrick",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-javier-hernandez",
+      "canonicalName": "Javier Hernández",
+      "aliases": [
+        "Chicharito",
+        "Javier Chicharito Hernández"
+      ],
+      "subtitle": "Mexico · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-antonio-valencia",
+      "canonicalName": "Antonio Valencia",
+      "aliases": [],
+      "subtitle": "Ecuador · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-chris-smalling",
+      "canonicalName": "Chris Smalling",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jonny-evans",
+      "canonicalName": "Jonny Evans",
+      "aliases": [],
+      "subtitle": "Northern Ireland · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-demba-ba",
+      "canonicalName": "Demba Ba",
+      "aliases": [],
+      "subtitle": "Senegal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-papiss-cisse",
+      "canonicalName": "Papiss Cissé",
+      "aliases": [],
+      "subtitle": "Senegal · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-tim-krul",
+      "canonicalName": "Tim Krul",
+      "aliases": [],
+      "subtitle": "Netherlands · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-fabricio-coloccini",
+      "canonicalName": "Fabricio Coloccini",
+      "aliases": [],
+      "subtitle": "Argentina · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-danny-simpson",
+      "canonicalName": "Danny Simpson",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-davide-santon",
+      "canonicalName": "Davide Santon",
+      "aliases": [],
+      "subtitle": "Italy · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-vurnon-anita",
+      "canonicalName": "Vurnon Anita",
+      "aliases": [],
+      "subtitle": "Curaçao · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-sylvain-marveaux",
+      "canonicalName": "Sylvain Marveaux",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-mike-williamson",
+      "canonicalName": "Mike Williamson",
+      "aliases": [
+        "Michael Williamson"
+      ],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-james-perch",
+      "canonicalName": "James Perch",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gael-bigirimana",
+      "canonicalName": "Gaël Bigirimana",
+      "aliases": [],
+      "subtitle": "Burundi · Player",
+      "category": "player"
+    },
+    {
+      "id": "club-hull-city",
+      "canonicalName": "Hull City",
+      "aliases": [
+        "Hull"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
+    },
+    {
+      "id": "manager-brendan-rodgers",
+      "canonicalName": "Brendan Rodgers",
+      "aliases": [],
+      "subtitle": "Northern Ireland · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-alan-pardew",
+      "canonicalName": "Alan Pardew",
+      "aliases": [],
+      "subtitle": "England · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-sean-dyche",
+      "canonicalName": "Sean Dyche",
+      "aliases": [],
+      "subtitle": "England · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-steve-bruce",
+      "canonicalName": "Steve Bruce",
+      "aliases": [],
+      "subtitle": "England · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-mark-hughes",
+      "canonicalName": "Mark Hughes",
+      "aliases": [],
+      "subtitle": "Wales · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-neil-warnock",
+      "canonicalName": "Neil Warnock",
+      "aliases": [],
+      "subtitle": "England · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-gus-poyet",
+      "canonicalName": "Gus Poyet",
+      "aliases": [],
+      "subtitle": "Uruguay · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-nigel-pearson",
+      "canonicalName": "Nigel Pearson",
+      "aliases": [],
+      "subtitle": "England · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-paul-lambert",
+      "canonicalName": "Paul Lambert",
+      "aliases": [],
+      "subtitle": "Scotland · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-garry-monk",
+      "canonicalName": "Garry Monk",
+      "aliases": [],
+      "subtitle": "England · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "manager-alan-irvine",
+      "canonicalName": "Alan Irvine",
+      "aliases": [],
+      "subtitle": "Scotland · Manager",
+      "category": "manager"
+    },
+    {
+      "id": "player-james-maddison",
+      "canonicalName": "James Maddison",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-alexandre-lacazette",
+      "canonicalName": "Alexandre Lacazette",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-michail-antonio",
+      "canonicalName": "Michail Antonio",
+      "aliases": [],
+      "subtitle": "Jamaica · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-james-ward-prowse",
+      "canonicalName": "James Ward-Prowse",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-emile-smith-rowe",
+      "canonicalName": "Emile Smith Rowe",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-lucas-moura",
+      "canonicalName": "Lucas Moura",
+      "aliases": [],
+      "subtitle": "Brazil · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-leandro-trossard",
+      "canonicalName": "Leandro Trossard",
+      "aliases": [],
+      "subtitle": "Belgium · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-neal-maupay",
+      "canonicalName": "Neal Maupay",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kelechi-iheanacho",
+      "canonicalName": "Kelechi Iheanacho",
+      "aliases": [],
+      "subtitle": "Nigeria · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-ademola-lookman",
+      "canonicalName": "Ademola Lookman",
+      "aliases": [],
+      "subtitle": "Nigeria · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-kieran-tierney",
+      "canonicalName": "Kieran Tierney",
+      "aliases": [],
+      "subtitle": "Scotland · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-said-benrahma",
+      "canonicalName": "Saïd Benrahma",
+      "aliases": [],
+      "subtitle": "Algeria · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jan-bednarek",
+      "canonicalName": "Jan Bednarek",
+      "aliases": [],
+      "subtitle": "Poland · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-mohamed-elyounoussi",
+      "canonicalName": "Mohamed Elyounoussi",
+      "aliases": [
+        "Moi Elyounoussi"
+      ],
+      "subtitle": "Norway · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-robbie-keane",
+      "canonicalName": "Robbie Keane",
+      "aliases": [],
+      "subtitle": "Republic of Ireland · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-michael-ballack",
+      "canonicalName": "Michael Ballack",
+      "aliases": [],
+      "subtitle": "Germany · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-tim-cahill",
+      "canonicalName": "Tim Cahill",
+      "aliases": [],
+      "subtitle": "Australia · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-louis-saha",
+      "canonicalName": "Louis Saha",
+      "aliases": [],
+      "subtitle": "France · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-tom-huddlestone",
+      "canonicalName": "Tom Huddlestone",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-nolberto-solano",
+      "canonicalName": "Nolberto Solano",
+      "aliases": [],
+      "subtitle": "Peru · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-dave-kitson",
+      "canonicalName": "Dave Kitson",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-mikael-forssell",
+      "canonicalName": "Mikael Forssell",
+      "aliases": [],
+      "subtitle": "Finland · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-gary-mcsheffrey",
+      "canonicalName": "Gary McSheffrey",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-ryan-taylor",
+      "canonicalName": "Ryan Taylor",
+      "aliases": [],
+      "subtitle": "England · Player",
+      "category": "player"
+    },
+    {
+      "id": "player-jay-mceveley",
+      "canonicalName": "Jay McEveley",
+      "aliases": [
+        "James McEveley"
+      ],
+      "subtitle": "Scotland · Player",
+      "category": "player"
+    },
+    {
+      "id": "club-sheffield-united",
+      "canonicalName": "Sheffield United",
+      "aliases": [
+        "Sheff Utd",
+        "Sheff United"
+      ],
+      "subtitle": "England · Club",
+      "category": "club"
     }
   ]
 }

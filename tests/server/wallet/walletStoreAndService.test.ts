@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { quietSeason } from "../../helpers/quietSeason";
 import { GACHA_ECONOMY } from "@/contracts/gacha";
 import { ALL_STAR_MIX } from "@/repositories/local/gachaBanners";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
@@ -49,7 +50,7 @@ describe("WalletStore & WalletService", () => {
     const dir = makeTempDir();
     const file = join(dir, "wallets.json");
     const store = createLocalWalletStore({ persistFilePath: file });
-    const service = createWalletService({ store });
+    const service = createWalletService({ now: quietSeason, store });
 
     const wallet = await service.getWallet(DEVICE_A.toUpperCase());
     expect(wallet).toEqual({
@@ -65,7 +66,7 @@ describe("WalletStore & WalletService", () => {
 
   it("spends exact coins or tickets (never mixed) and spends nothing on failure paths", async () => {
     const store = createLocalWalletStore({ persistFilePath: null });
-    const service = createWalletService({ store, randomInt: () => 0 });
+    const service = createWalletService({ now: quietSeason, store, randomInt: () => 0 });
 
     // Default has 300 coins and 1 ticket.
     // 1) Pull x1 with ticket -> spends 1 ticket, 0 coins
@@ -136,7 +137,7 @@ describe("WalletStore & WalletService", () => {
 
   it("handles requestId repeat (returns stored result with current wallet) and reuse with different body (409 REQUEST_ID_REUSED)", async () => {
     const store = createLocalWalletStore({ persistFilePath: null });
-    const service = createWalletService({ store, randomInt: () => 0 });
+    const service = createWalletService({ now: quietSeason, store, randomInt: () => 0 });
 
     const first = await service.pull(DEVICE_A, {
       bannerId: ALL_STAR_MIX.id,
@@ -196,7 +197,7 @@ describe("WalletStore & WalletService", () => {
 
   it("enforces shop pricing, ALREADY_OWNED, NOT_ENOUGH_SHARDS, unknown skin 404, and equip ownership 403", async () => {
     const store = createLocalWalletStore({ persistFilePath: null });
-    const service = createWalletService({ store });
+    const service = createWalletService({ now: quietSeason, store });
 
     // Unknown skin -> 404
     await expect(
@@ -236,7 +237,7 @@ describe("WalletStore & WalletService", () => {
     const dir = makeTempDir();
     const file = join(dir, "wallets.json");
     const store = createLocalWalletStore({ persistFilePath: file });
-    const service = createWalletService({ store });
+    const service = createWalletService({ now: quietSeason, store });
 
     // First write creates wallets.json; second write creates wallets.json.bak with first version
     await service.creditMatchCoins(DEVICE_A, "m1", 50);
@@ -274,7 +275,7 @@ describe("WalletStore & WalletService", () => {
         }
       },
     });
-    const service = createWalletService({ store });
+    const service = createWalletService({ now: quietSeason, store });
 
     await service.creditMatchCoins(DEVICE_A, "m1", 100);
     expect((await service.getWallet(DEVICE_A)).shoozCoins).toBe(400);
@@ -298,7 +299,7 @@ describe("WalletStore & WalletService", () => {
     // Real OS-level unwritable path (parent is a regular file -> ENOTDIR) also surfaces 503
     const blockerFile = join(dir, "not-a-directory");
     writeFileSync(blockerFile, "file", "utf-8");
-    const unwritableService = createWalletService({
+    const unwritableService = createWalletService({ now: quietSeason,
       store: createLocalWalletStore({
         persistFilePath: join(blockerFile, "wallets.json"),
       }),
@@ -320,7 +321,7 @@ describe("WalletStore & WalletService", () => {
       persistFilePath: file,
       lockWaitTimeoutMs: 40,
     });
-    const busyService = createWalletService({ store: busyStore });
+    const busyService = createWalletService({ now: quietSeason, store: busyStore });
     await expect(busyService.creditMatchCoins(DEVICE_A, "m1", 50)).rejects.toMatchObject({
       statusCode: 409,
       code: "WALLET_BUSY",
@@ -333,13 +334,13 @@ describe("WalletStore & WalletService", () => {
 
     const store1 = createLocalWalletStore({ persistFilePath: file });
     const store2 = createLocalWalletStore({ persistFilePath: file });
-    const service1 = createWalletService({ store: store1 });
-    const service2 = createWalletService({ store: store2 });
+    const service1 = createWalletService({ now: quietSeason, store: store1 });
+    const service2 = createWalletService({ now: quietSeason, store: store2 });
 
     await service1.creditMatchCoins(DEVICE_A, "match-a", 100);
     await service2.creditMatchCoins(DEVICE_B, "match-b", 200);
 
-    const reopened = createWalletService({
+    const reopened = createWalletService({ now: quietSeason,
       store: createLocalWalletStore({ persistFilePath: file }),
     });
     expect((await reopened.getWallet(DEVICE_A)).shoozCoins).toBe(400);
@@ -349,7 +350,7 @@ describe("WalletStore & WalletService", () => {
 
   it("retains at least 1,000 newest paid match ids and last 20 request ids", async () => {
     const store = createLocalWalletStore({ persistFilePath: null });
-    const service = createWalletService({ store, randomInt: () => 0 });
+    const service = createWalletService({ now: quietSeason, store, randomInt: () => 0 });
 
     // Credit 1,005 distinct matches -> newest 1,000 must still be deduplicated
     for (let i = 1; i <= 1005; i += 1) {

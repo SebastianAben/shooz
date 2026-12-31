@@ -52,7 +52,7 @@ import {
   type CharacterRigInstance,
   type MatIdValue,
 } from "../../src/prototypes/animation-lab/optionBThreeRig";
-import { addSignatureProps, attachMascotHead, mascotRamps, type AttachedMascotHead, type MascotHead } from "./mascotHeads";
+import { addSignatureProps, STOUT_HEADS, addGift, attachMascotHead, mascotRamps, type AttachedMascotHead, type MascotHead } from "./mascotHeads";
 import { SIGNATURE_HEIGHTS, SIGNATURE_POSES, type SignaturePoses, type SignatureSkin } from "./signaturePoses";
 import poses13 from "./poses13";
 import poses14 from "./poses14";
@@ -521,6 +521,7 @@ class OptionABakerSession {
   private readonly ramps: typeof PALETTE_RAMPS;
   private readonly paletteHexes: ReadonlySet<string>;
   private readonly mascot: AttachedMascotHead | null;
+  private readonly stout: boolean;
 
   /** With a mascot head only the human row of each striker sheet is baked; the bear row stays empty. */
   constructor(private readonly head: MascotHead | null = null) {
@@ -564,7 +565,8 @@ class OptionABakerSession {
       isKeeper: true,
     });
 
-    this.mascot = head ? attachMascotHead(this.humanRig, head, this.materials) : null;
+    this.stout = head !== null && STOUT_HEADS.has(head);
+    this.mascot = head ? attachMascotHead(this.stout ? this.bearRig : this.humanRig, head, this.materials) : null;
     this.ramps = head ? mascotRamps(head) : PALETTE_RAMPS;
     this.paletteHexes = head
       ? new Set([...OPTION_A_STRIKER_PALETTE_HEXES, ...Object.values(this.ramps).flat()])
@@ -625,8 +627,9 @@ class OptionABakerSession {
     return out;
   }
 
-  private get strikerBodies(): readonly CharacterRigInstance[] {
-    return this.head ? [this.humanRig] : [this.humanRig, this.bearRig];
+  /** `[row on the shared sheets, rig]`. */
+  private get strikerBodies(): readonly (readonly [number, CharacterRigInstance])[] {
+    return ([[0, this.humanRig], [1, this.bearRig]] as const).filter(([row]) => !this.head || row === Number(this.stout));
   }
 
   private configureOrthoCamera(
@@ -1034,7 +1037,7 @@ class OptionABakerSession {
   private bakeBackflip(cell: number, ax: number, ay: number, pxPerM: number): PixelBuffer {
     const sheet = new PixelBuffer(BACKFLIP_COLS * cell, 2 * BACKFLIP_ROWS * cell);
     this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
-    for (const [body, rig] of this.strikerBodies.entries()) {
+    for (const [body, rig] of this.strikerBodies) {
       BACKFLIP_POSES.forEach(([ms, angle], index) => {
         const planted = ms < 117 || ms >= 450;
         const tuck = Math.max(0, Math.min(1, (angle - 10) / 90, (350 - angle) / 92));
@@ -1090,7 +1093,7 @@ class OptionABakerSession {
     this.configureOrthoCamera(cell, cell, ax, ay, pxPerM);
     const sheet = new PixelBuffer(KNEE_SLIDE_FRAMES.length * cell, 2 * cell);
     const layout = { striker: {}, bear: {} } as KneeSlideLayout;
-    for (const [body, rig] of this.strikerBodies.entries()) {
+    for (const [body, rig] of this.strikerBodies) {
       KNEE_SLIDE_FRAMES.forEach((id, index) => {
         this.applyPoseClampedToGround(rig, authoredToRigPose(parsePoseRow(rows[id])));
         const grid = downsampleGbufByMode(this.renderRigToSupersampledGbuf(rig, cell, cell), cell, cell);
@@ -2035,8 +2038,9 @@ class OptionABakerSession {
       });
       return metas;
     };
-    const striker = bakeBody("human_10", 0, fullNumberOffsetPx.human);
-    const bear = this.head ? striker : bakeBody("bear_9", cell, fullNumberOffsetPx.bear);
+    const bakeBear = () => bakeBody("bear_9", cell, fullNumberOffsetPx.bear);
+    const striker = this.stout ? bakeBear() : bakeBody("human_10", 0, fullNumberOffsetPx.human);
+    const bear = this.head ? striker : bakeBear();
     if (this.clipViolations.length > before) {
       throw new Error(`striker_small clip guard failed:\n  ${this.clipViolations.slice(before).join("\n  ")}`);
     }
@@ -2212,7 +2216,7 @@ class OptionABakerSession {
     const ax = cell / 2;
     const ay = cell - 26;
     const [labHeight, pxPerM] = this.plainHead(() => [this.measureLabStrikerPixelHeight(), this.calibrateBakePxPerM(cell, ax, ay)]);
-    const main = this.bakeStrikerBody("human_10", cell, ax, ay, pxPerM, 116 / labHeight);
+    const main = this.bakeStrikerBody(this.stout ? "bear_9" : "human_10", cell, ax, ay, pxPerM, 116 / labHeight);
     const out = {
       "striker-option-a-sheet": main.sheet,
       "knee-slide": this.bakeKneeSlide(cell, ax, ay, pxPerM).sheet,
@@ -2253,7 +2257,7 @@ class OptionABakerSession {
       const ppm = fullPxPerM * scale;
       this.configureOrthoCamera(cell, cell, ax, ay, ppm);
       skins.forEach((skin, si) => {
-        if (skin === "bear_9" && this.head) return;
+        if (this.head && (skin === "bear_9") !== this.stout) return;
         const rig = skin === "bear_9" ? this.bearRig : this.humanRig;
         this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
         const sole = this.minSoleWorldY(rig);
@@ -2330,10 +2334,13 @@ class OptionABakerSession {
    * (boots, knees, belly) stands on the row of the boots.
    */
   bakeSignature(owner: SignatureSkin, poses: SignaturePoses) {
-    const skin: LabSkinId = owner === "bear" ? "bear_9" : "human_10";
-    addSignatureProps(owner === "bear" ? this.bearRig : this.humanRig, owner, this.materials);
+    const skin: LabSkinId = owner === "bear" || this.stout ? "bear_9" : "human_10";
+    const ownRig = skin === "bear_9" ? this.bearRig : this.humanRig;
+    addSignatureProps(ownRig, owner, this.materials);
+    const gift = owner === "santa_bear" ? addGift(ownRig, this.materials) : null;
+    const neck = ownRig.bones.head.position.clone();
     const warn: string[] = [];
-    const own = new Map(poses.map(([id, pose, look]) => [id, { pose, look }]));
+    const own = new Map(poses.map(([id, pose, look, extra]) => [id, { pose, look, extra }]));
     const fullPxPerM = this.plainHead(() =>
       this.calibrateBakePxPerM(DEFAULT_CELL, DEFAULT_CELL / 2, DEFAULT_CELL - 26)
     );
@@ -2344,8 +2351,15 @@ class OptionABakerSession {
       skins: [skin],
       place: (rig, _skin, id, _sole, pxPerM) => {
         this.applyPoseClampedToGround(rig, resolveStrikerFramePose("idle_0", skin).pose);
+        if (gift) gift.visible = false;
+        rig.bones.head.position.copy(neck);
         const feet = this.plainBounds(rig, DEFAULT_CELL).maxY;
-        const { pose, look } = own.get(id)!;
+        const { pose, look, extra } = own.get(id)!;
+        if (extra?.headAt) rig.bones.head.position.add(new THREE.Vector3(...extra.headAt));
+        if (gift && extra?.gift) {
+          gift.visible = true;
+          gift.position.set(...extra.gift);
+        }
         this.applyPoseClampedToGround(rig, authoredToRigPose(pose));
         if (look) {
           const [pitch, yaw, roll] = look.map(THREE.MathUtils.degToRad) as [number, number, number];

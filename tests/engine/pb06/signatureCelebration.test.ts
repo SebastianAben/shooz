@@ -158,7 +158,7 @@ describe("PB06 signature hook", () => {
       const cells = JSON.parse(readFileSync(`public${signaturePath(head)}.json`, "utf8"));
       const skin = head === "human" ? "playmaker" : head;
       for (const [id] of SIGNATURE_POSES[skin]!) for (const h of SIGNATURE_HEIGHTS) {
-        expect(cells).toHaveProperty([`${head === "bear" ? "bear" : "striker"}:${h}:${id}`]);
+        expect(cells).toHaveProperty([`${head === "bear" || head === "santa_bear" ? "bear" : "striker"}:${h}:${id}`]);
       }
     }
   });

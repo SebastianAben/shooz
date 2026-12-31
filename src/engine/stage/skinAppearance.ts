@@ -8,7 +8,8 @@ import type { ModularSpriteRigSpec } from "@/contracts/skins";
 export type SkinBody = "human" | "stout";
 /** Heads that go on the ordinary human figure. */
 export type MascotHead = "imp" | "wildcat" | "sky_seven" | "penguin" | "samba_star" | "cool_blue" | "gorilla" | "dino_blast"
-  | "blue_lion" | "royal_guard" | "boxer_imp" | "red_heron";
+  | "blue_lion" | "royal_guard" | "boxer_imp" | "red_heron"
+  | "santa_bear" | "jingle_imp" | "snow_heron" | "snow_keeper";
 export type SkinHead = "human" | "bear" | MascotHead;
 export type JerseyPattern = "plain" | "stripes";
 export type SkinFx = "epic_spark" | "legendary_gold_trail" | "mythic_prism";
@@ -33,12 +34,17 @@ const HEADS: Readonly<Record<string, SkinHead>> = {
   head_royal_guard: "royal_guard",
   head_boxer_imp: "boxer_imp",
   head_red_heron: "red_heron",
+  head_santa_bear: "santa_bear",
+  head_jingle_imp: "jingle_imp",
+  head_snow_heron: "snow_heron",
+  head_snow_keeper: "snow_keeper",
 };
 const PATTERNS: Readonly<Record<string, JerseyPattern>> = {
   jersey_classic_v1: "plain",
   jersey_crimson_home: "plain",
   jersey_stripes_sky_white: "stripes",
   jersey_blaugrana_stripes: "stripes",
+  jersey_candy_stripes: "stripes",
 };
 const FX: Readonly<Record<string, SkinFx>> = {
   fx_epic_spark: "epic_spark",
@@ -77,7 +83,7 @@ export function unknownSkinLayers(rig: ModularSpriteRigSpec): readonly string[] 
 }
 
 /** A beak is the skin's mouth, so its faces are eyes only. */
-export const isBeakHead = (head: SkinHead): boolean => head === "penguin" || head === "red_heron";
+export const isBeakHead = (head: SkinHead): boolean => head === "penguin" || head === "red_heron" || head === "snow_heron";
 export const hasBeak = (rig: ModularSpriteRigSpec | null): boolean => isBeakHead(resolveSkinAppearance(rig).head);
 
 /** The two body builds have their own baked sheets, shadows and rig measurements. */

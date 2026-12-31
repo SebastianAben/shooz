@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Play, Target, Ticket } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Snowflake, Target, Ticket } from "lucide-react";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import {
   EFFECTIVE_DROP_RATES,
@@ -35,7 +35,10 @@ import { TunnelCanvas } from "./TunnelCanvas";
 
 export interface GachaPageProps {
   readonly skins: readonly SkinDefinition[];
+  /** The banners that are open now. */
+  readonly banners: readonly GachaBanner[];
   readonly banner: GachaBanner;
+  readonly onSelectBanner: (bannerId: string) => void;
   /** Null until the server has answered for the first time. */
   readonly wallet: WalletView | null;
   readonly walletRepo: WalletRepository;
@@ -70,6 +73,9 @@ const plural = (n: number, one: string) => `${amount(n)} ${one}${n === 1 ? "" : 
 function describeFailure(error: unknown): { readonly text: string; readonly keepRequest: boolean } {
   if (error instanceof ApiRequestError && error.status > 0 && error.status < 500) {
     if (error.code === "WALLET_BUSY") return { text: "The club office is busy. Nothing was spent. Try again.", keepRequest: true };
+    if (error.code === "BANNER_NOT_FOUND" || error.code === "OUT_OF_SEASON") {
+      return { text: "The Christmas season is over. Nothing was spent.", keepRequest: false };
+    }
     return { text: "That did not go through. Nothing was spent.", keepRequest: false };
   }
   if (error instanceof ApiRequestError && error.code === "WALLET_UNAVAILABLE") {
@@ -79,7 +85,7 @@ function describeFailure(error: unknown): { readonly text: string; readonly keep
 }
 
 export function GachaPage({
-  skins, banner, wallet, walletRepo, onWalletChange, onReloadWallet, onEquip, goalSkinId, onSelectGoal,
+  skins, banners, banner, onSelectBanner, wallet, walletRepo, onWalletChange, onReloadWallet, onEquip, goalSkinId, onSelectGoal,
   quickReveal, onToggleQuickReveal, theme, reducedMotion, onCue, onShards,
 }: GachaPageProps) {
   const dpr = useDevicePixelRatio();
@@ -105,10 +111,16 @@ export function GachaPage({
 
   const byId = useMemo(() => new Map(skins.map((skin) => [skin.id, skin])), [skins]);
   const owned = useMemo(() => new Set(wallet?.ownedSkinIds), [wallet]);
+  const isFestive = banner.type === "christmas_limited";
+  // The server keeps the same rule: festive skins are only sold in their season.
+  const inSeason = banners.some(({ type }) => type === "christmas_limited");
   const missing = useMemo(() => skins
-    .filter((skin) => !owned.has(skin.id))
-    .sort((a, b) => priceOf(a) - priceOf(b)), [skins, owned]);
-  const complete = wallet !== null && missing.length === 0;
+    .filter((skin) => !owned.has(skin.id) && (inSeason || !skin.isSeasonalChristmas))
+    .sort((a, b) => priceOf(a) - priceOf(b)), [skins, owned, inSeason]);
+  const pool = useMemo(() => skins.filter((skin) => banner.poolSkinIds.includes(skin.id)), [skins, banner]);
+  const poolOwned = pool.filter((skin) => owned.has(skin.id)).length;
+  const bannerComplete = wallet !== null && poolOwned === pool.length;
+  const complete = tab === "shop" ? wallet !== null && missing.length === 0 : bannerComplete;
   const goal = missing.find((skin) => skin.id === goalSkinId) ?? null;
   const left = pullsLeft(wallet?.pityByBanner[banner.id] ?? NO_PULLS);
 
@@ -219,11 +231,13 @@ export function GachaPage({
   };
 
   // Every skin takes its turn in front, Commons too, in an order that mixes the rarities.
+  // The Christmas banner shows what it is about: its festive skins.
   const parade = useMemo(() => {
-    const stride = skins.length % 5 === 0 ? 1 : 5;
-    const start = Math.max(0, skins.findIndex((skin) => skin.id === GACHA_ECONOMY.starterSkinId));
-    return skins.map((_, i) => skins[(start + i * stride) % skins.length]!);
-  }, [skins]);
+    const cast = isFestive ? pool.filter((skin) => skin.isSeasonalChristmas) : pool;
+    const stride = cast.length % 5 === 0 ? 1 : 5;
+    const start = Math.max(0, cast.findIndex((skin) => skin.id === GACHA_ECONOMY.starterSkinId));
+    return cast.map((_, i) => cast[(start + i * stride) % cast.length]!);
+  }, [pool, isFestive]);
   const [turn, setTurn] = useState(0);
   const [replay, setReplay] = useState(0);
   const [handled, setHandled] = useState(false);
@@ -241,11 +255,11 @@ export function GachaPage({
     return {
       kind: "cast",
       skins: [pick(turn - 1), pick(turn), pick(turn + 1)],
-      sign: complete ? "FULL SQUAD" : banner.name.toUpperCase(),
+      sign: bannerComplete ? "FULL SQUAD" : banner.name.toUpperCase(),
       // A new object per replay starts the celebration again.
       celebrate: replay >= 0,
     };
-  }, [parade, turn, replay, complete, banner.name]);
+  }, [parade, turn, replay, bannerComplete, banner.name]);
   const move = (by: number) => {
     setHandled(true);
     setTurn((n) => n + by);
@@ -331,14 +345,35 @@ export function GachaPage({
         </div>
 
         <div role="tabpanel" id="gacha-panel" aria-labelledby={`gacha-tab-${tab}`} className="tunnel__panel">
-          {tab === "rates" ? <Rates /> : (
+          {tab !== "shop" && banners.length > 1 ? (
+            <div role="radiogroup" aria-label="Banner" className="tunnel__banners">
+              {banners.map(({ id, name, type }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={id === banner.id}
+                  data-sfx="tap"
+                  onClick={() => onSelectBanner(id)}
+                  className="tactile-press"
+                >
+                  {type === "christmas_limited" ? <Snowflake className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+                  {name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {tab === "rates" ? <Rates isFestive={isFestive} /> : (
             <>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xl leading-tight font-bold text-fg">{tab === "pull" ? banner.name : "Shard Shop"}</p>
+                  {/* With two banners the picker above says the name. */}
+                  {tab === "shop" || banners.length === 1 ? (
+                    <p className="text-xl leading-tight font-bold text-fg">{tab === "pull" ? banner.name : "Shard Shop"}</p>
+                  ) : null}
                   <p className="text-sm text-fg-secondary">
                     {tab === "shop" ? "Duplicates turn into shards. Pick the skin you want."
-                      : `All ${skins.length} skins.${wallet ? ` You own ${owned.size}.` : ""}`}
+                      : `${isFestive ? `Until ${lastDay(banner)}, every Rare or better is festive.` : `All ${pool.length} skins.`}${wallet ? ` You own ${poolOwned}${isFestive ? ` of ${pool.length}` : ""}.` : ""}`}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
@@ -362,7 +397,7 @@ export function GachaPage({
                 <div className="tunnel__full" data-testid="gacha-complete">
                   <p className="text-lg font-bold text-gold">Full squad!</p>
                   <p className="text-sm text-fg-secondary">
-                    You own all {skins.length} skins. Your coins and shards are saved for the next ones.
+                    {isFestive && tab === "pull" ? "You own every skin of this banner." : `You own all ${tab === "shop" ? "the" : pool.length} skins.`} Your coins and shards are saved for the next ones.
                   </p>
                 </div>
               ) : tab === "pull" ? (
@@ -467,7 +502,7 @@ export function GachaPage({
           dpr={dpr}
           equippedSkinId={wallet.equippedSkinId}
           goal={goal ? { skin: goal, shards: wallet.jerseyShards, price: priceOf(goal) } : null}
-          again={again && reveal.pulled && !complete ? {
+          again={again && reveal.pulled && !bannerComplete ? {
             label: reveal.pulled === 10 ? "Pull ×10 again" : "Pull again",
             price: again.price,
             disabled: busy || again.short > 0,
@@ -534,9 +569,16 @@ function WalletMissing({ onRetry }: { readonly onRetry: () => Promise<void> }) {
   );
 }
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "15 January": the last day of a banner, in UTC like everything else that closes. */
+function lastDay({ endsAtIso }: GachaBanner): string {
+  const day = new Date(Date.parse(endsAtIso ?? "") - 1);
+  return `${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+}
+
 const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 
-function Rates() {
+function Rates({ isFestive }: { readonly isFestive: boolean }) {
   return (
     <div className="grid gap-3 text-sm">
       <table className="rates">
@@ -557,6 +599,8 @@ function Rates() {
         </tbody>
       </table>
       <ul className="rates__notes">
+        {isFestive ? <li>Here every Rare, Epic, Legendary and Mythic is a Christmas skin. The Commons are ordinary ones.</li> : null}
+        {isFestive ? <li>This banner counts its own promises. They wait for you until next Christmas.</li> : null}
         <li>Every skin of the same rarity has the same chance.</li>
         <li>10 pulls never pass without an Epic or better, and 50 never without a Legendary or better.</li>
         <li>That 50th pull gives a Legendary you do not own yet, while there is one.</li>

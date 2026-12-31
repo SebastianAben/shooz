@@ -29,15 +29,15 @@ Syarat sebuah PBI berstatus `done`:
 - Skill yang relevan dari `.agent/rules.md` §3 telah diterapkan.
 - Status pada dokumen ini dan `.agent/sessionHandoff.md` diperbarui.
 
-### Rekap Progres — 18 Desember 2026 (Phase 2 diperbarui 26 Desember 2026; Phase 1, Phase 3, dan total 29 Desember 2026)
+### Rekap Progres — 18 Desember 2026 (Phase 2 diperbarui 26 Desember 2026; Phase 1, Phase 3 29 Desember 2026; Phase 4 dan total 31 Desember 2026)
 
 | Fase | `done` | `in_progress` | `planned` | `blocked` | Total |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 7 | 1 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 4 | 0 | 0 | 0 | 4 |
-| Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 1 | 0 | 2 | 0 | 3 |
-| **Total PBI** | **16** | **1** | **2** | **0** | **19** |
+| Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 2 | 0 | 1 | 0 | 3 |
+| **Total PBI** | **17** | **1** | **1** | **0** | **19** |
 
 ---
 
@@ -209,7 +209,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** Toggle Tema Natal (default saat Desember): lapangan bersalju, bola oranye hi-vis, partikel salju pixel, *fairy lights* & pohon Natal, tiang gawang *candy cane*, efek gol salju/aurora, palet UI festive, dan SFX/BGM musim dingin.
 
 ### `PB15` — Christmas Limited Skins & Festive Trivia Pack
-- **Status:** `planned`
+- **Status:** `done` — 31 Desember 2026: disetujui pemilik (D1–D6): 4 skin, banner Christmas Limited, hadiah 5 tiket, 16 soal (`docs/pb15-christmas-spec.md` §0). Putaran tes penuh dengan PostgreSQL lulus (2.350 tes). Belum dites: Safari dan HP fisik.
 - **Dependency:** `PB07`, `PB08`, `PB14`
 - **Skill Prioritas:** `codixel`, `game-balance-analysis`, `game-design-review`.
 - **Deliverable:** *Christmas Limited Banner* (*Santa Bear #25*, *Festive Red Devil*, *Winter Liver Bird*, *Snowman Goalkeeper*) dan paket prompt trivia bertema Natal (*Boxing Day Classics*, *Snow Match Legends*).

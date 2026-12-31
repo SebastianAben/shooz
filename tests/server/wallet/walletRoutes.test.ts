@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { quietSeason } from "../../helpers/quietSeason";
 import { DEVICE_ID_COOKIE, GACHA_ECONOMY } from "@/contracts/gacha";
 import { ALL_STAR_MIX } from "@/repositories/local/gachaBanners";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
@@ -22,7 +23,7 @@ const REQ_2 = "22222222-2222-4222-8222-222222222222";
 describe("Wallet & Gacha API routes", () => {
   beforeEach(() => {
     setServerWalletServiceForTesting(
-      createWalletService({
+      createWalletService({ now: quietSeason,
         store: createLocalWalletStore({ persistFilePath: null }),
         randomInt: () => 0,
       })

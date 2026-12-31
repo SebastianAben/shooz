@@ -10,7 +10,7 @@ import type { LoadedOptionAAtlasSources } from "./optionAAtlas";
 import { loadSignatureSheet, SHIPPED_SIGNATURES, type SignatureSheet } from "./signatureSheet";
 
 /** Heads whose sheets ship. A skin with any other head keeps the human one. */
-export const SHIPPED_MASCOT_HEADS: readonly MascotHead[] = ["imp", "wildcat", "sky_seven", "penguin", "samba_star", "cool_blue", "gorilla", "dino_blast", "blue_lion", "royal_guard", "boxer_imp", "red_heron"];
+export const SHIPPED_MASCOT_HEADS: readonly MascotHead[] = ["imp", "wildcat", "sky_seven", "penguin", "samba_star", "cool_blue", "gorilla", "dino_blast", "blue_lion", "royal_guard", "boxer_imp", "red_heron", "santa_bear", "jingle_imp", "snow_heron", "snow_keeper"];
 
 const SHEETS = {
   striker: "striker-option-a-sheet",
@@ -84,7 +84,7 @@ export function dressAtlas(
   const { sheets } = mascot;
   return {
     ...base,
-    strikerSheet: sheets.striker,
+    ...(mascot.head === "santa_bear" ? { bearSheet: sheets.striker } : { strikerSheet: sheets.striker }),
     kneeSlideSheet: base.kneeSlideSheet && sheets.kneeSlide,
     backflipSheet: base.backflipSheet && sheets.backflip,
     strikerSmall: base.strikerSmall && { ...base.strikerSmall, sheet: sheets.strikerSmall },

@@ -149,6 +149,40 @@ const HOOKS: readonly SignatureCelebrationHook[] = [
     { atMs: 640, frame: "sig_sway", face: "shut", zoom: true },
     { atMs: 900, frame: "sig_zen", face: "shut", zoom: true, cue: "cheer_swell" },
   ]),
+  // Three belly laughs, then a present over his head, once the goal sign is gone from there.
+  signature("xmas_bear", "ho_ho_ho", 1500, [
+    { atMs: 0, frame: "sig_laugh_a", face: "happy", zoom: true },
+    { atMs: 170, frame: "sig_laugh_b", face: "happy", zoom: true },
+    { atMs: 340, frame: "sig_laugh_a", face: "happy", zoom: true },
+    { atMs: 510, frame: "sig_laugh_b", face: "happy", zoom: true },
+    { atMs: 680, frame: "sig_laugh_a", face: "happy", zoom: true },
+    { atMs: 850, frame: "sig_laugh_b", face: "happy", zoom: true },
+    { atMs: 1020, frame: "sig_gift", face: "happy", zoom: true, cue: "cheer_swell" },
+  ]),
+  // Cane high, a turn of it, then he leans on it.
+  signature("xmas_imp", "candy_cane_strut", 1400, [
+    { atMs: 0, frame: "sig_cane_up", face: "grin" },
+    { atMs: 260, frame: "sig_cane_out", face: "grin" },
+    { atMs: 440, frame: "sig_cane_up", face: "grin", zoom: true },
+    { atMs: 640, frame: "sig_cane_lean", face: "happy", dust: true, zoom: true, cue: "cheer_swell" },
+  ]),
+  // Falls flat on his back and makes an angel in the snow.
+  signature("xmas_heron", "snow_angel", 1500, [
+    { atMs: 0, frame: "sig_spread", face: "calm" },
+    { atMs: 260, frame: "sig_tip", face: "wide" },
+    { atMs: 420, frame: "sig_angel_a", face: "shut", wide: true, dust: true, spray: true, cue: "turf_slide" },
+    { atMs: 620, frame: "sig_angel_b", face: "shut", wide: true, spray: true },
+    { atMs: 820, frame: "sig_angel_a", face: "shut", wide: true, spray: true },
+    { atMs: 1020, frame: "sig_angel_b", face: "shut", wide: true, spray: true, cue: "cheer_swell" },
+  ]),
+  // His head drops off, he saves it like a keeper and puts it back on.
+  signature("xmas_snowman", "head_save", 1500, [
+    { atMs: 0, frame: "sig_ready", face: "focus" },
+    { atMs: 220, frame: "sig_loose", face: "wide", zoom: true },
+    { atMs: 400, frame: "sig_catch", face: "wide", dust: true, zoom: true },
+    { atMs: 760, frame: "sig_back_on", face: "calm", zoom: true },
+    { atMs: 1000, frame: "sig_proud", face: "happy", zoom: true, cue: "cheer_swell" },
+  ]),
 ];
 
 /** Shipped signature celebrations by skin family. */

@@ -6,13 +6,16 @@ import { resolveSkinAppearance, unknownSkinLayers } from "@/engine/stage/skinApp
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 
 describe("PB07 roster", () => {
-  it("has the 14 approved skins in the approved rarities", () => {
-    expect(SKIN_ROSTER.map((s) => `${s.name} ${s.rarity}`).sort()).toEqual([
+  it("has the 14 approved skins in the approved rarities, and the four of Christmas", () => {
+    expect(SKIN_ROSTER.filter((s) => s.isSeasonalChristmas).map((s) => `${s.name} ${s.rarity}`).sort()).toEqual([
+      "Jingle Imp #24 SR", "Santa Bear #25 SSR", "Snow Heron #26 R", "Snow Keeper #1 UR",
+    ]);
+    expect(SKIN_ROSTER.filter((s) => !s.isSeasonalChristmas).map((s) => `${s.name} ${s.rarity}`).sort()).toEqual([
       "Bear #10 R", "Blue Lion #8 C", "Boxer Imp #10 SR", "Cool Blue #20 R", "Crimson Imp #7 SSR", "Dino Blast #12 C",
       "Gorilla #9 C", "Penguin #14 C", "Playmaker #10 SR", "Red Heron #11 SSR", "Royal Guard #5 R", "Samba Star #10 SR",
       "Sky Seven #7 SSR", "Wildcat #19 UR",
     ]);
-    expect(new Set(SKIN_ROSTER.map((s) => s.id)).size).toBe(14);
+    expect(new Set(SKIN_ROSTER.map((s) => s.id)).size).toBe(18);
   });
 
   it.each(SKIN_ROSTER.map((s) => [s.name, s] as const))("%s: known layers, own celebration, name fits the sign", (_, skin) => {

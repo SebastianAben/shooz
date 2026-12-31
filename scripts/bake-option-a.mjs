@@ -272,7 +272,7 @@ async function main() {
         const rgba = Buffer.from(sheet.rgba, "base64");
         writeFileSync(join(OUTPUT_DIR, `${name}.png`), encodeRgbaPng(sheet.w, rgba.length / (4 * sheet.w), rgba));
       }
-      keepNumbersClear(OUTPUT_DIR, resolve(ROOT_DIR, "public/art/sprites/option-a"));
+      keepNumbersClear(OUTPUT_DIR, resolve(ROOT_DIR, "public/art/sprites/option-a"), MASCOT_HEAD === "santa_bear" ? "bear" : "striker");
       if (process.env.MASCOT_FRAMES) writeFileSync(process.env.MASCOT_FRAMES, JSON.stringify(frames));
       console.log(`[bake-option-a] Saved ${Object.keys(sheets).length} ${MASCOT_HEAD} sheets to ${OUTPUT_DIR}`);
       return;

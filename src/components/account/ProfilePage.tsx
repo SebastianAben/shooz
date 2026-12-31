@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { AccountProfile } from "@/contracts/account";
 import { GOAL_TIERS, type ThemeId } from "@/contracts/game";
 import type { SkinDefinition } from "@/contracts/skins";
+import { yearRound } from "@/components/tabs/festiveSkins";
 import { amount } from "@/components/tabs/gachaText";
 import { DivisionBadge } from "@/components/ranked/DivisionBadge";
 import { getDivisionMeta } from "@/components/ranked/rankedText";
@@ -84,6 +85,7 @@ export function ProfilePage({
   const rarity = SKIN_RARITY_TOKENS[equippedSkin.rarity];
   const owns = (skin: SkinDefinition) => ownedSkinIds?.includes(skin.id) ?? false;
   const collection = [...skins.filter(owns), ...skins.filter((skin) => !owns(skin))];
+  const festiveOwned = skins.filter((skin) => skin.isSeasonalChristmas && owns(skin)).length;
   const mostGoals = Math.max(1, ...GOAL_TIERS.map((tier) => profile?.goals[tier] ?? 0));
 
   return (
@@ -207,7 +209,8 @@ export function ProfilePage({
             Collection
             {ownedSkinIds ? (
               <span className="tabular text-fg">
-                {skins.filter(owns).length} of {skins.length}
+                {yearRound(skins).filter(owns).length} of {yearRound(skins).length}
+                {festiveOwned > 0 ? ` + ${festiveOwned} Christmas` : null}
               </span>
             ) : null}
           </h3>

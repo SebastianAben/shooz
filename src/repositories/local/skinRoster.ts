@@ -33,13 +33,13 @@ const FX: Readonly<Record<SkinRarity, string | null>> = {
 
 const skin = (
   { alias, casualBonuses, ...rest }: Pick<SkinDefinition, "id" | "category" | "rarity" | "homageTag" | "description">
-    & Partial<Pick<SkinDefinition, "casualBonuses">> & { readonly alias: string },
+    & Partial<Pick<SkinDefinition, "casualBonuses" | "isSeasonalChristmas">> & { readonly alias: string },
   rig: Pick<ModularSpriteRigSpec, "bodyLayer" | "headMascotLayer" | "jerseyPrimaryHex" | "jerseySecondaryHex" | "celebrationFamily"> &
     { readonly jerseyNumber: number; readonly jerseyLayer?: string },
 ): SkinDefinition => ({
+  isSeasonalChristmas: false,
   ...rest,
   name: `${alias} #${rig.jerseyNumber}`,
-  isSeasonalChristmas: false,
   casualBonuses: casualBonuses ?? BONUSES[rest.rarity],
   shardConversionValue: SHARDS[rest.rarity],
   rig: {
@@ -150,5 +150,33 @@ export const SKIN_ROSTER: readonly SkinDefinition[] = [
   }, {
     bodyLayer: "body_mascot_agile", headMascotLayer: "head_red_heron",
     jerseyPrimaryHex: "#C2182B", jerseySecondaryHex: "#F4C430", jerseyNumber: 11, celebrationFamily: "crossover_heron",
+  }),
+  skin({
+    id: "skin-santa-bear", alias: "Santa Bear", category: "animal_jersey", rarity: "SSR", homageTag: "original_christmas",
+    description: "Laughs first, then hands out goals.", isSeasonalChristmas: true,
+  }, {
+    bodyLayer: "body_animal_stout", headMascotLayer: "head_santa_bear",
+    jerseyPrimaryHex: "#C8202C", jerseySecondaryHex: "#F7F7F2", jerseyNumber: 25, celebrationFamily: "xmas_bear",
+  }),
+  skin({
+    id: "skin-jingle-imp", alias: "Jingle Imp", category: "team_entity", rarity: "SR", homageTag: "homage_man_united",
+    description: "On the naughty list and proud of it.", isSeasonalChristmas: true,
+  }, {
+    bodyLayer: "body_mascot_agile", headMascotLayer: "head_jingle_imp", jerseyLayer: "jersey_candy_stripes",
+    jerseyPrimaryHex: "#D8232E", jerseySecondaryHex: "#F7F7F2", jerseyNumber: 24, celebrationFamily: "xmas_imp",
+  }),
+  skin({
+    id: "skin-snow-heron", alias: "Snow Heron", category: "team_entity", rarity: "R", homageTag: "homage_liverpool",
+    description: "Flew south once. Came back for Boxing Day.", isSeasonalChristmas: true,
+  }, {
+    bodyLayer: "body_mascot_agile", headMascotLayer: "head_snow_heron",
+    jerseyPrimaryHex: "#0E7C86", jerseySecondaryHex: "#FFFFFF", jerseyNumber: 26, celebrationFamily: "xmas_heron",
+  }),
+  skin({
+    id: "skin-snow-keeper", alias: "Snow Keeper", category: "animal_jersey", rarity: "UR", homageTag: "original_christmas",
+    description: "A keeper who came up for the last corner and stayed.", isSeasonalChristmas: true,
+  }, {
+    bodyLayer: "body_mascot_agile", headMascotLayer: "head_snow_keeper",
+    jerseyPrimaryHex: "#6B3FB0", jerseySecondaryHex: "#F6C840", jerseyNumber: 1, celebrationFamily: "xmas_snowman",
   }),
 ];

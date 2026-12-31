@@ -65,6 +65,9 @@ function sanitizePreferences(raw: unknown): UserPreferences {
       : {}),
     ...(typeof candidate.goalSkinId === "string" ? { goalSkinId: candidate.goalSkinId } : {}),
     ...(typeof candidate.quickReveal === "boolean" ? { quickReveal: candidate.quickReveal } : {}),
+    ...(typeof candidate.christmasPresentSeen === "string"
+      ? { christmasPresentSeen: candidate.christmasPresentSeen }
+      : {}),
     updatedAtIso:
       typeof candidate.updatedAtIso === "string"
         ? candidate.updatedAtIso

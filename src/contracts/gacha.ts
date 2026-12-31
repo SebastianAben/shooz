@@ -35,6 +35,8 @@ export interface WalletView {
   readonly gachaTickets: number;
   readonly jerseyShards: number;
   readonly pityByBanner: Readonly<Record<string, PityState>>;
+  /** The season whose Christmas present is in this wallet, while that season lasts. */
+  readonly christmasPresent?: string;
 }
 
 export type GachaPayment = "shooz_coins" | "gacha_tickets";

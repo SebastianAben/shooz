@@ -1,3 +1,4 @@
+import { christmasSeasonAt, type ChristmasSeason } from "@/contracts/christmasSeason";
 import {
   GACHA_ECONOMY,
   type GachaPullRequest,
@@ -10,22 +11,24 @@ import {
 import { DEVICE_ID_PATTERN } from "@/contracts/repositories";
 import type { GachaBanner, PityState, SkinDefinition } from "@/contracts/skins";
 import { getDb } from "@/db";
-import { GACHA_BANNERS } from "@/repositories/local/gachaBanners";
+import { gachaBannersAt } from "@/repositories/local/gachaBanners";
 import { SKIN_ROSTER } from "@/repositories/local/skinRoster";
 import { executeGachaPulls, type RandomIntFn } from "./gachaPull";
 import { createPgWalletStore } from "./pgWalletStore";
 import { TriviaServiceError, isTriviaServiceError } from "./serviceError";
 import {
-  MAX_PAID_MATCH_IDS,
   MAX_RECENT_REQUESTS,
   createDefaultWallet,
   createLocalWalletStore,
+  hasChristmasPresent,
+  rememberPaid,
+  withChristmasPresent,
   type StoredWallet,
   type StoredWalletRequest,
   type WalletStore,
 } from "./walletStore";
 
-const WALLET_SERVICE_VERSION = 7;
+const WALLET_SERVICE_VERSION = 8;
 const WALLET_STORE_VERSION = 3;
 const DEV_ADD_COINS_AMOUNT = 1_000;
 const DEV_ADD_SHARDS_AMOUNT = 500;
@@ -81,6 +84,8 @@ export interface CreateWalletServiceOptions {
   readonly skins?: readonly SkinDefinition[];
   readonly banners?: readonly GachaBanner[];
   readonly randomInt?: RandomIntFn;
+  /** The server's clock, in ms. Opens and closes the Christmas banner. */
+  readonly now?: () => number;
 }
 
 function normalizeDeviceId(deviceId: string): string {
@@ -105,7 +110,7 @@ function normalizeRequestId(requestId: string): string {
   return requestId.toLowerCase();
 }
 
-function toWalletView(wallet: StoredWallet): WalletView {
+function toWalletView(wallet: StoredWallet, season: ChristmasSeason | null): WalletView {
   return {
     ownedSkinIds: [...wallet.ownedSkinIds],
     equippedSkinId: wallet.equippedSkinId,
@@ -115,6 +120,7 @@ function toWalletView(wallet: StoredWallet): WalletView {
     pityByBanner: Object.fromEntries(
       Object.entries(wallet.pityByBanner).map(([k, v]) => [k, { ...v }])
     ),
+    ...(season && hasChristmasPresent(wallet.paidMatchIds, season) ? { christmasPresent: season.id } : {}),
   };
 }
 
@@ -130,16 +136,26 @@ export function createWalletService(
 ): WalletService {
   const store = options.store ?? createLocalWalletStore();
   const skins = options.skins ?? SKIN_ROSTER;
-  const banners = options.banners ?? GACHA_BANNERS;
   const randomInt = options.randomInt;
+  const now = options.now ?? Date.now;
 
   const skinById = new Map(skins.map((s) => [s.id, s]));
-  const bannerById = new Map(banners.map((b) => [b.id, b]));
   const pendingSources = new Set<PendingCoinsSource>();
 
   function getActiveBanners(): readonly GachaBanner[] {
-    return banners.filter((banner) => banner.isActive);
+    const at = now();
+    return (options.banners ?? gachaBannersAt(new Date(at))).filter((banner) =>
+      banner.isActive &&
+      at >= Date.parse(banner.startsAtIso) &&
+      (banner.endsAtIso === null || at < Date.parse(banner.endsAtIso))
+    );
   }
+
+  const seasonNow = () => christmasSeasonAt(new Date(now()));
+  /** Every change starts from the wallet with this season's present in it. */
+  const opened = (existing: StoredWallet | null) =>
+    withChristmasPresent(existing ?? createDefaultWallet(), seasonNow());
+  const view = (wallet: StoredWallet) => toWalletView(wallet, seasonNow());
 
   async function creditMatchCoins(
     rawDeviceId: string,
@@ -148,32 +164,29 @@ export function createWalletService(
   ): Promise<{ readonly credited: boolean; readonly wallet: WalletView }> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     if (!Number.isSafeInteger(amount) || amount <= 0) {
-      const current = (await store.getWallet(deviceId)) ?? createDefaultWallet();
-      return { credited: false, wallet: toWalletView(current) };
+      return { credited: false, wallet: view(opened(await store.getWallet(deviceId))) };
     }
 
     return await store.updateWallet<{
       readonly credited: boolean;
       readonly wallet: WalletView;
     }>(deviceId, (existing) => {
-      const wallet = existing ?? createDefaultWallet();
+      const wallet = opened(existing);
       if (wallet.paidMatchIds.includes(payKey)) {
         return {
           wallet,
-          value: { credited: false, wallet: toWalletView(wallet) },
+          value: { credited: false, wallet: view(wallet) },
           changed: false,
         };
       }
       const nextWallet: StoredWallet = {
         ...wallet,
         shoozCoins: wallet.shoozCoins + amount,
-        paidMatchIds: [...wallet.paidMatchIds, payKey].slice(
-          -MAX_PAID_MATCH_IDS
-        ),
+        paidMatchIds: rememberPaid(wallet.paidMatchIds, payKey),
       };
       return {
         wallet: nextWallet,
-        value: { credited: true, wallet: toWalletView(nextWallet) },
+        value: { credited: true, wallet: view(nextWallet) },
         changed: true,
       };
     }, { existingPlayerOnly: true });
@@ -203,8 +216,19 @@ export function createWalletService(
   async function getWallet(rawDeviceId: string): Promise<WalletView> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     await flushPendingCoins(deviceId);
-    const wallet = (await store.getWallet(deviceId)) ?? createDefaultWallet();
-    return toWalletView(wallet);
+    const stored = await store.getWallet(deviceId);
+    const season = seasonNow();
+    // A visitor without a wallet sees the present. It is saved with the first thing that is.
+    if (!stored || !season || hasChristmasPresent(stored.paidMatchIds, season)) return view(opened(stored));
+    try {
+      return await store.updateWallet<WalletView>(deviceId, (existing) => {
+        const wallet = opened(existing);
+        return { wallet, value: view(wallet), changed: existing !== null };
+      });
+    } catch (error) {
+      if (isTriviaServiceError(error) && error.code === "WALLET_BUSY") return view(opened(stored));
+      throw error;
+    }
   }
 
   async function equipSkin(
@@ -221,7 +245,7 @@ export function createWalletService(
     }
 
     return await store.updateWallet<WalletView>(deviceId, (existing) => {
-      const wallet = existing ?? createDefaultWallet();
+      const wallet = opened(existing);
       if (!wallet.ownedSkinIds.includes(skinId)) {
         throw new TriviaServiceError(
           403,
@@ -232,7 +256,7 @@ export function createWalletService(
       if (wallet.equippedSkinId === skinId) {
         return {
           wallet,
-          value: toWalletView(wallet),
+          value: view(wallet),
           changed: false,
         };
       }
@@ -242,7 +266,7 @@ export function createWalletService(
       };
       return {
         wallet: nextWallet,
-        value: toWalletView(nextWallet),
+        value: view(nextWallet),
         changed: true,
       };
     });
@@ -280,7 +304,7 @@ export function createWalletService(
     });
 
     return await store.updateWallet<GachaPullResponse>(deviceId, (existing) => {
-      const wallet = existing ?? createDefaultWallet();
+      const wallet = opened(existing);
 
       const prior = wallet.recentRequests.find(
         (entry) => entry.requestId === requestId
@@ -291,7 +315,7 @@ export function createWalletService(
             wallet,
             value: {
               items: prior.items,
-              wallet: toWalletView(wallet),
+              wallet: view(wallet),
             },
             changed: false,
           };
@@ -303,8 +327,8 @@ export function createWalletService(
         );
       }
 
-      const banner = bannerById.get(request.bannerId);
-      if (!banner || !banner.isActive) {
+      const banner = getActiveBanners().find((open) => open.id === request.bannerId);
+      if (!banner) {
         throw new TriviaServiceError(
           404,
           "BANNER_NOT_FOUND",
@@ -384,7 +408,7 @@ export function createWalletService(
         wallet: nextWallet,
         value: {
           items: pullResult.items,
-          wallet: toWalletView(nextWallet),
+          wallet: view(nextWallet),
         },
         changed: true,
       };
@@ -403,7 +427,7 @@ export function createWalletService(
     });
 
     return await store.updateWallet<WalletView>(deviceId, (existing) => {
-      const wallet = existing ?? createDefaultWallet();
+      const wallet = opened(existing);
 
       const prior = wallet.recentRequests.find(
         (entry) => entry.requestId === requestId
@@ -412,7 +436,7 @@ export function createWalletService(
         if (prior.kind === "shop" && prior.fingerprint === fingerprint) {
           return {
             wallet,
-            value: toWalletView(wallet),
+            value: view(wallet),
             changed: false,
           };
         }
@@ -440,6 +464,14 @@ export function createWalletService(
         );
       }
 
+      if (skin.isSeasonalChristmas && !seasonNow()) {
+        throw new TriviaServiceError(
+          409,
+          "OUT_OF_SEASON",
+          `Skin "${skin.id}" is only sold in the Christmas season.`
+        );
+      }
+
       const price = GACHA_ECONOMY.shopPrices[skin.rarity];
       if (wallet.jerseyShards < price) {
         throw new TriviaServiceError(
@@ -462,7 +494,7 @@ export function createWalletService(
 
       return {
         wallet: nextWallet,
-        value: toWalletView(nextWallet),
+        value: view(nextWallet),
         changed: true,
       };
     });
@@ -474,7 +506,7 @@ export function createWalletService(
   ): Promise<WalletView> {
     const deviceId = normalizeDeviceId(rawDeviceId);
     return await store.updateWallet<WalletView>(deviceId, (existing) => {
-      const wallet = existing ?? createDefaultWallet();
+      const wallet = opened(existing);
       let nextWallet: StoredWallet;
       if (action === "add_coins") {
         nextWallet = {
@@ -491,7 +523,7 @@ export function createWalletService(
           ownedSkinIds: allIds,
         };
       } else if (action === "reset") {
-        nextWallet = createDefaultWallet();
+        nextWallet = opened(null);
       } else {
         throw new TriviaServiceError(
           400,
@@ -502,7 +534,7 @@ export function createWalletService(
 
       return {
         wallet: nextWallet,
-        value: toWalletView(nextWallet),
+        value: view(nextWallet),
         changed: true,
       };
     });

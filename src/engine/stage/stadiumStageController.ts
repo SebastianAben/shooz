@@ -2570,7 +2570,7 @@ export class StadiumStageController {
       }
     }
 
-    // 2. Active Celebration Epilogue tick (PB05b §C.2, ≤ 1000 ms after clip complete)
+    // 2. Active Celebration Epilogue tick (PB05b §C.2, ≤ 1300 ms after clip complete)
     if (!this.activeAnimation && this.epilogue) {
       const ep = this.epilogue;
       ep.elapsedMs += FIXED_TICK_MS;

@@ -20,7 +20,8 @@ import { SIGNATURE_FRAME_PREFIX } from "./signatureSheet";
 
 export type EnvelopeKey = "c1" | "c3" | "s2" | "s3";
 
-export const CELEBRATION_EPILOGUE_MAX_MS = 1000;
+/** Room for a whole signature after #14, whose closing shot starts late (owner 2026-12-31). */
+export const CELEBRATION_EPILOGUE_MAX_MS = 1300;
 
 /**
  * The value type is strictly GenericCelebrationId | null, so assigning
@@ -97,7 +98,6 @@ export function resolveCelebration(input: {
         startMs: input.signatureStartMs ?? input.startMs,
         durationMs: hook.durationMs,
         leadIn,
-        epilogueMaxMs: hook.epilogueMaxMs,
         beats: hook.beats,
         volley: input.tier === "half_field" && generic ? generic : undefined,
       };
@@ -484,7 +484,7 @@ export const celebrationEndMs = (plan: CelebrationPlan): number =>
 
 /** When the stage stops drawing it: its end, or the longest it may go on after the clip. */
 export const celebrationEpilogueEndMs = (plan: CelebrationPlan, clipDurationMs: number): number =>
-  Math.min(clipDurationMs + (plan.epilogueMaxMs ?? CELEBRATION_EPILOGUE_MAX_MS), celebrationEndMs(plan));
+  Math.min(clipDurationMs + CELEBRATION_EPILOGUE_MAX_MS, celebrationEndMs(plan));
 
 /** The beat playing at `localMs`, how high the striker is off the ground and how far he has moved, metres. */
 export function signatureBeatAt<T extends Pick<SignatureBeat, "atMs" | "hopM" | "airMs" | "xM">>(

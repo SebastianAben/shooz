@@ -77,8 +77,8 @@ export function figure(
     c.fillStyle = color;
     c.fillRect(x + dx, y + dy, w, h);
   }
-  // Seen from the side the Snow Heron's head is narrower than the face: its left eye stays inside the head.
-  if (resolveSkinAppearance(skin.rig).head === "snow_heron") c.globalCompositeOperation = "source-atop";
+  // Some heads are narrower than the face when they look aside: the face stays inside the head.
+  c.globalCompositeOperation = "source-atop";
   for (const a of [-6, 2]) {
     dot(a, -2, 4, 1, bear ? "#522932" : "#311c1b");
     if (blink) dot(a, 2, 4, 1);

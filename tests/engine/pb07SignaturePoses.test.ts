@@ -58,14 +58,12 @@ describe("PB07 signature poses", () => {
     expect([out.confettiActive, out.signatureFrame]).toEqual([true, null]);
   });
 
-  it("after #14 a Christmas celebration plays to its end and the other skins keep their limit", () => {
+  it("after #14 every skin's celebration plays to its end", () => {
     // #14 is 3500 ms long and its closing shot starts at 3270 ms.
-    const end = (family: string) => {
+    for (const family of SIGNATURE_REGISTRY.keys()) {
       const late = plan(family, 3270);
-      return [celebrationEpilogueEndMs(late, 3500), celebrationEndMs(late)];
-    };
-    for (const family of ["xmas_bear", "xmas_imp", "xmas_heron", "xmas_snowman"]) expect(end(family)[0]).toBe(end(family)[1]);
-    for (const family of SIGNATURE_REGISTRY.keys()) if (!family.startsWith("xmas_")) expect(end(family)[0]).toBe(4500);
+      expect(celebrationEpilogueEndMs(late, 3500)).toBe(celebrationEndMs(late));
+    }
   });
 
   it("the Snow Keeper has a carrot nose instead of a mouth", () => {

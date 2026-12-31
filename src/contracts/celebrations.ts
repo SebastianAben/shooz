@@ -105,8 +105,6 @@ export interface SignatureCelebrationHook {
   readonly sceneBeats?: readonly SignatureSceneBeat[];
   /** 800–1500 ms, same skippability and epilogue rules as generic celebrations. */
   readonly durationMs: number;
-  /** How long it may go on after the clip; absent = CELEBRATION_EPILOGUE_MAX_MS. */
-  readonly epilogueMaxMs?: number;
 }
 
 /** Keyed by skin family. */
@@ -123,8 +121,6 @@ export interface CelebrationPlan {
   readonly startMs: number;
   readonly durationMs: number;
   readonly leadIn?: "swagger";
-  /** Signature only: how long it may go on after the clip; absent = CELEBRATION_EPILOGUE_MAX_MS. */
-  readonly epilogueMaxMs?: number;
   /** Signature only: its beats. */
   readonly beats?: readonly SignatureBeat[];
   /** Signature on a Half Field goal: the generic plan whose confetti, fireworks and cues still play. */

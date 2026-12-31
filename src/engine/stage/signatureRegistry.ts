@@ -9,23 +9,18 @@ import {
 /** The striker is small and near the edge of a phone in the closing shots, so he travels less there. */
 const SCENE_TRAVEL = 0.7;
 
-/** Room for the whole Christmas celebration after #14, whose closing shot starts late (owner 2026-12-31, these skins only). */
-const CHRISTMAS_EPILOGUE_MAX_MS = 1300;
-
 /** One list of beats serves the full-size striker and the closing shots of #13 and #14. */
 const signature = (
   ownerSkinFamily: string,
   celebrationId: SignatureCelebrationId,
   durationMs: number,
-  beats: readonly SignatureBeat[],
-  epilogueMaxMs?: number
+  beats: readonly SignatureBeat[]
 ): SignatureCelebrationHook => ({
   celebrationId,
   ownerSkinFamily,
   exclusive: true,
   tiers: ["screamer", "half_field"],
   durationMs,
-  epilogueMaxMs,
   beats,
   sceneBeats: beats.map(({ atMs, frame, face = "none", hopM, airMs, xM, wide }) => ({
     atMs, frame, face, hopM, airMs, xM: xM && xM * SCENE_TRAVEL, wide,
@@ -163,14 +158,14 @@ const HOOKS: readonly SignatureCelebrationHook[] = [
     { atMs: 680, frame: "sig_laugh_a", face: "happy", zoom: true },
     { atMs: 850, frame: "sig_laugh_b", face: "happy", zoom: true },
     { atMs: 1020, frame: "sig_gift", face: "happy", zoom: true, cue: "cheer_swell" },
-  ], CHRISTMAS_EPILOGUE_MAX_MS),
+  ]),
   // Cane high, a turn of it, then he leans on it.
   signature("xmas_imp", "candy_cane_strut", 1400, [
     { atMs: 0, frame: "sig_cane_up", face: "grin" },
     { atMs: 260, frame: "sig_cane_out", face: "grin" },
     { atMs: 440, frame: "sig_cane_up", face: "grin", zoom: true },
     { atMs: 640, frame: "sig_cane_lean", face: "happy", dust: true, zoom: true, cue: "cheer_swell" },
-  ], CHRISTMAS_EPILOGUE_MAX_MS),
+  ]),
   // Falls flat on his back and makes an angel in the snow.
   signature("xmas_heron", "snow_angel", 1500, [
     { atMs: 0, frame: "sig_spread", face: "calm" },
@@ -179,7 +174,7 @@ const HOOKS: readonly SignatureCelebrationHook[] = [
     { atMs: 620, frame: "sig_angel_b", face: "shut", wide: true, spray: true },
     { atMs: 820, frame: "sig_angel_a", face: "shut", wide: true, spray: true },
     { atMs: 1020, frame: "sig_angel_b", face: "shut", wide: true, spray: true, cue: "cheer_swell" },
-  ], CHRISTMAS_EPILOGUE_MAX_MS),
+  ]),
   // His head drops off, he saves it like a keeper and puts it back on.
   signature("xmas_snowman", "head_save", 1500, [
     { atMs: 0, frame: "sig_ready", face: "focus" },
@@ -187,7 +182,7 @@ const HOOKS: readonly SignatureCelebrationHook[] = [
     { atMs: 400, frame: "sig_catch", face: "wide", dust: true, zoom: true },
     { atMs: 760, frame: "sig_back_on", face: "calm", zoom: true },
     { atMs: 1000, frame: "sig_proud", face: "happy", zoom: true, cue: "cheer_swell" },
-  ], CHRISTMAS_EPILOGUE_MAX_MS),
+  ]),
 ];
 
 /** Shipped signature celebrations by skin family. */

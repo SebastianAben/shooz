@@ -1,0 +1,8 @@
+src/data/trivia/prompts.json
+data
+docs/pb03a-batch-plan.md
+docs/pb03a-stage2-plan.md
+.agent/sessionHandoff.md
+.github
+tests/components/matchUiAcceptance.test.tsx
+tests/server/curatedDatasetIntegrity.test.ts

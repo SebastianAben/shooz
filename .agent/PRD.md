@@ -228,7 +228,7 @@ Aktif sebagai tema musiman default saat periode Desember/Natal dan dapat di-togg
 ## 11. Hal Tertunda (TBD)
 
 Daftar keputusan/aset yang belum dikunci dan memerlukan konfirmasi pemilik produk sebelum implementasi final:
-1. **Domain web.** Nama final sudah dikunci: **Shooz** (pemilik, 28 Desember 2026).
+1. ~~**Domain web.**~~ Dikunci: `shooz.albern.space` (pemilik, 31 Desember 2026). Nama final: **Shooz** (pemilik, 28 Desember 2026).
 2. **Daftar awal 100+ prompt trivia terkurasi** beserta tier rarity-nya (harus dikurasi/diverifikasi, dilarang dikarang tanpa cek fakta).
 
 *Keputusan yang sudah dikunci (10–12 Desember 2026):*

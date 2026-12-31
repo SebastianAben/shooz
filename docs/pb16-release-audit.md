@@ -40,7 +40,7 @@ Same page, same slowed-down processor, one run each: WebGPU was equal or slower 
 | Checked | Result |
 | --- | --- |
 | Answers in the browser | No question text, answers or ids in the client files. The server checks every answer and the time |
-| **Answers on GitHub** | **The repository is public, so `src/data/trivia/prompts.json` shows every answer and rarity.** The owner wants to keep a public repository; the proposal is in the runbook, §1 |
+| Answers on GitHub | The repository was public until 31 December 2026, with every answer in it. Now work happens in a private one, and the public copy has no questions in any commit. Somebody may have copied the 220 old questions; it had no forks and no stars |
 | Secrets | None found in the files, the image or the git history |
 | Known holes in packages | `pnpm audit --prod`: none |
 | Requests from other sites | Refused (403) |
@@ -63,6 +63,7 @@ Accepted, as decided in PB10: a guest can play the Daily and then play it again 
 | Database for the release | Prepared: PostgreSQL 17 in Docker Compose, a backup every day |
 | `renamedKeys.ts` | Kept. It is small, does nothing on a new address, and still saves the guest collection of a device that was last used before the rename |
 | Unstable `gachaPage` test | Fixed. It needed two taps within 350 ms; the test now holds the clock still |
-| Google client, `/privacy`, web address | Waiting for the owner |
+| Web address | `shooz.albern.space`, decided 31 December 2026 |
+| Google client, `/privacy` | Waiting for the owner |
 
 Tests on the final code: 136 files, 2,360 passed, with PostgreSQL 14; the server tests also passed with PostgreSQL 17 earlier the same day. Two full rounds before it failed in 3 and 4 PostgreSQL files on the very busy Mac, because those files wait for each other longer than the limit of two minutes. The limit is now ten minutes.

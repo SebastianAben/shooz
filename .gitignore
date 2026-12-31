@@ -33,3 +33,7 @@ coverage/
 
 # Local-first server state
 .data/
+
+# Server secrets and backups
+.env.server
+backups/

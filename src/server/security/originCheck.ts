@@ -1,10 +1,22 @@
 import type { NextRequest } from "next/server";
 import { TriviaServiceError } from "@/server/wallet/serviceError";
 import { handleRouteError } from "@/server/trivia/http";
+import { limitRequests } from "./rateLimit";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** The proxy in front of the game speaks http to it and may say so, although the player uses https. */
+function isPublicHttpsHost(request: Request): boolean {
+  try {
+    const site = new URL(process.env.BETTER_AUTH_URL?.trim() ?? "");
+    return site.protocol === "https:" && request.headers.get("host")?.trim().toLowerCase() === site.host;
+  } catch {
+    return false;
+  }
+}
+
 export function isHttpsRequest(request: Request): boolean {
+  if (isPublicHttpsHost(request)) return true;
   const forwardedProto = request.headers.get("x-forwarded-proto");
   if (forwardedProto) {
     const firstProto = forwardedProto.split(",")[0]?.trim().toLowerCase();
@@ -169,7 +181,7 @@ export function assertSameOrigin(request: Request): void {
 }
 
 /**
- * Shared wrapper for every mutating API route handler so origin checks cannot be missed.
+ * Shared wrapper for every mutating API route handler so origin checks and limits cannot be missed.
  */
 export function withSameOrigin<TArgs extends unknown[]>(
   handler: (request: NextRequest, ...args: TArgs) => Promise<Response>
@@ -177,6 +189,7 @@ export function withSameOrigin<TArgs extends unknown[]>(
   return async (request: NextRequest, ...args: TArgs) => {
     try {
       assertSameOrigin(request);
+      limitRequests(request, "write");
     } catch (error) {
       return handleRouteError(error);
     }

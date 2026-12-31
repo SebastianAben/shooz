@@ -249,7 +249,8 @@ function resolveDefaultPersistPath(): string | null {
   if (process.env.NODE_ENV === "test" || process.env.VITEST) {
     return null;
   }
-  return join(process.cwd(), ".data", "local-state.json");
+  // Not packed into the build: it is the data of whoever builds.
+  return join(/* turbopackIgnore: true */ process.cwd(), ".data", "local-state.json");
 }
 
 export function getMatchLastActivityMs(match: StoredServerMatch): number {

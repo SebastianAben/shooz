@@ -5,7 +5,7 @@ import {
   resolvePlayer,
   runWithResolvedPlayer,
 } from "@/server/identity";
-import { withSameOrigin } from "@/server/security";
+import { limitRequests, withSameOrigin } from "@/server/security";
 import {
   TriviaServiceError,
   getServerTriviaService,
@@ -47,6 +47,7 @@ export async function GET(request: NextRequest) {
 
 export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
+    limitRequests(request, "match");
     const body = await parseJsonObject(request);
 
     if (!isGameMode(body.mode)) {

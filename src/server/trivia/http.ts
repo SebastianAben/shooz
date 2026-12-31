@@ -98,6 +98,11 @@ export function handleRouteError(error: unknown): NextResponse {
     );
   }
 
+  // Players only see "unexpected". Only the root cause is logged: Drizzle's own message holds the query values.
+  let root: unknown = error;
+  for (let depth = 0; depth < 5 && root instanceof Error && root.cause; depth += 1) root = root.cause;
+  console.error("[api] Unexpected error:", root instanceof Error ? root.stack ?? root.message : typeof root);
+
   return jsonNoStore(
     {
       error: {

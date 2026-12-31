@@ -1,0 +1,79 @@
+# Shooz on the home server. Cloudflare Tunnel -> Nginx Proxy Manager -> app -> db.
+# Everything secret is in .env.server next to this file; see .env.server.example and docs/pb16-release-runbook.md.
+x-database-url: &database-url postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    image: ${SHOOZ_IMAGE:?}
+    command: ["node", "tools/tools.mjs", "migrate"]
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: ${SHOOZ_IMAGE:?}
+    restart: unless-stopped
+    # Only the containers on this server reach it, so nobody can go around Cloudflare.
+    ports:
+      - "${APP_HOST_BIND:-172.17.0.1}:${APP_PORT:-4400}:3000"
+    environment:
+      DATABASE_URL: *database-url
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?}
+      SHOOZ_CLIENT_IP_HEADER: ${SHOOZ_CLIENT_IP_HEADER:-cf-connecting-ip}
+    # Requests that are running may end first.
+    stop_grace_period: 20s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:?}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:?}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    # One backup a day, kept for 14 days. A file is only named .dump when it is complete.
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          if pg_dump --format=custom --file=/backups/unfinished.part; then
+            mv /backups/unfinished.part "/backups/shooz-$$(date -u +%Y%m%d-%H%M%S).dump"
+            find /backups -name 'shooz-*.dump' -mtime +14 -delete
+          else
+            echo "Backup failed." >&2
+          fi
+          sleep 86400
+        done
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:

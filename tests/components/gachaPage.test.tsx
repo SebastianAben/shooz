@@ -87,6 +87,8 @@ it("reveals one new skin and equips it from the card", async () => {
     items: [item("skin-red-heron", "SSR", true)],
     wallet: change({ gachaTickets: 0, ownedSkinIds: ["skin-penguin", "skin-red-heron"] }),
   }));
+  // On a busy computer more than 350 ms can pass before the second tap, so the clock waits for it.
+  const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now());
   fireEvent.click(pullButton(1));
   const dialog = await screen.findByTestId("gacha-reveal");
   expect(tunnel.scenes.at(-1)).toMatchObject({ kind: "reveal", pace: "full" });
@@ -94,6 +96,7 @@ it("reveals one new skin and equips it from the card", async () => {
   // The second tap of a double tap on Pull does nothing. A later tap skips; it does not press anything.
   fireEvent.click(dialog);
   expect(tunnel.skip).not.toHaveBeenCalled();
+  clock.mockRestore();
   await pause();
   fireEvent.click(dialog);
   expect(tunnel.skip).toHaveBeenCalledTimes(1);

@@ -6,7 +6,7 @@ import {
   responseSetsActiveSessionCookie,
   validateReturnPath,
 } from "@/server/auth";
-import { isHttpsRequest, withSameOrigin } from "@/server/security";
+import { isHttpsRequest, limitRequests, withSameOrigin } from "@/server/security";
 import {
   TriviaServiceError,
   handleRouteError,
@@ -64,12 +64,12 @@ export async function GET(
     return notFoundResponse();
   }
 
-  const auth = getAuthInstance();
-  if (!auth) {
-    return accountsOffResponse();
-  }
-
   try {
+    limitRequests(request, "login");
+    const auth = getAuthInstance();
+    if (!auth) {
+      return accountsOffResponse();
+    }
     const authRes = await auth.handler(request);
     if (authRes.status >= 500) {
       return new NextResponse(null, {
@@ -102,12 +102,13 @@ export const POST = withSameOrigin(
       return notFoundResponse();
     }
 
-    const auth = getAuthInstance();
-    if (!auth) {
-      return accountsOffResponse();
-    }
-
     try {
+      if (routeKey === "sign-in/social") limitRequests(request, "login");
+      const auth = getAuthInstance();
+      if (!auth) {
+        return accountsOffResponse();
+      }
+
       if (routeKey === "sign-in/social") {
         const body = await parseJsonObject(request);
         if (body.provider !== "google") {

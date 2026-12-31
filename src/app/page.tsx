@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { ShoozShell } from "@/components/shell/ShoozShell";
 import { getAuthConfig } from "@/server/auth/config";
+import { devToolsAllowed } from "@/server/devTools";
 import {
   MOTION_COOKIE_NAME,
   THEME_COOKIE_NAME,
@@ -25,6 +26,7 @@ export default async function HomePage() {
       initialMotionPreference={initialMotionPreference}
       initialUtcNowMs={requestTime.getTime()}
       accountsEnabled={getAuthConfig().enabled}
+      devTools={devToolsAllowed()}
     />
   );
 }

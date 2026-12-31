@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { AnimationLabView } from "@/prototypes/animation-lab/AnimationLabView";
 import { ProductionClipInspector } from "@/prototypes/animation-lab/ProductionClipInspector";
+import { devToolsAllowed } from "@/server/devTools";
 
 export const metadata: Metadata = {
   title: "Animation Lab — Shooz",
 };
 
 export default function AnimationLabPage() {
+  if (!devToolsAllowed()) notFound();
   return (
     <div className="h-dvh overflow-y-auto overscroll-contain">
       <AnimationLabView />

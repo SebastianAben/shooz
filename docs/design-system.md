@@ -682,7 +682,7 @@ await app.init({
   antialias: false,
   roundPixels: true,
   background: "#070B14", // theme bg-base; swapped on theme change
-  preference: "webgl",   // WebGL2 baseline; WebGPU evaluated in PB16
+  preference: "webgl",   // Tried WebGPU in PB16: not faster, so WebGL stays (docs/pb16-release-audit.md §3)
 });
 // Text inside the stage: new Text({ text, style, textureStyle: { scaleMode: "nearest" } }) — prefer bitmap pixel fonts.
 ```

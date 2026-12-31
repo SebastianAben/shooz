@@ -36,8 +36,8 @@ Syarat sebuah PBI berstatus `done`:
 | Phase 1 — MVP Web Core & Pixel Goal Stage (`PB01`–`PB05b`, termasuk `PB03a`) | 7 | 1 | 0 | 0 | 8 |
 | Phase 2 — 4-Category Skins, Modular Rig & Gacha (`PB06`–`PB09`) | 4 | 0 | 0 | 0 | 4 |
 | Phase 3 — Ranked Mode, Anti-Cheat & Leaderboards (`PB10`–`PB13`) | 4 | 0 | 0 | 0 | 4 |
-| Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 2 | 0 | 1 | 0 | 3 |
-| **Total PBI** | **17** | **1** | **1** | **0** | **19** |
+| Phase 4 — Christmas Seasonal Event & Launch Polish (`PB14`–`PB16`) | 2 | 1 | 0 | 0 | 3 |
+| **Total PBI** | **17** | **2** | **0** | **0** | **19** |
 
 ---
 
@@ -215,7 +215,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** *Christmas Limited Banner* (*Santa Bear #25*, *Festive Red Devil*, *Winter Liver Bird*, *Snowman Goalkeeper*) dan paket prompt trivia bertema Natal (*Boxing Day Classics*, *Snow Match Legends*).
 
 ### `PB16` — Cross-Browser QA, Performance Audit & Production Readiness
-- **Status:** `planned`
+- **Status:** `in_progress` — 31 Desember 2026: audit, perbaikan, dan bahan rilis selesai (`docs/pb16-release-audit.md`, `docs/pb16-release-runbook.md`). `F01`, `F03`–`F08` terverifikasi di Chrome dan WebKit; 60 FPS untuk `F02` belum terbukti di HP. Menunggu pemilik: uji HP fisik dan Safari asli, alamat web, Google client, cara menyembunyikan jawaban dari repo publik.
 - **Dependency:** `PB01`–`PB15`
 - **Skill Prioritas:** `animation-performance`, `systematic-debugging`, `chrome-browser`, `test-driven-development`.
 - **Deliverable:** Audit 60 FPS di mobile Safari/Chrome & desktop, verifikasi seluruh acceptance criteria `F01`–`F08`, pengecekan security & anti-cheat, dan kesiapan deploy web produksi.

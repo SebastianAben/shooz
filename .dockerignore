@@ -1,0 +1,17 @@
+# Only what the build needs. No local data, no secrets, no history.
+.git
+.github
+.agent
+.data
+.env*
+.next
+.playwright-mcp
+data
+deploy
+dist
+docs
+node_modules
+tests
+*.log
+*.tsbuildinfo
+.DS_Store

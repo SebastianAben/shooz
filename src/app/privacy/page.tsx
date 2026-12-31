@@ -54,6 +54,13 @@ export default function PrivacyPage() {
           </ul>
         </Part>
 
+        <Part title="Your internet address">
+          <ul className={LIST}>
+            <li>The game looks at it for at most a minute, to stop floods of requests. It is never saved with your account or your matches.</li>
+            <li>Cloudflare, the company that carries our traffic, sees it too, and it can be in the technical log of our server.</li>
+          </ul>
+        </Part>
+
         <Part title="Deleting your account">
           <ul className={LIST}>
             <li>Open your profile and choose Delete account. Your email, Google number, name, skins, coins, results, rating and division are removed at once.</li>

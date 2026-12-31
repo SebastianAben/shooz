@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import type { WalletDevAction } from "@/contracts/gacha";
+import { devToolsAllowed } from "@/server/devTools";
 import {
   applyIdentityCookies,
   resolvePlayer,
@@ -20,10 +21,7 @@ const DEV_ACTIONS = new Set<string>(["unlock_all", "add_coins", "reset"]);
 
 export const POST = withSameOrigin(async (request: NextRequest) => {
   try {
-    if (
-      process.env.NODE_ENV === "production" &&
-      process.env.SHOOZ_DEV_TOOLS !== "1"
-    ) {
+    if (!devToolsAllowed()) {
       throw new TriviaServiceError(404, "NOT_FOUND", "Not found.");
     }
 

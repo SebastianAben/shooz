@@ -1,0 +1,83 @@
+# PB16: releasing Shooz on the home server
+
+> Status on 31 December 2026: prepared and tried on a Mac with Docker, **never run on the home server**. Every step on the server, in Cloudflare, in Nginx Proxy Manager, or in Google needs the owner's permission.
+
+```text
+player -> Cloudflare -> tunnel -> Nginx Proxy Manager -> 172.17.0.1:4400 -> app -> db (PostgreSQL 17)
+                                                                            backup, once a day
+```
+
+| File | What it is |
+| --- | --- |
+| `Dockerfile` | One image with the game, the pictures, the migrations and the server tools |
+| `deploy/home-server/docker-compose.server.yml` | `db`, `migrate`, `app`, `backup` |
+| `deploy/home-server/.env.server.example` | Every setting. The filled-in copy stays on the server |
+| `scripts/deploy-home-server.sh` | Backup, migration, new version, health check |
+| `.github/workflows/deploy.yml` | Tests, image, deploy. Only starts by hand |
+
+## 1. Before the first release
+
+1. **Take the answers out of the public repository.** The owner wants a public repository (31 December 2026), but `src/data/trivia/prompts.json` and `data/trivia-drafts/` hold every answer and its rarity. Proposal, not decided yet: development, the runner and the image live in a private repository; a public one gets the same code and history without those files. The image also contains the answers, so its GHCR package must be private, and a runner at home must never belong to a public repository: a stranger's pull request could try to run on it.
+2. **Choose the address**, for example `shooz.<your domain>`. It becomes `BETTER_AUTH_URL`. Changing it later signs everybody out and makes guests lose their device's collection, because browser storage belongs to one address.
+3. **Make a new Google client** (Google Cloud Console, APIs & Services, Credentials, OAuth client ID, Web application). Redirect address: `https://<address>/api/auth/callback/google`. On the consent screen choose External, add the address of `/privacy`, use only the scopes `openid` and `email`, and publish the app. In "Testing" only listed test users can sign in.
+4. **Read `/privacy`** and say whether it is right.
+
+## 2. First setup on the server
+
+```bash
+mkdir -p <base>/shooz/main && cd <base>/shooz/main
+# copy docker-compose.server.yml, .env.server.example and deploy-home-server.sh here
+cp .env.server.example .env.server && chmod 600 .env.server
+openssl rand -hex 32   # once for POSTGRES_PASSWORD, once more for BETTER_AUTH_SECRET
+```
+
+Fill in `.env.server`. Check that port 4400 is free: `ss -ltn | grep 4400`.
+
+**GitHub runner:** install a runner for this repository with the label `shooz-home` (same pattern as the other projects), and set the repository variable `SHOOZ_DEPLOY_DIR` to the folder above.
+
+**Nginx Proxy Manager:** a proxy host with the address, scheme `http`, host `172.17.0.1`, port `4400`. Do not turn on "Cache Assets": the game sets its own times.
+
+**Cloudflare:** a public hostname in the tunnel that points to Nginx Proxy Manager, as for the other projects, and "Always Use HTTPS" on. Never an `A` record to a local address. Do not add a cache rule for HTML or `/api`.
+
+The port listens only on the Docker bridge, so nobody can go around Cloudflare and invent the `cf-connecting-ip` header, which the request limits trust.
+
+## 3. Releasing
+
+GitHub, Actions, Deploy Shooz, Run workflow. It runs the checks and the whole test suite with PostgreSQL, builds the image, and deploys it. A push never releases anything.
+
+By hand on the server: `./deploy-home-server.sh ghcr.io/sebastianaben/shooz:sha-<commit>`.
+
+The script makes a backup, runs the migrations while the old version still runs, then starts the new version and waits until `/api/health` answers. When a migration fails, the old version keeps running.
+
+**Look at it afterwards:** `https://<address>/api/health` says `{"ok":true}`; play one Casual match on a phone; sign in with Google, sign out; `/animation-lab` says 404.
+
+The first start fills in the questions by itself. Pictures under `/art` stay in a browser for up to an hour, and an old copy may show once more after that. A changed picture that must show at once needs a new file name.
+
+## 4. Going back
+
+```bash
+./deploy-home-server.sh ghcr.io/sebastianaben/shooz:sha-<the commit before>
+```
+
+This brings the old program back, not the old database. If the new version changed the database in a way the old one cannot read, also restore the backup from just before (`backups/before-deploy-….dump`). Everything played since then is lost.
+
+```bash
+dc() { docker compose --env-file .env.server -f docker-compose.server.yml "$@"; }
+dc stop app
+dc exec -T db sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+dc exec -T db sh -c 'pg_restore --no-owner --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/<file>.dump
+dc up -d app
+```
+
+## 5. Everyday work
+
+| Job | How |
+| --- | --- |
+| Close the Ranked week, give rewards | By itself |
+| Remove guests after 400 days | By itself, once a day |
+| Backup | By itself, once a day, kept 14 days in `backups/` on the same disk. Copy them somewhere else now and then |
+| Rename a player | `dc run --rm --no-deps app node tools/tools.mjs account-rename <old> <new>` |
+| Look at the log | `dc logs --tail 100 app`. Unexpected errors start with `[api]` |
+| Sign everybody out | A new `BETTER_AUTH_SECRET`, then deploy again |
+
+Request limits per visitor and minute: 20 logins, 60 new matches, 600 other changes (`src/server/security/rateLimit.ts`).

@@ -270,7 +270,8 @@ function resolveDefaultWalletPersistPath(): string | null {
   if (process.env.NODE_ENV === "test" || process.env.VITEST) {
     return null;
   }
-  return join(process.cwd(), ".data", "wallets.json");
+  // Not packed into the build: it is the data of whoever builds.
+  return join(/* turbopackIgnore: true */ process.cwd(), ".data", "wallets.json");
 }
 
 export function createLocalWalletStore(

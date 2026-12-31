@@ -108,7 +108,7 @@ function buildAuthInstance(config: ResolvedAuthEnv, db: ShoozDb) {
       errorURL: "/",
     },
     // The library counts per IP. Behind the proxy it cannot tell visitors apart and would
-    // let all players together start only 3 logins per 10 seconds. Limit at the proxy instead.
+    // let all players together start only 3 logins per 10 seconds. See server/security/rateLimit.ts.
     rateLimit: { enabled: false },
     advanced: {
       ipAddress: { disableIpTracking: true },

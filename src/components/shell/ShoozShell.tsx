@@ -175,6 +175,8 @@ export interface ShoozShellProps {
   readonly nowFn?: () => number;
   /** False on a server without Google sign-in: no button and no questions. */
   readonly accountsEnabled?: boolean;
+  /** False on a public server: ?debug=1 then does nothing. */
+  readonly devTools?: boolean;
   readonly accountRepo?: AccountRepository;
   readonly rankedRepo?: RankedRepository;
   readonly leaderboardsRepo?: LeaderboardsRepository;
@@ -245,6 +247,7 @@ export function ShoozShell({
   matchRepo: providedMatchRepo,
   nowFn = Date.now,
   accountsEnabled = false,
+  devTools = false,
   accountRepo: providedAccountRepo,
   rankedRepo: providedRankedRepo,
   leaderboardsRepo: providedLeaderboardsRepo,
@@ -917,7 +920,7 @@ export function ShoozShell({
 
   // Read ?debug=1 client-side without affecting SSR static generation
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (!devTools || typeof window === "undefined") {
       return;
     }
     const params = new URLSearchParams(window.location.search);
@@ -928,7 +931,7 @@ export function ShoozShell({
       }, 0);
       return () => window.clearTimeout(enable);
     }
-  }, []);
+  }, [devTools]);
 
   // Hydrate persisted sound/skin/mode preferences from local repository
   useEffect(() => {

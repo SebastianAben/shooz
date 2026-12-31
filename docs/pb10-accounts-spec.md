@@ -71,7 +71,7 @@ Settings to keep, with a test for each:
 - **A moved guest's device id** answers 409 `GUEST_MOVED`. Writes check it again inside the database transaction, with the `players` row locked, so a move in between cannot be passed.
 - **Expired or revoked session:** 401 `SIGN_IN_AGAIN`. A second cookie without any id remembers that this browser was signed in, because browsers delete expired cookies by themselves.
 - **Other sites:** `withSameOrigin` wraps every changing route; a test walks through all route files.
-- **Login rate limit is off.** The library counts per IP address; behind the proxy it cannot tell visitors apart and would allow 3 logins per 10 seconds for all players together. Limit at the proxy in PB16.
+- **Login rate limit is off.** The library counts per IP address; behind the proxy it cannot tell visitors apart and would allow 3 logins per 10 seconds for all players together. Since PB16 the game counts by itself (`src/server/security/rateLimit.ts`): 20 logins per visitor and minute, with the visitor's address from the header that `SHOOZ_CLIENT_IP_HEADER` names. Without that setting there is no limit.
 - **Tests with a simulated Google:** `scripts/dev/fake-google.mjs`, loaded with `NODE_OPTIONS=--import`. There is no test login in `src/`.
 - **For the screens (step 6):** the game does not yet explain `SIGN_IN_AGAIN`, `GUEST_MOVED` or the `?error=` values of the login.
 
@@ -99,7 +99,7 @@ One database transaction, or nothing at all:
 - **A moved guest:** the browser takes a new device id and only reads again. A pull or purchase is never sent again for the new guest.
 - **Signing out:** `storageKeys.ts` lists every key as "device" or "player"; a test fails when a new key is missing there.
 - **Deleting:** `POST /api/account/delete`; also removes the missing-answer reports of the player. Accounts are never created again by a request that was still running.
-- **Old guests:** `pnpm db:clean-guests` (dry run) and `--apply`. Running it regularly is part of PB16.
+- **Old guests:** `pnpm db:clean-guests` (dry run) and `--apply`. Since PB16 the server also removes them by itself, two minutes after it starts and then once a day (`src/server/identity/oldGuestsJob.ts`).
 - **For the screens (step 6):** call `getAccount()` before the wallet is loaded, and listen with `subscribeIdentityEvents`. The goal skin is only in the browser, so it does not come along to a second browser.
 
 ### Screens, as built (28 Dec 2026)

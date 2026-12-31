@@ -6,3 +6,4 @@ docs/pb03a-stage2-plan.md
 .github
 tests/components/matchUiAcceptance.test.tsx
 tests/server/curatedDatasetIntegrity.test.ts
+scripts/public-copy/README.md

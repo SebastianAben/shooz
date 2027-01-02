@@ -146,17 +146,38 @@ describe("API client", () => {
   });
 
   it("does not keep every match of a long session", async () => {
-    const server = createServerTriviaService({ store: createLocalServerStore({ persistFilePath: null }), dataset });
+    let clockMs = Date.parse("2027-01-02T12:00:00Z");
+    const server = createServerTriviaService({
+      store: createLocalServerStore({ persistFilePath: null }),
+      dataset,
+      now: () => clockMs,
+    });
     const fetchImpl = (async (url: string, init: RequestInit) => {
       const input = JSON.parse(String(init.body));
-      return Response.json(url.endsWith("/complete")
-        ? await server.completeMatch(url.split("/").at(-2)!, input, DEVICE)
-        : await server.createMatch(input));
+      if (url.endsWith("/complete")) {
+        return Response.json(await server.completeMatch(url.split("/").at(-2)!, input, DEVICE));
+      }
+      if (url.endsWith("/answer")) {
+        return Response.json(await server.evaluateAnswer(url.split("/").at(-2)!, input, DEVICE));
+      }
+      return Response.json(await server.createMatch(input));
     }) as unknown as typeof fetch;
     const { matchRepo, triviaRepo, bridge } = createApiRepositories({ fetchImpl });
     let promptIds: string[] = [];
     for (let i = 0; i < 20; i += 1) {
       const match = await matchRepo.createMatch({ mode: "casual", theme: "matchday", equippedSkinId: null, clientId: DEVICE });
+      if (i === 19) {
+        clockMs += 4_000;
+        await triviaRepo.evaluateAnswer({
+          matchId: match.matchId,
+          mode: "casual",
+          promptId: match.prompts[0]!.id,
+          promptIndex: 0,
+          rawInput: "wrong",
+          submittedAtMs: clockMs,
+          equippedSkinId: null,
+        });
+      }
       await matchRepo.completeMatch(match.matchId, { forfeit: true });
       promptIds = match.prompts.map((prompt) => prompt.id);
     }

@@ -20,6 +20,15 @@ type Years = { from?: number; through?: number };
 const eras: Partial<Record<PromptCategory, Readonly<Record<string, Years>>>> = {
   country: {
     "west germany": { from: 1949, through: 1990 },
+    "east germany": { from: 1949, through: 1990 },
+    gdr: { from: 1949, through: 1990 },
+    ddr: { from: 1949, through: 1990 },
+    "german democratic republic": { from: 1949, through: 1990 },
+    "soviet union": { from: 1922, through: 1991 },
+    ussr: { from: 1922, through: 1991 },
+    "union of soviet socialist republics": { from: 1922, through: 1991 },
+    yugoslavia: { through: 1992 },
+    "sfr yugoslavia": { from: 1963, through: 1992 },
     "united arab republic": { from: 1958, through: 1971 },
     uar: { from: 1958, through: 1971 },
     zaire: { from: 1971, through: 1997 },

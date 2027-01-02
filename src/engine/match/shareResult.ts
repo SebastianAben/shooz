@@ -1,4 +1,8 @@
-import type { GameMode, GoalOutcome } from "@/contracts/game";
+import {
+  QUESTION_TOPIC_METADATA,
+  type GameMode,
+  type GoalOutcome,
+} from "@/contracts/game";
 import type { AnswerEvaluationResult, MatchSummary } from "@/contracts/trivia";
 
 export const GOAL_OUTCOME_SHARE_SYMBOLS: Readonly<Record<GoalOutcome, string>> =
@@ -76,7 +80,9 @@ export function formatMatchShareText(summary: MatchSummary): string {
   const titleLine =
     summary.mode === "daily" && summary.dailyDateUtc
       ? `${baseTitle} (${summary.dailyDateUtc})`
-      : baseTitle;
+      : summary.mode === "casual" && summary.topic && summary.topic !== "general"
+        ? `${baseTitle} · ${QUESTION_TOPIC_METADATA[summary.topic].label}`
+        : baseTitle;
 
   const goalsFraction = `${summary.correctCount}/${summary.totalPrompts} goals`;
 

@@ -10,11 +10,13 @@ import {
 } from "react";
 import { getUtcDateKey } from "@/contracts/daily";
 import {
+  DEFAULT_QUESTION_TOPIC,
   MATCH_CONFIG,
   type GameMode,
   type GoalAnimationId,
   type GoalOutcome,
   type GoalTier,
+  type QuestionTopic,
   type ThemeId,
 } from "@/contracts/game";
 import { RANKED_RULES } from "@/contracts/ranked";
@@ -75,6 +77,7 @@ import {
   type MatchUiState,
 } from "./matchUiReducer";
 import { MATCH_UI_TIMING } from "./timing";
+import { getFocusedTopicLabel } from "./topicLabel";
 
 export type LegacyMatchSoundEvent =
   | "lock_in"
@@ -284,6 +287,10 @@ function resolvePerfDeadlines(
 
 export interface UseMatchFlowOptions {
   readonly mode: GameMode;
+  /** The saved Casual topic: what a Casual match is about unless startMatch says otherwise. */
+  readonly casualTopic?: QuestionTopic;
+  /** The player picked another topic at Full Time. */
+  readonly onSelectTopic?: (topic: QuestionTopic) => void;
   readonly theme: ThemeId;
   readonly equippedSkin: SkinDefinition | null;
   readonly stageDispatch: (command: StageCommand) => void;
@@ -339,7 +346,7 @@ export interface MatchFlowController {
   readonly shareText: string;
   readonly reportSheetOpen: boolean;
   readonly reportPromptIndex: number | null;
-  readonly startMatch: (overrideMode?: GameMode) => Promise<void>;
+  readonly startMatch: (overrideMode?: GameMode, casualTopic?: QuestionTopic) => Promise<void>;
   readonly resumeRanked: (matchId: string) => Promise<void>;
   readonly submitRawAnswer: (text: string) => void;
   readonly submitSuggestion: (suggestion: AutocompleteSuggestion) => void;
@@ -351,6 +358,9 @@ export interface MatchFlowController {
   readonly quitToLobby: () => void;
   readonly switchModeFromSummary: () => void;
   readonly playAgainFromSummary: () => void;
+  /** What Play again asks about: the topic just played, until the player picks another. */
+  readonly replayTopic: QuestionTopic;
+  readonly selectReplayTopic: (topic: QuestionTopic) => void;
   readonly shareResult: () => Promise<void>;
   readonly shareCustomText: (text: string) => Promise<void>;
   readonly closeShareFallback: () => void;
@@ -367,6 +377,8 @@ export interface MatchFlowController {
 
 export function useMatchFlow({
   mode,
+  casualTopic = DEFAULT_QUESTION_TOPIC,
+  onSelectTopic,
   theme,
   equippedSkin,
   stageDispatch,
@@ -456,6 +468,7 @@ export function useMatchFlow({
   const stageDispatchRef = useRef(stageDispatch);
   const getStagePlaybackRef = useRef(getStagePlayback);
   const onSelectModeRef = useRef(onSelectMode);
+  const onSelectTopicRef = useRef(onSelectTopic);
   const onToastRef = useRef(onToast);
   const onSoundEventRef = useRef(onSoundEvent);
   const onMatchCompletedRef = useRef(onMatchCompleted);
@@ -480,6 +493,7 @@ export function useMatchFlow({
     stageDispatchRef.current = stageDispatch;
     getStagePlaybackRef.current = getStagePlayback;
     onSelectModeRef.current = onSelectMode;
+    onSelectTopicRef.current = onSelectTopic;
     onToastRef.current = onToast;
     onSoundEventRef.current = onSoundEvent;
     onMatchCompletedRef.current = onMatchCompleted;
@@ -633,8 +647,8 @@ export function useMatchFlow({
       dispatchUi({ type: "PREVIEW_ENDED", promptIndex });
       onSoundEventRef.current?.({ type: "kickoff_whistle" });
       const secondsLeft = Math.round(Math.max(0, nextAnswerDeadlinePerfMs - nowPerf) / 1000);
-      setAnnouncement(`Kick off. ${secondsLeft} seconds.`);
-
+      const topicLabel = getFocusedTopicLabel(engineRef.current.mode, engineRef.current.topic);
+      setAnnouncement(`Kick off. ${topicLabel ? `${topicLabel}. ` : ""}${secondsLeft} seconds.`);
     };
 
     const remaining = previewDeadlinePerfMs - getPerfNow();
@@ -1390,6 +1404,7 @@ export function useMatchFlow({
         matchId: match.matchId,
         mode: match.mode,
         theme,
+        topic: match.topic,
         prompts: match.prompts,
         totalPrompts: match.totalPrompts,
         equippedSkin: matchSkin,
@@ -1473,6 +1488,7 @@ export function useMatchFlow({
         matchId: match.matchId,
         mode: match.mode,
         theme,
+        topic: match.topic,
         prompts: match.prompts,
         totalPrompts: match.totalPrompts,
         equippedSkin: SKIN_ROSTER.find((skin) => skin.id === match.equippedSkinId) ?? equippedSkin,
@@ -1606,7 +1622,7 @@ export function useMatchFlow({
   );
 
   const startMatch = useCallback(
-    async (overrideMode?: GameMode) => {
+    async (overrideMode?: GameMode, topicOverride?: QuestionTopic) => {
       const { beat } = uiRef.current;
       if (kickoffRef.current || (beat !== "lobby" && beat !== "summary")) {
         return;
@@ -1625,6 +1641,7 @@ export function useMatchFlow({
         const created = await matchRepo.createMatch({
           mode: targetMode,
           theme,
+          ...(targetMode === "casual" ? { topic: topicOverride ?? casualTopic } : {}),
           equippedSkinId: equippedSkin?.id ?? null,
           ...(targetMode === "daily"
             ? {
@@ -1722,7 +1739,7 @@ export function useMatchFlow({
         }
       }
     },
-    [mode, theme, equippedSkin, matchRepo, enterMatch, resumeServerMatch]
+    [mode, casualTopic, theme, equippedSkin, matchRepo, enterMatch, resumeServerMatch]
   );
 
   // 7. Submit answer with retry backoff
@@ -2048,15 +2065,30 @@ export function useMatchFlow({
     quitToLobby();
   }, [quitToLobby]);
 
+  const [pickedReplay, setPickedReplay] = useState<{
+    readonly matchId: string | null;
+    readonly topic: QuestionTopic;
+  } | null>(null);
+  const replayTopic =
+    pickedReplay && pickedReplay.matchId === engine.matchId
+      ? pickedReplay.topic
+      : engine.summary?.topic ?? engine.topic ?? DEFAULT_QUESTION_TOPIC;
+
+  const selectReplayTopic = useCallback((topic: QuestionTopic) => {
+    setPickedReplay({ matchId: engineRef.current.matchId, topic });
+    onSelectTopicRef.current?.(topic);
+  }, []);
+
   const playAgainFromSummary = useCallback(() => {
     const currentMode = engineRef.current.mode;
     if (currentMode === "daily") {
       onSelectModeRef.current("casual");
-      void startMatch("casual");
+      // Not picked by the player, so it is the usual mix and the saved topic stays as it is.
+      void startMatch("casual", DEFAULT_QUESTION_TOPIC);
       return;
     }
-    void startMatch(currentMode);
-  }, [startMatch]);
+    void startMatch(currentMode, replayTopic);
+  }, [startMatch, replayTopic]);
 
   // 10. Share & Report
   const summaryShareText = useMemo(() => {
@@ -2187,6 +2219,8 @@ export function useMatchFlow({
       quitToLobby,
       switchModeFromSummary,
       playAgainFromSummary,
+      replayTopic,
+      selectReplayTopic,
       shareResult,
       shareCustomText,
       closeShareFallback,
@@ -2233,6 +2267,8 @@ export function useMatchFlow({
       quitToLobby,
       switchModeFromSummary,
       playAgainFromSummary,
+      replayTopic,
+      selectReplayTopic,
       shareResult,
       shareCustomText,
       closeShareFallback,

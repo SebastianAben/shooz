@@ -8,6 +8,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 
 export interface SheetProps {
@@ -18,12 +19,22 @@ export interface SheetProps {
   readonly wide?: boolean;
   readonly children: ReactNode;
   readonly subtitle?: string;
+  /** Gets the focus on opening, instead of the first control. */
+  readonly initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Sheet({ open, title, subtitle, onClose, wide = false, children }: SheetProps) {
+export function Sheet({
+  open,
+  title,
+  subtitle,
+  onClose,
+  wide = false,
+  initialFocusRef,
+  children,
+}: SheetProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -48,7 +59,11 @@ export function Sheet({ open, title, subtitle, onClose, wide = false, children }
         : null;
 
     const panel = panelRef.current;
-    if (panel) {
+    const initial = initialFocusRef?.current;
+    if (initial) {
+      // In a low window the chosen row may be below the fold: scroll to it.
+      initial.focus();
+    } else if (panel) {
       // Without an X the first control may be a text field, which would open the phone keyboard.
       const first = onCloseRef.current ? panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) : null;
       (first ?? panel).focus({ preventScroll: true });
@@ -66,7 +81,8 @@ export function Sheet({ open, title, subtitle, onClose, wide = false, children }
       if (event.key === "Tab" && panelRef.current) {
         const focusables = Array.from(
           panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-        );
+          // Radio rows that only the arrow keys reach are not stops for Tab.
+        ).filter((element) => element.tabIndex >= 0);
         if (focusables.length === 0) {
           event.preventDefault();
           return;
@@ -89,7 +105,7 @@ export function Sheet({ open, title, subtitle, onClose, wide = false, children }
       previousFocusRef.current?.focus({ preventScroll: true });
       previousFocusRef.current = null;
     };
-  }, [open]);
+  }, [open, initialFocusRef]);
 
   if (!open) {
     return null;

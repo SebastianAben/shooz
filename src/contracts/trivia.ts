@@ -3,6 +3,7 @@ import type {
   GoalAnimationId,
   GoalOutcome,
   GoalTier,
+  QuestionTopic,
   ThemeId,
 } from "./game";
 import type { RankedMatchResult } from "./ranked";
@@ -107,6 +108,8 @@ export interface MatchState {
   readonly matchId: string;
   readonly mode: GameMode;
   readonly theme: ThemeId;
+  /** Active Casual question topic; omitted for Daily and Ranked. */
+  readonly topic?: QuestionTopic;
   readonly phase: MatchPhase;
   readonly currentPromptIndex: number;
   readonly totalPrompts: number;
@@ -130,6 +133,8 @@ export interface MatchState {
 export interface MatchSummary {
   readonly matchId: string;
   readonly mode: GameMode;
+  /** Casual question topic played for this match; legacy summaries default to General. */
+  readonly topic?: QuestionTopic;
   readonly totalPrompts: number;
   readonly correctCount: number;
   readonly baseScore: number;

@@ -1,4 +1,9 @@
-import { getAnimationsForOutcome, MATCH_CONFIG } from "@/contracts/game";
+import {
+  DEFAULT_QUESTION_TOPIC,
+  getAnimationsForOutcome,
+  MATCH_CONFIG,
+  QUESTION_TOPIC_METADATA,
+} from "@/contracts/game";
 import type {
   CreateMatchInput,
   MatchRepository,
@@ -109,16 +114,33 @@ export function createLocalMatchRepository(
           ? input.dailyDateUtc ?? nowIso.slice(0, 10)
           : null;
 
-      const prompts =
+      const resolvedTopic =
+        input.mode === "casual"
+          ? input.topic ?? DEFAULT_QUESTION_TOPIC
+          : undefined;
+      const rawPrompts =
         input.mode === "daily" && dailyDateUtc
           ? await triviaRepo.getDailyPack(dailyDateUtc)
           : await triviaRepo.getRandomPack(input.mode, input.packId);
+      const targetEntity = resolvedTopic
+        ? QUESTION_TOPIC_METADATA[resolvedTopic].answerEntityType
+        : null;
+      const filteredPrompts = targetEntity
+        ? rawPrompts.filter(
+            (prompt) => (prompt.answerEntityType ?? prompt.category) === targetEntity
+          )
+        : rawPrompts;
+      const prompts =
+        filteredPrompts.length >= MATCH_CONFIG.promptsPerMatch
+          ? filteredPrompts.slice(0, MATCH_CONFIG.promptsPerMatch)
+          : rawPrompts;
 
       const matchId = generateLocalMatchId(input.mode);
       const state: MatchState = {
         matchId,
         mode: input.mode,
         theme: input.theme,
+        ...(resolvedTopic !== undefined ? { topic: resolvedTopic } : {}),
         phase: "preview",
         currentPromptIndex: 0,
         totalPrompts: prompts.length,
@@ -222,6 +244,7 @@ export function createLocalMatchRepository(
       const summary: MatchSummary = {
         matchId: existing.matchId,
         mode: existing.mode,
+        ...(existing.topic !== undefined ? { topic: existing.topic } : {}),
         totalPrompts: existing.totalPrompts,
         correctCount: results.filter((r) => r.isCorrect).length,
         baseScore: existing.baseScore,

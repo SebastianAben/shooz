@@ -18,10 +18,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  DEFAULT_QUESTION_TOPIC,
   GOAL_ANIMATIONS,
   type GameMode,
   type GoalAnimationId,
   type GoalOutcome,
+  type QuestionTopic,
   type ThemeId,
 } from "@/contracts/game";
 import type {
@@ -60,6 +62,7 @@ import {
   TopBar,
   useKeyboardSafeLayout,
   formatDailyEntryShareText,
+  getFocusedTopicLabel,
   summaryToDailyEntry,
   useMatchFlow,
   type MatchSoundEvent,
@@ -312,6 +315,7 @@ export function ShoozShell({
 
   const [activeTab, setActiveTab] = useState<PageId>("play");
   const [mode, setMode] = useState<GameMode>("casual");
+  const [casualTopic, setCasualTopic] = useState<QuestionTopic>(DEFAULT_QUESTION_TOPIC);
   const [selectedSkinId, setSelectedSkinId] = useState<string>(
     GACHA_ECONOMY.starterSkinId
   );
@@ -596,6 +600,14 @@ export function ShoozShell({
     [prefsRepo]
   );
 
+  const handleSelectTopic = useCallback(
+    (nextTopic: QuestionTopic) => {
+      setCasualTopic(nextTopic);
+      void prefsRepo.savePreferences({ lastCasualTopic: nextTopic });
+    },
+    [prefsRepo]
+  );
+
   const handleSoundEvent = useCallback(
     (event: MatchSoundEvent) => {
       if (prefsHydrated && !isMuted) {
@@ -710,6 +722,8 @@ export function ShoozShell({
     stageDispatch,
     getStagePlayback,
     onSelectMode: handleSelectMode,
+    casualTopic,
+    onSelectTopic: handleSelectTopic,
     onToast: showToast,
     onSoundEvent: handleSoundEvent,
     onMatchCompleted: handleMatchCompleted,
@@ -754,7 +768,8 @@ export function ShoozShell({
     setMode("casual");
     setDailyNotice(null);
     void prefsRepo.savePreferences({ lastMode: "casual" });
-    void flow.startMatch("casual");
+    // Not started from the Casual card, so it is the usual mix and the saved topic stays as it is.
+    void flow.startMatch("casual", DEFAULT_QUESTION_TOPIC);
   }, [prefsRepo, flow]);
 
   const handleShareDailyResult = useCallback(() => {
@@ -958,6 +973,7 @@ export function ShoozShell({
       if (prefs.lastMode) {
         setMode(prefs.lastMode);
       }
+      setCasualTopic(prefs.lastCasualTopic ?? DEFAULT_QUESTION_TOPIC);
     });
 
     return () => {
@@ -1249,7 +1265,9 @@ export function ShoozShell({
             upgraded={"upgradedFromTier" in banner && banner.upgradedFromTier !== undefined}
           />
         ) : null}
-        {shellMode === "match" && flow.ui.kickoffPlateVisible ? <KickOffPlate visible /> : null}
+        {shellMode === "match" && flow.ui.kickoffPlateVisible ? (
+          <KickOffPlate visible topicLabel={getFocusedTopicLabel(flow.engine.mode, flow.engine.topic)} />
+        ) : null}
         {shellMode === "lobby" && stageStrikerFits ? (
           <EquippedStrikerPlate
             skin={equippedSkin}
@@ -1270,6 +1288,7 @@ export function ShoozShell({
         match={(
           <MatchHud
             mode={flow.engine.mode}
+            topic={flow.engine.topic}
             promptIndex={flow.engine.currentPromptIndex}
             totalPrompts={flow.engine.totalPrompts}
             shots={flow.hudShots}
@@ -1406,6 +1425,8 @@ export function ShoozShell({
             flow={flow}
             selectedMode={mode}
             onSelectMode={handleSelectMode}
+            selectedTopic={casualTopic}
+            onSelectTopic={handleSelectTopic}
             equippedSkin={equippedSkin}
             shoozCoins={shoozCoins}
             dailyDateUtc={activeDailyDateUtc}
@@ -1556,6 +1577,7 @@ export function ShoozShell({
       <MatchMenuSheet
         open={flow.ui.menuOpen && !account.sheet}
         mode={flow.engine.mode}
+        topic={flow.engine.topic}
         clockRunning={clockRunning}
         shoozCoins={shoozCoins}
         theme={theme}

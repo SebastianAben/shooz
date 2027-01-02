@@ -11,6 +11,8 @@ export * from "./GoalPips";
 export * from "./HeatColumn";
 export * from "./ModeCard";
 export * from "./EquippedStrikerPlate";
+export * from "./topicLabel";
+export * from "./TopicPickerSheet";
 export * from "./PlayLobby";
 export * from "./MatchHud";
 export * from "./MatchMenuSheet";

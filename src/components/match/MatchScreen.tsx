@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
-import { MATCH_CONFIG, type GameMode } from "@/contracts/game";
+import { MATCH_CONFIG, type GameMode, type QuestionTopic } from "@/contracts/game";
 import type { DailyEntry } from "@/contracts/repositories";
 import type { SkinDefinition } from "@/contracts/skins";
 import type { LeaderboardId, MatchPlace } from "@/contracts/leaderboards";
@@ -28,6 +28,9 @@ export interface MatchScreenProps {
   readonly flow: MatchFlowController;
   readonly selectedMode: GameMode;
   readonly onSelectMode: (mode: GameMode) => void;
+  /** The saved Casual topic. Full Time has its own, which starts at the match just played. */
+  readonly selectedTopic?: QuestionTopic;
+  readonly onSelectTopic?: (topic: QuestionTopic) => void;
   readonly equippedSkin: SkinDefinition | null;
   readonly shoozCoins?: number;
   readonly dailyDateUtc?: string;
@@ -77,6 +80,8 @@ export function MatchScreen({
   flow,
   selectedMode,
   onSelectMode,
+  selectedTopic,
+  onSelectTopic,
   equippedSkin,
   shoozCoins,
   dailyDateUtc,
@@ -245,6 +250,8 @@ export function MatchScreen({
           <PlayLobby
             selectedMode={selectedMode}
             onSelectMode={onSelectMode}
+            selectedTopic={selectedTopic}
+            onSelectTopic={onSelectTopic}
             equippedSkin={equippedSkin}
             shoozCoins={shoozCoins}
             dailyDateUtc={dailyDateUtc}
@@ -392,6 +399,8 @@ export function MatchScreen({
               dailyStreak={dailySummaryStreak}
               onShare={() => void flow.shareResult()}
               onPlayAgain={flow.playAgainFromSummary}
+              selectedTopic={flow.replayTopic}
+              onSelectTopic={flow.selectReplayTopic}
               onPlayCasual={onPlayCasualFromDaily}
               place={matchPlace}
               rankedStatus={rankedStatus}

@@ -10,6 +10,74 @@ export type ThemeId = "matchday" | "christmas";
 
 export const THEME_IDS: readonly ThemeId[] = ["matchday", "christmas"] as const;
 
+export type QuestionTopic =
+  | "general"
+  | "club"
+  | "national_team"
+  | "player"
+  | "manager";
+
+export const QUESTION_TOPICS: readonly QuestionTopic[] = [
+  "general",
+  "club",
+  "national_team",
+  "player",
+  "manager",
+] as const;
+
+export const DEFAULT_QUESTION_TOPIC: QuestionTopic = "general";
+
+const QUESTION_TOPIC_SET = new Set<string>(QUESTION_TOPICS);
+
+export function isQuestionTopic(value: unknown): value is QuestionTopic {
+  return typeof value === "string" && QUESTION_TOPIC_SET.has(value);
+}
+
+export type FocusedTopicAnswerEntity = "club" | "country" | "player" | "manager";
+
+export interface QuestionTopicMetadata {
+  readonly id: QuestionTopic;
+  readonly label: string;
+  readonly description: string;
+  /** Strict `answerEntityType` required for focused topics; `null` for General. */
+  readonly answerEntityType: FocusedTopicAnswerEntity | null;
+}
+
+export const QUESTION_TOPIC_METADATA: Readonly<
+  Record<QuestionTopic, QuestionTopicMetadata>
+> = {
+  general: {
+    id: "general",
+    label: "General",
+    description: "A mix of everything.",
+    answerEntityType: null,
+  },
+  club: {
+    id: "club",
+    label: "Clubs",
+    description: "Leagues, cups and club football.",
+    answerEntityType: "club",
+  },
+  national_team: {
+    id: "national_team",
+    label: "National Teams",
+    description: "World Cups, EUROs and more.",
+    answerEntityType: "country",
+  },
+  player: {
+    id: "player",
+    label: "Players",
+    description: "Line-ups, scorers and transfers.",
+    answerEntityType: "player",
+  },
+  manager: {
+    id: "manager",
+    label: "Managers",
+    description: "The people in the dugout.",
+    answerEntityType: "manager",
+  },
+} as const;
+
 export type GoalTier =
   | "tap_in"
   | "inside_box"

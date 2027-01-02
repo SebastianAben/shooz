@@ -1,4 +1,10 @@
-import type { GameMode, GoalOutcome, GoalTier, ThemeId } from "./game";
+import type {
+  GameMode,
+  GoalOutcome,
+  GoalTier,
+  QuestionTopic,
+  ThemeId,
+} from "./game";
 import type {
   AnswerEvaluationResult,
   AnswerSubmission,
@@ -18,6 +24,8 @@ export interface UserPreferences {
   readonly equippedSkinId: string | null;
   readonly reducedMotion: boolean;
   readonly lastMode?: GameMode;
+  /** Last selected Casual Mode question topic. */
+  readonly lastCasualTopic?: QuestionTopic;
   /** The skin the player saves Jersey Shards for. */
   readonly goalSkinId?: string | null;
   readonly quickReveal?: boolean;
@@ -75,6 +83,7 @@ export interface TriviaRepository {
 export interface CreateMatchInput {
   readonly mode: GameMode;
   readonly theme: ThemeId;
+  readonly topic?: QuestionTopic;
   readonly equippedSkinId: string | null;
   readonly dailyDateUtc?: string | null;
   readonly clientDailyDateUtc?: string | null;

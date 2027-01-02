@@ -3,6 +3,7 @@
 import { Flag, Share2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { getDailyNumber } from "@/contracts/daily";
+import { DEFAULT_QUESTION_TOPIC, type QuestionTopic } from "@/contracts/game";
 import type { LeaderboardId, MatchPlace } from "@/contracts/leaderboards";
 import type { RankedStatus } from "@/contracts/ranked";
 import type { PostMatchRareExample } from "@/contracts/repositories";
@@ -16,6 +17,8 @@ import { ShotList } from "./ShotList";
 import { ShotStrip } from "./ShotStrip";
 import { StreakFlameIcon } from "./StreakFlameIcon";
 import { MATCH_UI_TIMING } from "./timing";
+import { getFocusedTopicLabel } from "./topicLabel";
+import { TopicTriggerButton } from "./TopicPickerSheet";
 
 export interface FullTimeDailyStreak {
   readonly current: number;
@@ -32,6 +35,9 @@ export interface FullTimeCardProps {
   readonly dailyStreak?: FullTimeDailyStreak | null;
   readonly onShare: () => void;
   readonly onPlayAgain: () => void;
+  /** What Play again asks about after a Casual match. */
+  readonly selectedTopic?: QuestionTopic;
+  readonly onSelectTopic?: (topic: QuestionTopic) => void;
   /** The own place on the leaderboard, once the server has answered. */
   readonly place?: MatchPlace | null;
   readonly onOpenLeaderboard?: (board: LeaderboardId) => void;
@@ -65,6 +71,8 @@ export function FullTimeCard({
   dailyStreak,
   onShare,
   onPlayAgain,
+  selectedTopic = summary.topic ?? DEFAULT_QUESTION_TOPIC,
+  onSelectTopic,
   onPlayCasual,
   place,
   onOpenLeaderboard,
@@ -74,6 +82,7 @@ export function FullTimeCard({
   headingRef,
 }: FullTimeCardProps) {
   const modeMeta = MODE_DISPLAY_META[summary.mode];
+  const topicLabel = getFocusedTopicLabel(summary.mode, summary.topic);
   const bestShotIndex = useMemo(() => findBestShotIndex(summary), [summary]);
   const [expandedIndex, setExpandedIndex] = useState<number>(bestShotIndex);
   const [displayedTotal, setDisplayedTotal] = useState<number>(() =>
@@ -166,13 +175,28 @@ export function FullTimeCard({
         )}`
       : null;
 
+  const playAgainButton = (
+    <button
+      ref={playAgainBtnRef}
+      type="button"
+      disabled={isWaiting}
+      onClick={rankedUsedUp && onPlayCasual ? onPlayCasual : onPlayAgain}
+      data-sfx="none"
+      data-testid="play-again-button"
+      className="btn btn-primary h-[52px] w-full lg:h-12"
+    >
+      <span className="btn-face px-2 text-base">{rankedUsedUp ? "Play Casual" : "Play again"}</span>
+    </button>
+  );
+
   return (
     <div
       data-testid="full-time-card"
       className="flex flex-col gap-4"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+      {/* On a small phone a topic on the chip needs its own line. */}
+      <div className={`flex items-center justify-between gap-2 border-b border-line pb-3 ${topicLabel ? "flex-wrap" : ""}`}>
         <div className="min-w-0">
           <h2
             ref={headingRef}
@@ -197,14 +221,15 @@ export function FullTimeCard({
             </span>
           ) : null}
           <span
-            className="notch-chip inline-flex border px-2 py-0.5 font-display text-display-1 uppercase"
+            data-testid="full-time-mode-chip"
+            className="notch-chip inline-flex border whitespace-nowrap px-2 py-0.5 font-display text-display-1 uppercase"
             style={{
               color: modeMeta.accentVar,
               borderColor: modeMeta.accentVar,
               backgroundColor: tintedChipBackground(modeMeta.accentVar),
             }}
           >
-            {modeMeta.chip}
+            {topicLabel ? `${modeMeta.chip} · ${topicLabel.toUpperCase()}` : modeMeta.chip}
           </span>
         </div>
       </div>
@@ -389,17 +414,18 @@ export function FullTimeCard({
           </>
         ) : (
           <>
-            <button
-              ref={playAgainBtnRef}
-              type="button"
-              disabled={isWaiting}
-              onClick={rankedUsedUp && onPlayCasual ? onPlayCasual : onPlayAgain}
-              data-sfx="none"
-              data-testid="play-again-button"
-              className="btn btn-primary h-[52px] w-full lg:h-12"
-            >
-              <span className="btn-face px-4 text-base">{rankedUsedUp ? "Play Casual" : "Play again"}</span>
-            </button>
+            {summary.mode === "casual" && onSelectTopic ? (
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2">
+                <TopicTriggerButton
+                  topic={selectedTopic}
+                  onSelectTopic={onSelectTopic}
+                  testId="fulltime-topic-button"
+                />
+                {playAgainButton}
+              </div>
+            ) : (
+              playAgainButton
+            )}
 
             <div className="grid grid-cols-2 gap-2">
               <button

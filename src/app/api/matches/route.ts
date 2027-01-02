@@ -1,5 +1,10 @@
 import type { NextRequest } from "next/server";
-import { THEME_IDS, type ThemeId } from "@/contracts/game";
+import {
+  THEME_IDS,
+  isQuestionTopic,
+  type QuestionTopic,
+  type ThemeId,
+} from "@/contracts/game";
 import {
   applyIdentityCookies,
   resolvePlayer,
@@ -69,6 +74,27 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
         );
       }
       theme = body.theme as ThemeId;
+    }
+
+    let topic: QuestionTopic | undefined;
+    if (body.topic !== undefined) {
+      if (!isQuestionTopic(body.topic)) {
+        throw new TriviaServiceError(
+          400,
+          "INVALID_TOPIC",
+          'topic must be one of "general", "club", "national_team", "player", or "manager".'
+        );
+      }
+      if (mode !== "casual" && body.topic !== "general") {
+        throw new TriviaServiceError(
+          400,
+          "TOPIC_NOT_ALLOWED",
+          "Question topics are only available in Casual Mode."
+        );
+      }
+      if (mode === "casual") {
+        topic = body.topic;
+      }
     }
 
     let equippedSkinId: string | null | undefined;
@@ -146,6 +172,7 @@ export const POST = withSameOrigin(async (request: NextRequest) => {
       getServerTriviaService().createMatch({
         mode,
         theme,
+        topic,
         equippedSkinId,
         dailyDateUtc,
         clientDailyDateUtc,

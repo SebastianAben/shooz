@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "verifiedAt": "2027-01-02",
   "entities": [
     {
@@ -5104,7 +5104,9 @@
     {
       "id": "manager-gerardo-martino",
       "canonicalName": "Gerardo Martino",
-      "aliases": [],
+      "aliases": [
+        "Tata Martino"
+      ],
       "category": "manager"
     },
     {
@@ -19454,6 +19456,1865 @@
       "canonicalName": "Zion Suzuki",
       "aliases": [],
       "category": "player"
+    },
+    {
+      "id": "country-azerbaijan",
+      "canonicalName": "Azerbaijan",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-east-germany",
+      "canonicalName": "East Germany",
+      "category": "country",
+      "aliases": [
+        "GDR",
+        "DDR",
+        "German Democratic Republic"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-great-britain",
+      "canonicalName": "Great Britain",
+      "category": "country",
+      "aliases": [
+        "Team GB",
+        "GB",
+        "United Kingdom",
+        "UK"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-guadeloupe",
+      "canonicalName": "Guadeloupe",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-guatemala",
+      "canonicalName": "Guatemala",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-haiti",
+      "canonicalName": "Haiti",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-honduras",
+      "canonicalName": "Honduras",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-hong-kong",
+      "canonicalName": "Hong Kong",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-india",
+      "canonicalName": "India",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-indonesia",
+      "canonicalName": "Indonesia",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-lebanon",
+      "canonicalName": "Lebanon",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-libya",
+      "canonicalName": "Libya",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-malaysia",
+      "canonicalName": "Malaysia",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-myanmar",
+      "canonicalName": "Myanmar",
+      "category": "country",
+      "aliases": [
+        "Burma"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-singapore",
+      "canonicalName": "Singapore",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-soviet-union",
+      "canonicalName": "Soviet Union",
+      "category": "country",
+      "aliases": [
+        "USSR",
+        "Union of Soviet Socialist Republics"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-thailand",
+      "canonicalName": "Thailand",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-trinidad-and-tobago",
+      "canonicalName": "Trinidad and Tobago",
+      "category": "country",
+      "aliases": [
+        "Trinidad & Tobago",
+        "Trinidad"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-united-arab-emirates",
+      "canonicalName": "United Arab Emirates",
+      "category": "country",
+      "aliases": [
+        "UAE"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-vietnam",
+      "canonicalName": "Vietnam",
+      "category": "country",
+      "aliases": [
+        "Viet Nam"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-yugoslavia",
+      "canonicalName": "Yugoslavia",
+      "category": "country",
+      "aliases": [
+        "SFR Yugoslavia"
+      ],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-curacao",
+      "canonicalName": "Curaçao",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "country-el-salvador",
+      "canonicalName": "El Salvador",
+      "category": "country",
+      "aliases": [],
+      "subtitle": "National team"
+    },
+    {
+      "id": "manager-alain-perrin",
+      "canonicalName": "Alain Perrin",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-alex-mcleish",
+      "canonicalName": "Alex McLeish",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-andre-villas-boas",
+      "canonicalName": "André Villas-Boas",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-andrea-pirlo",
+      "canonicalName": "Andrea Pirlo",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-antoine-kombouare",
+      "canonicalName": "Antoine Kombouaré",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-antonio-alvarez",
+      "canonicalName": "Antonio Álvarez",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-armin-veh",
+      "canonicalName": "Armin Veh",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-bernd-schuster",
+      "canonicalName": "Bernd Schuster",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-bob-gansler",
+      "canonicalName": "Bob Gansler",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-brian-schmetzer",
+      "canonicalName": "Brian Schmetzer",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-bruno-lage",
+      "canonicalName": "Bruno Lage",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-caleb-porter",
+      "canonicalName": "Caleb Porter",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-christophe-galtier",
+      "canonicalName": "Christophe Galtier",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-co-adriaanse",
+      "canonicalName": "Co Adriaanse",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-delio-rossi",
+      "canonicalName": "Delio Rossi",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-dieter-hecking",
+      "canonicalName": "Dieter Hecking",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-domenico-tedesco",
+      "canonicalName": "Domenico Tedesco",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-dominic-kinnear",
+      "canonicalName": "Dominic Kinnear",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-eddie-howe",
+      "canonicalName": "Eddie Howe",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-edin-terzic",
+      "canonicalName": "Edin Terzić",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-eric-gerets",
+      "canonicalName": "Eric Gerets",
+      "category": "manager",
+      "aliases": [
+        "Erik Gerets"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-felix-magath",
+      "canonicalName": "Felix Magath",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-francis-gillot",
+      "canonicalName": "Francis Gillot",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-frank-de-boer",
+      "canonicalName": "Frank de Boer",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-frank-yallop",
+      "canonicalName": "Frank Yallop",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-gary-smith",
+      "canonicalName": "Gary Smith",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-gennaro-gattuso",
+      "canonicalName": "Gennaro Gattuso",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-gerard-houllier",
+      "canonicalName": "Gérard Houllier",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-giovanni-trapattoni",
+      "canonicalName": "Giovanni Trapattoni",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-giovanni-van-bronckhorst",
+      "canonicalName": "Giovanni van Bronckhorst",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-graeme-souness",
+      "canonicalName": "Graeme Souness",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-greg-vanney",
+      "canonicalName": "Greg Vanney",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-gregorio-manzano",
+      "canonicalName": "Gregorio Manzano",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-guy-lacombe",
+      "canonicalName": "Guy Lacombe",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-guy-roux",
+      "canonicalName": "Guy Roux",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-hans-meyer",
+      "canonicalName": "Hans Meyer",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-huub-stevens",
+      "canonicalName": "Huub Stevens",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-imanol-alguacil",
+      "canonicalName": "Imanol Alguacil",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jacques-santini",
+      "canonicalName": "Jacques Santini",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jaime-pacheco",
+      "canonicalName": "Jaime Pacheco",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jason-kreis",
+      "canonicalName": "Jason Kreis",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jocelyn-gourvennec",
+      "canonicalName": "Jocelyn Gourvennec",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-juande-ramos",
+      "canonicalName": "Juande Ramos",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-julien-stephan",
+      "canonicalName": "Julien Stéphan",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ladislau-boloni",
+      "canonicalName": "Ladislau Bölöni",
+      "category": "manager",
+      "aliases": [
+        "László Bölöni"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-laurent-blanc",
+      "canonicalName": "Laurent Blanc",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-leonardo",
+      "canonicalName": "Leonardo",
+      "category": "manager",
+      "aliases": [
+        "Leonardo Araújo",
+        "Leonardo Nascimento de Araújo"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-leonardo-jardim",
+      "canonicalName": "Leonardo Jardim",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-llorenc-serra-ferrer",
+      "canonicalName": "Llorenç Serra Ferrer",
+      "category": "manager",
+      "aliases": [
+        "Lorenzo Serra Ferrer",
+        "Serra Ferrer"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-luis-costa",
+      "canonicalName": "Luis Costa",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-marcelino",
+      "canonicalName": "Marcelino",
+      "category": "manager",
+      "aliases": [
+        "Marcelino García Toral",
+        "Marcelino García"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-marco-rose",
+      "canonicalName": "Marco Rose",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-matthias-sammer",
+      "canonicalName": "Matthias Sammer",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-maurizio-sarri",
+      "canonicalName": "Maurizio Sarri",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-michael-laudrup",
+      "canonicalName": "Michael Laudrup",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-miguel-angel-lotina",
+      "canonicalName": "Miguel Ángel Lotina",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-niko-kovac",
+      "canonicalName": "Niko Kovač",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-oliver-glasner",
+      "canonicalName": "Oliver Glasner",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-peter-bosz",
+      "canonicalName": "Peter Bosz",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-peter-vermes",
+      "canonicalName": "Peter Vermes",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-philippe-montanier",
+      "canonicalName": "Philippe Montanier",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-phillip-cocu",
+      "canonicalName": "Phillip Cocu",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-pietro-carmignani",
+      "canonicalName": "Pietro Carmignani",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-piotr-nowak",
+      "canonicalName": "Piotr Nowak",
+      "category": "manager",
+      "aliases": [
+        "Peter Nowak"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ralf-rangnick",
+      "canonicalName": "Ralf Rangnick",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-raynald-denoueix",
+      "canonicalName": "Raynald Denoueix",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-remi-garde",
+      "canonicalName": "Rémi Garde",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-rene-girard",
+      "canonicalName": "René Girard",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ronny-deila",
+      "canonicalName": "Ronny Deila",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ruben-amorim",
+      "canonicalName": "Rúben Amorim",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-rui-borges",
+      "canonicalName": "Rui Borges",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-rui-vitoria",
+      "canonicalName": "Rui Vitória",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-sebastian-hoeness",
+      "canonicalName": "Sebastian Hoeneß",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-sef-vergoossen",
+      "canonicalName": "Sef Vergoossen",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-sigi-schmid",
+      "canonicalName": "Sigi Schmid",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-steve-cherundolo",
+      "canonicalName": "Steve Cherundolo",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-steve-mcclaren",
+      "canonicalName": "Steve McClaren",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-steve-sampson",
+      "canonicalName": "Steve Sampson",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-thomas-schaaf",
+      "canonicalName": "Thomas Schaaf",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-tito-vilanova",
+      "canonicalName": "Tito Vilanova",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-vahid-halilhodzic",
+      "canonicalName": "Vahid Halilhodžić",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-victor-munoz",
+      "canonicalName": "Víctor Muñoz",
+      "category": "manager",
+      "aliases": [
+        "Víctor Muñoz Manrique"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-victor-zvunka",
+      "canonicalName": "Victor Zvunka",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-vincent-kompany",
+      "canonicalName": "Vincent Kompany",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-vincenzo-italiano",
+      "canonicalName": "Vincenzo Italiano",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-vitor-pereira",
+      "canonicalName": "Vítor Pereira",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-walter-mazzarri",
+      "canonicalName": "Walter Mazzarri",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-wilfried-nancy",
+      "canonicalName": "Wilfried Nancy",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-yvon-pouliquen",
+      "canonicalName": "Yvon Pouliquen",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-julen-lopetegui",
+      "canonicalName": "Julen Lopetegui",
+      "category": "manager",
+      "aliases": [
+        "Lopetegui"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jose-luis-mendilibar",
+      "canonicalName": "José Luis Mendilibar",
+      "category": "manager",
+      "aliases": [
+        "Mendilibar"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-dick-advocaat",
+      "canonicalName": "Dick Advocaat",
+      "category": "manager",
+      "aliases": [
+        "Advocaat"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-mircea-lucescu",
+      "canonicalName": "Mircea Lucescu",
+      "category": "manager",
+      "aliases": [
+        "Lucescu"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-quique-sanchez-flores",
+      "canonicalName": "Quique Sánchez Flores",
+      "category": "manager",
+      "aliases": [
+        "Quique Flores"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-valery-gazzaev",
+      "canonicalName": "Valery Gazzaev",
+      "category": "manager",
+      "aliases": [
+        "Gazzaev",
+        "Valeri Gazzaev"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-johan-cruyff",
+      "canonicalName": "Johan Cruyff",
+      "category": "manager",
+      "aliases": [
+        "Cruyff",
+        "Cruijff",
+        "Johan Cruijff"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-bob-paisley",
+      "canonicalName": "Bob Paisley",
+      "category": "manager",
+      "aliases": [
+        "Paisley"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-brian-clough",
+      "canonicalName": "Brian Clough",
+      "category": "manager",
+      "aliases": [
+        "Clough"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-matt-busby",
+      "canonicalName": "Matt Busby",
+      "category": "manager",
+      "aliases": [
+        "Busby",
+        "Sir Matt Busby"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-arrigo-sacchi",
+      "canonicalName": "Arrigo Sacchi",
+      "category": "manager",
+      "aliases": [
+        "Sacchi"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jock-stein",
+      "canonicalName": "Jock Stein",
+      "category": "manager",
+      "aliases": [
+        "Stein"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-rinus-michels",
+      "canonicalName": "Rinus Michels",
+      "category": "manager",
+      "aliases": [
+        "Michels",
+        "Marinus Michels"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-helenio-herrera",
+      "canonicalName": "Helenio Herrera",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ernst-happel",
+      "canonicalName": "Ernst Happel",
+      "category": "manager",
+      "aliases": [
+        "Happel"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-miguel-munoz",
+      "canonicalName": "Miguel Muñoz",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-joe-fagan",
+      "canonicalName": "Joe Fagan",
+      "category": "manager",
+      "aliases": [
+        "Fagan"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-udo-lattek",
+      "canonicalName": "Udo Lattek",
+      "category": "manager",
+      "aliases": [
+        "Lattek"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-bela-guttmann",
+      "canonicalName": "Béla Guttmann",
+      "category": "manager",
+      "aliases": [
+        "Guttmann"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-nereo-rocco",
+      "canonicalName": "Nereo Rocco",
+      "category": "manager",
+      "aliases": [
+        "Rocco"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-artur-jorge-1946",
+      "canonicalName": "Artur Jorge (1946)",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Portugal · Manager (1946–2024)"
+    },
+    {
+      "id": "manager-artur-jorge-1972",
+      "canonicalName": "Artur Jorge (1972)",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Portugal · Manager (born 1972)"
+    },
+    {
+      "id": "manager-dettmar-cramer",
+      "canonicalName": "Dettmar Cramer",
+      "category": "manager",
+      "aliases": [
+        "Cramer"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-tony-barton",
+      "canonicalName": "Tony Barton",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-stefan-kovacs",
+      "canonicalName": "Ștefan Kovács",
+      "category": "manager",
+      "aliases": [
+        "István Kovács"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-emerich-jenei",
+      "canonicalName": "Emerich Jenei",
+      "category": "manager",
+      "aliases": [
+        "Jenei"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ljupko-petrovic",
+      "canonicalName": "Ljupko Petrović",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jose-villalonga",
+      "canonicalName": "José Villalonga",
+      "category": "manager",
+      "aliases": [
+        "Villalonga"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-luis-carniglia",
+      "canonicalName": "Luis Carniglia",
+      "category": "manager",
+      "aliases": [
+        "Carniglia"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-marcelo-gallardo",
+      "canonicalName": "Marcelo Gallardo",
+      "category": "manager",
+      "aliases": [
+        "Gallardo"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-carlos-bianchi",
+      "canonicalName": "Carlos Bianchi",
+      "category": "manager",
+      "aliases": [
+        "Bianchi"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-abel-ferreira",
+      "canonicalName": "Abel Ferreira",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-fernando-diniz",
+      "canonicalName": "Fernando Diniz",
+      "category": "manager",
+      "aliases": [
+        "Diniz"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-renato-gaucho",
+      "canonicalName": "Renato Gaúcho",
+      "category": "manager",
+      "aliases": [
+        "Renato Portaluppi"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-dorival-junior",
+      "canonicalName": "Dorival Júnior",
+      "category": "manager",
+      "aliases": [
+        "Dorival"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-miguel-angel-russo",
+      "canonicalName": "Miguel Ángel Russo",
+      "category": "manager",
+      "aliases": [
+        "Russo"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-cuca",
+      "canonicalName": "Cuca",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-muricy-ramalho",
+      "canonicalName": "Muricy Ramalho",
+      "category": "manager",
+      "aliases": [
+        "Muricy"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-edgardo-bauza",
+      "canonicalName": "Edgardo Bauza",
+      "category": "manager",
+      "aliases": [
+        "Bauza"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-abel-braga",
+      "canonicalName": "Abel Braga",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-paulo-autuori",
+      "canonicalName": "Paulo Autuori",
+      "category": "manager",
+      "aliases": [
+        "Autuori"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-reinaldo-rueda",
+      "canonicalName": "Reinaldo Rueda",
+      "category": "manager",
+      "aliases": [
+        "Rueda"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-nery-pumpido",
+      "canonicalName": "Nery Pumpido",
+      "category": "manager",
+      "aliases": [
+        "Pumpido"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-celso-roth",
+      "canonicalName": "Celso Roth",
+      "category": "manager",
+      "aliases": [
+        "Roth"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-luis-fernando-montoya",
+      "canonicalName": "Luis Fernando Montoya",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jorge-sampaoli",
+      "canonicalName": "Jorge Sampaoli",
+      "category": "manager",
+      "aliases": [
+        "Sampaoli"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-vanderlei-luxemburgo",
+      "canonicalName": "Vanderlei Luxemburgo",
+      "category": "manager",
+      "aliases": [
+        "Luxemburgo",
+        "Wanderley Luxemburgo"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-juan-antonio-pizzi",
+      "canonicalName": "Juan Antonio Pizzi",
+      "category": "manager",
+      "aliases": [
+        "Pizzi"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-alfio-basile",
+      "canonicalName": "Alfio Basile",
+      "category": "manager",
+      "aliases": [
+        "Basile",
+        "Coco Basile"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-francisco-maturana",
+      "canonicalName": "Francisco Maturana",
+      "category": "manager",
+      "aliases": [
+        "Maturana",
+        "Pacho Maturana"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-sebastiao-lazaroni",
+      "canonicalName": "Sebastião Lazaroni",
+      "category": "manager",
+      "aliases": [
+        "Lazaroni"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-hector-nunez",
+      "canonicalName": "Héctor Núñez",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-roberto-fleitas",
+      "canonicalName": "Roberto Fleitas",
+      "category": "manager",
+      "aliases": [
+        "Fleitas"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-djamel-belmadi",
+      "canonicalName": "Djamel Belmadi",
+      "category": "manager",
+      "aliases": [
+        "Belmadi"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-emerse-fae",
+      "canonicalName": "Emerse Faé",
+      "category": "manager",
+      "aliases": [
+        "Faé"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-hassan-shehata",
+      "canonicalName": "Hassan Shehata",
+      "category": "manager",
+      "aliases": [
+        "Shehata"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-hugo-broos",
+      "canonicalName": "Hugo Broos",
+      "category": "manager",
+      "aliases": [
+        "Broos"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-stephen-keshi",
+      "canonicalName": "Stephen Keshi",
+      "category": "manager",
+      "aliases": [
+        "Keshi"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-winfried-schafer",
+      "canonicalName": "Winfried Schäfer",
+      "category": "manager",
+      "aliases": [
+        "Winfried Schaefer"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-pierre-lechantre",
+      "canonicalName": "Pierre Lechantre",
+      "category": "manager",
+      "aliases": [
+        "Lechantre"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-zico",
+      "canonicalName": "Zico",
+      "category": "manager",
+      "aliases": [
+        "Arthur Antunes Coimbra"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-felix-sanchez",
+      "canonicalName": "Félix Sánchez",
+      "category": "manager",
+      "aliases": [
+        "Félix Sánchez Bas"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-alberto-zaccheroni",
+      "canonicalName": "Alberto Zaccheroni",
+      "category": "manager",
+      "aliases": [
+        "Zaccheroni"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-philippe-troussier",
+      "canonicalName": "Philippe Troussier",
+      "category": "manager",
+      "aliases": [
+        "Troussier"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-tintin-marquez",
+      "canonicalName": "Tintín Márquez",
+      "category": "manager",
+      "aliases": [
+        "Bartolomé Márquez",
+        "Márquez López"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jorvan-vieira",
+      "canonicalName": "Jorvan Vieira",
+      "category": "manager",
+      "aliases": [
+        "Jorvan"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-hans-ooft",
+      "canonicalName": "Hans Ooft",
+      "category": "manager",
+      "aliases": [
+        "Ooft",
+        "Marius Ooft"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-nelo-vingada",
+      "canonicalName": "Nelo Vingada",
+      "category": "manager",
+      "aliases": [
+        "Vingada"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-khalil-al-zayani",
+      "canonicalName": "Khalil Al-Zayani",
+      "category": "manager",
+      "aliases": [
+        "Al-Zayani"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-santiago-solari",
+      "canonicalName": "Santiago Solari",
+      "category": "manager",
+      "aliases": [
+        "Solari"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-oswaldo-de-oliveira",
+      "canonicalName": "Oswaldo de Oliveira",
+      "category": "manager",
+      "aliases": [
+        "Oswaldo Oliveira"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jill-ellis",
+      "canonicalName": "Jill Ellis",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-norio-sasaki",
+      "canonicalName": "Norio Sasaki",
+      "category": "manager",
+      "aliases": [
+        "Sasaki"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-silvia-neid",
+      "canonicalName": "Silvia Neid",
+      "category": "manager",
+      "aliases": [
+        "Neid"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-tony-dicicco",
+      "canonicalName": "Tony DiCicco",
+      "category": "manager",
+      "aliases": [
+        "DiCicco"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-anson-dorrance",
+      "canonicalName": "Anson Dorrance",
+      "category": "manager",
+      "aliases": [
+        "Dorrance"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-tina-theune",
+      "canonicalName": "Tina Theune",
+      "category": "manager",
+      "aliases": [
+        "Tina Theune-Meyer",
+        "Theune"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-even-pellerud",
+      "canonicalName": "Even Pellerud",
+      "category": "manager",
+      "aliases": [
+        "Pellerud"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-enzo-maresca",
+      "canonicalName": "Enzo Maresca",
+      "category": "manager",
+      "aliases": [
+        "Maresca"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-graham-potter",
+      "canonicalName": "Graham Potter",
+      "category": "manager",
+      "aliases": [
+        "Potter"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-avram-grant",
+      "canonicalName": "Avram Grant",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-gianluca-vialli",
+      "canonicalName": "Gianluca Vialli",
+      "category": "manager",
+      "aliases": [
+        "Vialli"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-juan-ramon-lopez-caro",
+      "canonicalName": "Juan Ramón López Caro",
+      "category": "manager",
+      "aliases": [
+        "López Caro"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-mariano-garcia-remon",
+      "canonicalName": "Mariano García Remón",
+      "category": "manager",
+      "aliases": [
+        "García Remón"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-radomir-antic",
+      "canonicalName": "Radomir Antić",
+      "category": "manager",
+      "aliases": [
+        "Antić"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-carles-rexach",
+      "canonicalName": "Carles Rexach",
+      "category": "manager",
+      "aliases": [
+        "Rexach",
+        "Charly Rexach"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-thiago-motta",
+      "canonicalName": "Thiago Motta",
+      "category": "manager",
+      "aliases": [
+        "Motta"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ciro-ferrara",
+      "canonicalName": "Ciro Ferrara",
+      "category": "manager",
+      "aliases": [
+        "Ferrara"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-luigi-delneri",
+      "canonicalName": "Luigi Delneri",
+      "category": "manager",
+      "aliases": [
+        "Delneri",
+        "Del Neri",
+        "Luigi Del Neri"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-marco-tardelli",
+      "canonicalName": "Marco Tardelli",
+      "category": "manager",
+      "aliases": [
+        "Tardelli"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-hector-cuper",
+      "canonicalName": "Héctor Cúper",
+      "category": "manager",
+      "aliases": [
+        "Cúper"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-andrea-stramaccioni",
+      "canonicalName": "Andrea Stramaccioni",
+      "category": "manager",
+      "aliases": [
+        "Stramaccioni"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-cesare-maldini",
+      "canonicalName": "Cesare Maldini",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-george-graham",
+      "canonicalName": "George Graham",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-glenn-hoddle",
+      "canonicalName": "Glenn Hoddle",
+      "category": "manager",
+      "aliases": [
+        "Hoddle"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-martin-jol",
+      "canonicalName": "Martin Jol",
+      "category": "manager",
+      "aliases": [
+        "Jol"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-tim-sherwood",
+      "canonicalName": "Tim Sherwood",
+      "category": "manager",
+      "aliases": [
+        "Sherwood"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-nuno-espirito-santo",
+      "canonicalName": "Nuno Espírito Santo",
+      "category": "manager",
+      "aliases": [
+        "Nuno"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-philippe-bergeroo",
+      "canonicalName": "Philippe Bergeroo",
+      "category": "manager",
+      "aliases": [
+        "Bergeroo"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-luis-fernandez",
+      "canonicalName": "Luis Fernandez",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-laurent-fournier",
+      "canonicalName": "Laurent Fournier",
+      "category": "manager",
+      "aliases": [
+        "Fournier"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-jurgen-rober",
+      "canonicalName": "Jürgen Röber",
+      "category": "manager",
+      "aliases": [
+        "Röber"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-thomas-doll",
+      "canonicalName": "Thomas Doll",
+      "category": "manager",
+      "aliases": [
+        "Doll"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-peter-stoger",
+      "canonicalName": "Peter Stöger",
+      "category": "manager",
+      "aliases": [
+        "Stöger"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-lucien-favre",
+      "canonicalName": "Lucien Favre",
+      "category": "manager",
+      "aliases": [
+        "Favre"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-don-revie",
+      "canonicalName": "Don Revie",
+      "category": "manager",
+      "aliases": [
+        "Revie"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-ron-greenwood",
+      "canonicalName": "Ron Greenwood",
+      "category": "manager",
+      "aliases": [
+        "Greenwood"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-graham-taylor",
+      "canonicalName": "Graham Taylor",
+      "category": "manager",
+      "aliases": [],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-kevin-keegan",
+      "canonicalName": "Kevin Keegan",
+      "category": "manager",
+      "aliases": [
+        "Keegan"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-azeglio-vicini",
+      "canonicalName": "Azeglio Vicini",
+      "category": "manager",
+      "aliases": [
+        "Vicini"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-dino-zoff",
+      "canonicalName": "Dino Zoff",
+      "category": "manager",
+      "aliases": [
+        "Zoff"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-roberto-donadoni",
+      "canonicalName": "Roberto Donadoni",
+      "category": "manager",
+      "aliases": [
+        "Donadoni"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-cesare-prandelli",
+      "canonicalName": "Cesare Prandelli",
+      "category": "manager",
+      "aliases": [
+        "Prandelli"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-gian-piero-ventura",
+      "canonicalName": "Gian Piero Ventura",
+      "category": "manager",
+      "aliases": [
+        "Giampiero Ventura",
+        "Ventura"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-eusebio-di-francesco",
+      "canonicalName": "Eusebio Di Francesco",
+      "category": "manager",
+      "aliases": [
+        "Di Francesco"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-oleg-blokhin",
+      "canonicalName": "Oleg Blokhin",
+      "category": "manager",
+      "aliases": [
+        "Oleh Blokhin",
+        "Blokhin"
+      ],
+      "subtitle": "Football manager"
+    },
+    {
+      "id": "manager-raymond-domenech",
+      "canonicalName": "Raymond Domenech",
+      "category": "manager",
+      "aliases": [
+        "Domenech"
+      ],
+      "subtitle": "Football manager"
     }
   ]
 }

@@ -451,10 +451,8 @@ describe("serverTriviaService", () => {
         { forfeit: true },
         matchClientId
       );
-      // Casual sends all 7 upfront -> 7 rareExamples; Ranked forfeited at prompt 0 -> only shown prompt 0
-      expect(Object.keys(completed.rareExamples)).toHaveLength(
-        mode === "ranked" ? 1 : 7
-      );
+      // D7: early forfeit only reveals rareExamples for prompts already played (prompt 0).
+      expect(Object.keys(completed.rareExamples)).toHaveLength(1);
       expect(completed.rareExamples[firstPrompt.id]).toEqual({
         canonicalName: shoozillion.canonicalName,
         tier: "half_field",

@@ -2,7 +2,12 @@
 
 import { Share2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { GAME_MODES, type GameMode } from "@/contracts/game";
+import {
+  DEFAULT_QUESTION_TOPIC,
+  GAME_MODES,
+  type GameMode,
+  type QuestionTopic,
+} from "@/contracts/game";
 import type { RankedStatus } from "@/contracts/ranked";
 import type { DailyEntry } from "@/contracts/repositories";
 import {
@@ -11,10 +16,14 @@ import {
 } from "@/contracts/skins";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { ModeCard, type DailyStreakDisplay } from "./ModeCard";
+import { TopicTriggerButton } from "./TopicPickerSheet";
 
 export interface PlayLobbyProps {
   readonly selectedMode: GameMode;
   readonly onSelectMode: (mode: GameMode) => void;
+  /** What a match from the Casual card asks about. */
+  readonly selectedTopic?: QuestionTopic;
+  readonly onSelectTopic?: (topic: QuestionTopic) => void;
   readonly equippedSkin: SkinDefinition | null;
   readonly shoozCoins?: number;
   readonly dailyDateUtc?: string;
@@ -41,6 +50,8 @@ export interface PlayLobbyProps {
 export function PlayLobby({
   selectedMode,
   onSelectMode,
+  selectedTopic = DEFAULT_QUESTION_TOPIC,
+  onSelectTopic,
   equippedSkin,
   shoozCoins,
   dailyDateUtc,
@@ -145,6 +156,30 @@ export function PlayLobby({
     onKickOff();
   };
 
+  const sharesRow = isSelectedDailyComplete || selectedMode === "casual";
+  const kickOffButton = (
+    <button
+      type="button"
+      disabled={isStarting}
+      aria-describedby={selectedTitleId}
+      onClick={handlePrimaryClick}
+      data-sfx="none"
+      data-testid="kick-off-button"
+      className="btn btn-primary h-[52px] w-full lg:h-12"
+    >
+      <span className={`btn-face ${sharesRow ? "px-2 text-sm sm:text-base" : "px-4 text-base"}`}>
+        {showWarmingUp ? (
+          <>
+            <ShoozIcon className="h-3.5 w-3.5 animate-spin" />
+            <span>Warming up…</span>
+          </>
+        ) : (
+          <span>{primaryCtaLabel}</span>
+        )}
+      </span>
+    </button>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
@@ -221,26 +256,7 @@ export function PlayLobby({
         ) : null}
         {isSelectedDailyComplete ? (
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={isStarting}
-              aria-describedby={selectedTitleId}
-              onClick={handlePrimaryClick}
-              data-sfx="none"
-              data-testid="kick-off-button"
-              className="btn btn-primary h-[52px] w-full lg:h-12"
-            >
-              <span className="btn-face px-3 text-sm sm:text-base">
-                {showWarmingUp ? (
-                  <>
-                    <ShoozIcon className="h-3.5 w-3.5 animate-spin" />
-                    <span>Warming up…</span>
-                  </>
-                ) : (
-                  <span>Play Casual</span>
-                )}
-              </span>
-            </button>
+            {kickOffButton}
             <button
               type="button"
               onClick={onShareDailyResult}
@@ -253,27 +269,18 @@ export function PlayLobby({
               </span>
             </button>
           </div>
+        ) : selectedMode === "casual" ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2">
+            <TopicTriggerButton
+              topic={selectedTopic}
+              onSelectTopic={(topic) => onSelectTopic?.(topic)}
+              disabled={isStarting}
+              testId="lobby-topic-button"
+            />
+            {kickOffButton}
+          </div>
         ) : (
-          <button
-            type="button"
-            disabled={isStarting}
-            aria-describedby={selectedTitleId}
-            onClick={handlePrimaryClick}
-            data-sfx="none"
-            data-testid="kick-off-button"
-            className="btn btn-primary h-[52px] w-full lg:h-12"
-          >
-            <span className="btn-face px-4 text-base">
-              {showWarmingUp ? (
-                <>
-                  <ShoozIcon className="h-3.5 w-3.5 animate-spin" />
-                  <span>Warming up…</span>
-                </>
-              ) : (
-                <span>{primaryCtaLabel}</span>
-              )}
-            </span>
-          </button>
+          kickOffButton
         )}
       </div>
     </div>

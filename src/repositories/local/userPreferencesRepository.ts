@@ -1,4 +1,10 @@
-import { GAME_MODES, THEME_IDS, type GameMode, type ThemeId } from "@/contracts/game";
+import {
+  GAME_MODES,
+  THEME_IDS,
+  isQuestionTopic,
+  type GameMode,
+  type ThemeId,
+} from "@/contracts/game";
 import type {
   UserPreferences,
   UserPreferencesPatch,
@@ -62,6 +68,9 @@ function sanitizePreferences(raw: unknown): UserPreferences {
         : DEFAULT_USER_PREFERENCES.reducedMotion,
     ...(isValidGameMode(candidate.lastMode)
       ? { lastMode: candidate.lastMode }
+      : {}),
+    ...(isQuestionTopic(candidate.lastCasualTopic)
+      ? { lastCasualTopic: candidate.lastCasualTopic }
       : {}),
     ...(typeof candidate.goalSkinId === "string" ? { goalSkinId: candidate.goalSkinId } : {}),
     ...(typeof candidate.quickReveal === "boolean" ? { quickReveal: candidate.quickReveal } : {}),

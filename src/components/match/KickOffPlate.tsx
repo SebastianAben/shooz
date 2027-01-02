@@ -2,9 +2,11 @@
 
 export interface KickOffPlateProps {
   readonly visible: boolean;
+  /** Second line, for a Casual match on one topic. */
+  readonly topicLabel?: string | null;
 }
 
-export function KickOffPlate({ visible }: KickOffPlateProps) {
+export function KickOffPlate({ visible, topicLabel }: KickOffPlateProps) {
   return (
     <div
       aria-hidden="true"
@@ -20,6 +22,14 @@ export function KickOffPlate({ visible }: KickOffPlateProps) {
         <span className="font-display wordmark-shadow text-display-2 text-gold uppercase">
           KICK OFF!
         </span>
+        {topicLabel ? (
+          <span
+            data-testid="kickoff-topic"
+            className="block font-display text-display-1 whitespace-nowrap text-fg uppercase"
+          >
+            {topicLabel.toUpperCase()}
+          </span>
+        ) : null}
       </div>
     </div>
   );

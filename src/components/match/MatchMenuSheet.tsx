@@ -1,8 +1,14 @@
 "use client";
 
-import { Music2, Snowflake, Volume2, VolumeX } from "lucide-react";
+import { ListChecks, Music2, Snowflake, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useState } from "react";
-import type { GameMode, ThemeId } from "@/contracts/game";
+import {
+  DEFAULT_QUESTION_TOPIC,
+  QUESTION_TOPIC_METADATA,
+  type GameMode,
+  type QuestionTopic,
+  type ThemeId,
+} from "@/contracts/game";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { Sheet } from "@/components/ui/Sheet";
 import type { MotionPreference } from "@/ui/theme";
@@ -10,6 +16,7 @@ import type { MotionPreference } from "@/ui/theme";
 export interface MatchMenuSheetProps {
   readonly open: boolean;
   readonly mode?: GameMode;
+  readonly topic?: QuestionTopic;
   readonly shoozCoins?: number;
   readonly clockRunning: boolean;
   readonly theme: ThemeId;
@@ -51,6 +58,7 @@ const MOTION_OPTIONS: readonly {
 export function MatchMenuSheet({
   open,
   mode = "casual",
+  topic = DEFAULT_QUESTION_TOPIC,
   clockRunning,
   shoozCoins,
   theme,
@@ -121,6 +129,21 @@ export function MatchMenuSheet({
               </span>
               <span className="tabular font-display text-display-1 text-coin">
                 {shoozCoins.toLocaleString("en-US")}
+              </span>
+            </div>
+          ) : null}
+
+          {mode === "casual" ? (
+            <div
+              data-testid="menu-topic-row"
+              className="flex items-center justify-between gap-3 rounded-control border border-line bg-raised px-3 py-2.5"
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold text-fg">
+                <ListChecks className="h-4 w-4 text-emerald" aria-hidden="true" />
+                <span>Topic</span>
+              </span>
+              <span className="text-sm font-semibold text-fg-secondary">
+                {QUESTION_TOPIC_METADATA[topic].label}
               </span>
             </div>
           ) : null}

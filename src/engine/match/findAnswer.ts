@@ -8,6 +8,7 @@ import { normalizeFootballText } from "./normalize";
 const SHARED_NAMES: Readonly<Record<string, readonly string[]>> = {
   ronaldo: ["Cristiano Ronaldo", "Ronaldo Nazário"].map(normalizeFootballText),
   jorginho: ["Jorginho", "Jorginho (Brazil)"].map(normalizeFootballText),
+  "artur jorge": ["Artur Jorge (1946)", "Artur Jorge (1972)"].map(normalizeFootballText),
 };
 
 interface MatchableAnswer {

@@ -4,15 +4,17 @@ import { Menu, Snowflake, Wind } from "lucide-react";
 import { memo } from "react";
 import { ShoozIcon } from "@/components/shell/ShoozIcon";
 import { SoundButton, type SoundState } from "@/components/shell/SoundButton";
-import type { GameMode, ThemeId } from "@/contracts/game";
+import type { GameMode, QuestionTopic, ThemeId } from "@/contracts/game";
 import type { MotionPreference } from "@/ui/theme";
 import { GOAL_TIER_TOKENS, tintedChipBackground } from "@/ui/tokens";
 import { HeatColumn } from "./HeatColumn";
 import { MODE_DISPLAY_META } from "./ModeCard";
+import { getFocusedTopicLabel } from "./topicLabel";
 import type { ShotEntry } from "./useMatchFlow";
 
 export interface MatchHudProps {
   readonly mode: GameMode;
+  readonly topic?: QuestionTopic;
   readonly promptIndex: number;
   readonly totalPrompts: number;
   readonly shots: readonly ShotEntry[];
@@ -54,6 +56,7 @@ function describeShot(entry: ShotEntry, index: number): string {
 
 export const MatchHud = memo(function MatchHud({
   mode,
+  topic,
   promptIndex,
   totalPrompts,
   shots,
@@ -72,6 +75,7 @@ export const MatchHud = memo(function MatchHud({
   onCycleMotion,
 }: MatchHudProps) {
   const modeMeta = MODE_DISPLAY_META[mode];
+  const topicLabel = getFocusedTopicLabel(mode, topic);
   const displayPromptNumber = Math.min(totalPrompts, promptIndex + 1);
 
   return (
@@ -103,6 +107,12 @@ export const MatchHud = memo(function MatchHud({
           }}
         >
           {modeMeta.chip}
+          {topicLabel ? (
+            // Below this width the bar has no room for it; the match menu says it there.
+            <span data-testid="hud-topic" className="hidden whitespace-pre min-[1280px]:inline">
+              {` · ${topicLabel.toUpperCase()}`}
+            </span>
+          ) : null}
         </span>
       </div>
 

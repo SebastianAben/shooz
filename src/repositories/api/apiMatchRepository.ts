@@ -1,4 +1,4 @@
-import type { GameMode, ThemeId } from "@/contracts/game";
+import type { GameMode, QuestionTopic, ThemeId } from "@/contracts/game";
 import type {
   CompleteMatchOptions,
   CreateMatchInput,
@@ -36,6 +36,7 @@ interface CreateMatchApiResponse {
   readonly matchId: string;
   readonly mode: GameMode;
   readonly theme: ThemeId;
+  readonly topic?: QuestionTopic;
   readonly equippedSkinId: string | null;
   readonly skinBonusActive: boolean;
   readonly prompts: readonly TriviaPromptPublic[];
@@ -117,6 +118,7 @@ export function createApiMatchRepository(
       matchId: started.matchId,
       mode: started.mode,
       theme: started.theme,
+      ...(started.topic !== undefined ? { topic: started.topic } : {}),
       phase: "preview",
       currentPromptIndex: started.currentPromptIndex,
       totalPrompts: started.totalPrompts,
@@ -169,6 +171,7 @@ export function createApiMatchRepository(
               body: JSON.stringify({
                 mode: input.mode,
                 theme: input.theme,
+                topic: input.mode === "casual" ? input.topic : undefined,
                 equippedSkinId: input.equippedSkinId,
                 clientDailyDateUtc: input.mode === "daily"
                   ? input.clientDailyDateUtc ?? input.dailyDateUtc

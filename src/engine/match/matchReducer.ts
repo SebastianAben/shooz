@@ -4,6 +4,7 @@ import {
   MATCH_CONFIG,
   type GameMode,
   type GoalAnimationId,
+  type QuestionTopic,
   type ThemeId,
 } from "@/contracts/game";
 import { isSkinBonusActive, type SkinDefinition } from "@/contracts/skins";
@@ -46,6 +47,7 @@ export interface MatchEngineState {
   readonly matchId: string | null;
   readonly mode: GameMode;
   readonly theme: ThemeId;
+  readonly topic?: QuestionTopic;
   readonly phase: MatchEnginePhase;
   readonly prompts: readonly TriviaPromptPublic[];
   readonly currentPromptIndex: number;
@@ -77,6 +79,7 @@ export interface MatchEngineState {
 export interface CreateInitialMatchStateOptions {
   readonly mode?: GameMode;
   readonly theme?: ThemeId;
+  readonly topic?: QuestionTopic;
   readonly equippedSkin?: SkinDefinition | null;
 }
 
@@ -86,6 +89,7 @@ export type MatchAction =
       readonly matchId: string;
       readonly mode: GameMode;
       readonly theme: ThemeId;
+      readonly topic?: QuestionTopic;
       readonly prompts: readonly TriviaPromptPublic[];
       readonly totalPrompts?: number;
       readonly equippedSkin: SkinDefinition | null;
@@ -145,6 +149,7 @@ export function createInitialMatchState(
     matchId: null,
     mode,
     theme,
+    ...(mode === "casual" ? { topic: options.topic ?? "general" } : {}),
     phase: "idle",
     prompts: [],
     currentPromptIndex: 0,
@@ -220,6 +225,7 @@ export function toContractMatchState(
     matchId: state.matchId,
     mode: state.mode,
     theme: state.theme,
+    ...(state.topic !== undefined ? { topic: state.topic } : {}),
     phase: toContractMatchPhase(state.phase),
     currentPromptIndex: state.currentPromptIndex,
     totalPrompts: state.totalPrompts,
@@ -261,6 +267,7 @@ function resetToIdle(state: MatchEngineState): MatchEngineState {
   const base = createInitialMatchState({
     mode: state.mode,
     theme: state.theme,
+    topic: state.topic,
     equippedSkin: state.equippedSkin,
   });
   return {
@@ -301,6 +308,9 @@ export function matchReducer(
         matchId: action.matchId,
         mode: action.mode,
         theme: action.theme,
+        ...(action.mode === "casual"
+          ? { topic: action.topic ?? action.summary?.topic ?? "general" }
+          : {}),
         phase: "preview",
         prompts: action.prompts,
         currentPromptIndex: action.currentPromptIndex ?? 0,
@@ -669,6 +679,9 @@ export function matchReducer(
       const summary: MatchSummary = {
         matchId: state.matchId ?? "",
         mode: state.mode,
+        ...(state.mode === "casual" && state.topic !== undefined
+          ? { topic: state.topic }
+          : {}),
         totalPrompts: state.totalPrompts,
         correctCount: state.results.filter((result) => result.isCorrect).length,
         baseScore: state.baseScore,

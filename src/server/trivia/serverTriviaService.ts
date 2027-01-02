@@ -16,13 +16,17 @@ import {
 } from "@/contracts/daily";
 import { GACHA_ECONOMY } from "@/contracts/gacha";
 import {
+  DEFAULT_QUESTION_TOPIC,
   GOAL_ANIMATIONS,
   GOAL_OUTCOME_BASE_POINTS,
   GOAL_TIER_BASE_POINTS,
   MATCH_CONFIG,
+  QUESTION_TOPIC_METADATA,
   THEME_IDS,
+  isQuestionTopic,
   type GameMode,
   type GoalAnimationId,
+  type QuestionTopic,
   type ThemeId,
 } from "@/contracts/game";
 import {
@@ -118,7 +122,7 @@ export const ABANDONED_MATCH_INACTIVITY_MS = 2 * 60 * 60 * 1000;
 const MAX_PRUNED_MATCH_IDS = 1_000;
 const PREVIEW_CLOCK_TOLERANCE_MS = 500;
 // Bump when the public shape or on-disk data changes across dev hot reloads.
-const SERVICE_VERSION = 18;
+const SERVICE_VERSION = 19;
 const TRIVIA_STORE_VERSION = 4;
 
 export interface StoredServerMatch {
@@ -126,6 +130,8 @@ export interface StoredServerMatch {
   readonly clientId: string | null;
   readonly mode: GameMode;
   readonly theme: ThemeId;
+  /** Active Casual question topic; undefined for Daily/Ranked and legacy matches. */
+  readonly topic?: QuestionTopic;
   readonly equippedSkinId: string | null;
   readonly skinBonusActive: boolean;
   readonly promptIds: readonly string[];
@@ -853,6 +859,7 @@ function computeCommunityPickPercentage(
 export interface CreateServerMatchInput {
   readonly mode: GameMode;
   readonly theme?: ThemeId;
+  readonly topic?: QuestionTopic;
   readonly equippedSkinId?: string | null;
   readonly dailyDateUtc?: string | null;
   readonly clientDailyDateUtc?: string | null;
@@ -867,6 +874,7 @@ export interface CreateServerMatchResponse {
   readonly matchId: string;
   readonly mode: GameMode;
   readonly theme: ThemeId;
+  readonly topic?: QuestionTopic;
   readonly equippedSkinId: string | null;
   readonly skinBonusActive: boolean;
   readonly prompts: readonly TriviaPromptPublic[];
@@ -1085,12 +1093,34 @@ export function createServerTriviaService(
     );
   }
 
+  function groupLongestUnseenFirst(
+    pool: readonly CuratedPromptRecord[],
+    seenAgeByPromptId: ReadonlyMap<string, number>
+  ): readonly (readonly CuratedPromptRecord[])[] {
+    if (pool.length === 0) {
+      return [];
+    }
+    const buckets = new Map<number, CuratedPromptRecord[]>();
+    for (const prompt of pool) {
+      const age = seenAgeByPromptId.get(prompt.id) ?? Number.POSITIVE_INFINITY;
+      let bucket = buckets.get(age);
+      if (!bucket) {
+        bucket = [];
+        buckets.set(age, bucket);
+      }
+      bucket.push(prompt);
+    }
+    const agesDesc = [...buckets.keys()].sort((a, b) => b - a);
+    return agesDesc.map((age) => shuffleWithRng(buckets.get(age)!, rng));
+  }
+
   async function selectPoolPrompts(
     mode: Exclude<GameMode, "daily">,
     theme: ThemeId,
     packId: string | undefined,
     clientId: string | null,
-    recentPromptIds: readonly string[] = []
+    recentPromptIds: readonly string[] = [],
+    topic: QuestionTopic = DEFAULT_QUESTION_TOPIC
   ): Promise<readonly CuratedPromptRecord[]> {
     const targetCount = Math.min(
       MATCH_CONFIG.promptsPerMatch,
@@ -1098,63 +1128,146 @@ export function createServerTriviaService(
     );
     const todayDailyIds = getTodayDailyPromptIds();
     const modePool = dataset.prompts.filter((p) => p.modePools.includes(mode));
-    const nonDailyModePool = modePool.filter((p) => !todayDailyIds.has(p.id));
-    const nonDailyAllPool = dataset.prompts.filter((p) => !todayDailyIds.has(p.id));
-    // Anti-spoiler invariant: exclude today's Daily prompts from Casual/Ranked whenever enough non-Daily prompts exist.
-    const effectivePool =
-      nonDailyModePool.length >= targetCount
-        ? nonDailyModePool
-        : nonDailyAllPool.length >= targetCount
-          ? nonDailyAllPool
-          : modePool.length >= targetCount
-            ? modePool
-            : dataset.prompts;
-    const history =
-      mode === "casual" && clientId
-        ? await store.listRecentPromptIds(clientId, "casual", 2)
-        : [];
-    const clientHistory = mode === "casual"
-      ? recentPromptIds.slice(0, 2 * MATCH_CONFIG.promptsPerMatch)
-      : [];
-    const excluded = new Set([...history, ...clientHistory]);
-    const lastMatch = new Set(
-      (history.length > 0 ? history : clientHistory).slice(0, MATCH_CONFIG.promptsPerMatch)
-    );
-    // Fill from the least recently played groups first, even when no group can fill the pack.
-    const fresh = effectivePool.filter((prompt) => !excluded.has(prompt.id));
-    const previous = effectivePool.filter(
-      (prompt) => excluded.has(prompt.id) && !lastMatch.has(prompt.id)
-    );
-    const latest = effectivePool.filter((prompt) => lastMatch.has(prompt.id));
+    const targetEntityType =
+      mode === "casual" ? QUESTION_TOPIC_METADATA[topic].answerEntityType : null;
 
-    const chosen: CuratedPromptRecord[] = [];
-    const normalizedPack = packId?.trim().toLowerCase();
-    for (const group of [fresh, previous, latest]) {
-      if (chosen.length >= targetCount) {
-        break;
+    let effectivePool: readonly CuratedPromptRecord[];
+    if (targetEntityType !== null) {
+      const topicPool = modePool.filter(
+        (p) => p.answerEntityType === targetEntityType
+      );
+      const nonDailyTopicPool = topicPool.filter((p) => !todayDailyIds.has(p.id));
+      if (nonDailyTopicPool.length < MATCH_CONFIG.promptsPerMatch) {
+        throw new TriviaServiceError(
+          409,
+          "TOPIC_UNAVAILABLE",
+          `Not enough ${QUESTION_TOPIC_METADATA[topic].label} questions are available right now.`
+        );
       }
-      const remainingCount = targetCount - chosen.length;
-      let preferred: CuratedPromptRecord[] = [];
-      if (normalizedPack) {
-        preferred = shuffleWithRng(group.filter(
-          (prompt) => prompt.packId.toLowerCase() === normalizedPack ||
-            (normalizedPack === "christmas" && isFestivePrompt(prompt))
-        ), rng).slice(0, remainingCount);
-      } else if (theme === "christmas") {
-        const festiveSlots = Math.max(0, FESTIVE_SLOTS - chosen.filter(isFestivePrompt).length);
-        preferred = shuffleWithRng(group.filter(isFestivePrompt), rng)
-          .slice(0, Math.min(festiveSlots, remainingCount));
-      }
-      const preferredIds = new Set(preferred.map(({ id }) => id));
-      const others = shuffleWithRng(group.filter(({ id }) => !preferredIds.has(id)), rng);
-      // In the winter theme a third festive question only fills a hole.
-      const rest = theme === "christmas" && !normalizedPack
-        ? [...others.filter((prompt) => !isFestivePrompt(prompt)), ...others.filter(isFestivePrompt)]
-        : others;
-      chosen.push(...preferred, ...rest.slice(0, remainingCount - preferred.length));
+      effectivePool = nonDailyTopicPool;
+    } else {
+      const nonDailyModePool = modePool.filter((p) => !todayDailyIds.has(p.id));
+      const nonDailyAllPool = dataset.prompts.filter((p) => !todayDailyIds.has(p.id));
+      // Anti-spoiler invariant: exclude today's Daily prompts from Casual/Ranked whenever enough non-Daily prompts exist.
+      effectivePool =
+        nonDailyModePool.length >= targetCount
+          ? nonDailyModePool
+          : nonDailyAllPool.length >= targetCount
+            ? nonDailyAllPool
+            : modePool.length >= targetCount
+              ? modePool
+              : dataset.prompts;
     }
 
-    // Shuffle final selection so festive prompts aren't always prompts 1..3
+    const serverHistory =
+      mode === "casual" && clientId
+        ? await store.listRecentPromptIds(
+            clientId,
+            "casual",
+            MAX_STORED_RECENT_MATCHES
+          )
+        : [];
+    const clientHistory =
+      mode === "casual"
+        ? recentPromptIds.slice(
+            0,
+            MAX_STORED_RECENT_MATCHES * MATCH_CONFIG.promptsPerMatch
+          )
+        : [];
+
+    // Build recency age map (0 = most recent match, larger = seen longer ago, absent = unseen).
+    // Authoritative server history takes precedence over client-supplied history.
+    const seenAgeByPromptId = new Map<string, number>();
+    for (let i = 0; i < serverHistory.length; i += 1) {
+      const id = serverHistory[i]!;
+      if (!seenAgeByPromptId.has(id)) {
+        seenAgeByPromptId.set(id, Math.floor(i / MATCH_CONFIG.promptsPerMatch));
+      }
+    }
+    const serverMatchOffset = Math.ceil(
+      serverHistory.length / MATCH_CONFIG.promptsPerMatch
+    );
+    for (let i = 0; i < clientHistory.length; i += 1) {
+      const id = clientHistory[i]!;
+      if (!seenAgeByPromptId.has(id)) {
+        seenAgeByPromptId.set(
+          id,
+          serverMatchOffset + Math.floor(i / MATCH_CONFIG.promptsPerMatch)
+        );
+      }
+    }
+
+    const normalizedPack = packId?.trim().toLowerCase();
+    const ageGroups = groupLongestUnseenFirst(effectivePool, seenAgeByPromptId);
+    const chosen: CuratedPromptRecord[] = [];
+
+    if (theme === "christmas" && targetEntityType !== null && !normalizedPack) {
+      // D6: Focused topics never reserve or force festive slots; matching festive prompts
+      // join naturally longest-unseen first, capped at 2 while non-festive prompts remain.
+      const deferredFestive: CuratedPromptRecord[] = [];
+      let festivePicked = 0;
+      for (const group of ageGroups) {
+        if (chosen.length >= targetCount) break;
+        for (const prompt of group) {
+          if (chosen.length >= targetCount) break;
+          if (isFestivePrompt(prompt)) {
+            if (festivePicked < FESTIVE_SLOTS) {
+              chosen.push(prompt);
+              festivePicked += 1;
+            } else {
+              deferredFestive.push(prompt);
+            }
+          } else {
+            chosen.push(prompt);
+          }
+        }
+      }
+      if (chosen.length < targetCount) {
+        chosen.push(...deferredFestive.slice(0, targetCount - chosen.length));
+      }
+    } else {
+      // Walk longest-unseen age groups first; freshness takes precedence over festive priority.
+      for (const group of ageGroups) {
+        if (chosen.length >= targetCount) {
+          break;
+        }
+        const remainingCount = targetCount - chosen.length;
+        let preferred: CuratedPromptRecord[] = [];
+        if (normalizedPack) {
+          preferred = group
+            .filter(
+              (prompt) =>
+                prompt.packId.toLowerCase() === normalizedPack ||
+                (normalizedPack === "christmas" && isFestivePrompt(prompt))
+            )
+            .slice(0, remainingCount);
+        } else if (theme === "christmas") {
+          const festiveSlots = Math.max(
+            0,
+            FESTIVE_SLOTS - chosen.filter(isFestivePrompt).length
+          );
+          preferred = group
+            .filter(isFestivePrompt)
+            .slice(0, Math.min(festiveSlots, remainingCount));
+        }
+        const preferredIds = new Set(preferred.map(({ id }) => id));
+        const others = group.filter(({ id }) => !preferredIds.has(id));
+        // In the winter theme a third festive question only fills a hole.
+        const rest =
+          theme === "christmas" && !normalizedPack
+            ? [
+                ...others.filter((prompt) => !isFestivePrompt(prompt)),
+                ...others.filter(isFestivePrompt),
+              ]
+            : others;
+        chosen.push(
+          ...preferred,
+          ...rest.slice(0, remainingCount - preferred.length)
+        );
+      }
+    }
+
+    // Shuffle final selection so festive prompts aren't always prompts 1..2
     return shuffleWithRng(chosen, rng);
   }
 
@@ -1212,11 +1325,11 @@ export function createServerTriviaService(
   }
 
   function getShownPromptCount(match: StoredServerMatch): number {
-    if (!isOnePromptAtATime(match.mode)) {
-      return match.promptIds.length;
-    }
     if (match.completedAtIso !== null && typeof match.shownPromptCount === "number") {
       return Math.min(match.promptIds.length, Math.max(0, match.shownPromptCount));
+    }
+    if (!isOnePromptAtATime(match.mode)) {
+      return match.promptIds.length;
     }
     return Math.min(
       match.promptIds.length,
@@ -1429,7 +1542,10 @@ export function createServerTriviaService(
       };
     }
 
-    const shownPromptCount = getShownPromptCount(match);
+    const shownPromptCount =
+      forfeit && !isOnePromptAtATime(match.mode)
+        ? Math.min(match.promptIds.length, match.results.length)
+        : getShownPromptCount(match);
     // Rule: a match where the player never submitted an answer then quits = forfeit without answers (0 coins, no streak).
     const hasSubmittedAnswer =
       match.playerSubmittedAnswer ?? match.results.some((r) => !r.timedOut);
@@ -1501,6 +1617,9 @@ export function createServerTriviaService(
     const summary: MatchSummary = {
       matchId: match.matchId,
       mode: match.mode,
+      ...(match.mode === "casual" && match.topic !== undefined
+        ? { topic: match.topic }
+        : {}),
       totalPrompts: match.promptIds.length,
       correctCount: results.filter((r) => r.isCorrect).length,
       baseScore: match.baseScore,
@@ -1723,6 +1842,9 @@ export function createServerTriviaService(
       matchId: match.matchId,
       mode: match.mode,
       theme: match.theme,
+      ...(match.mode === "casual" && match.topic !== undefined
+        ? { topic: match.topic }
+        : {}),
       equippedSkinId: match.equippedSkinId,
       skinBonusActive: match.skinBonusActive,
       prompts: state.prompts,
@@ -1796,6 +1918,9 @@ export function createServerTriviaService(
       matchId: match.matchId,
       mode: match.mode,
       theme: match.theme,
+      ...(match.mode === "casual" && match.topic !== undefined
+        ? { topic: match.topic }
+        : {}),
       phase,
       currentPromptIndex: match.currentPromptIndex,
       totalPrompts: match.promptIds.length,
@@ -1946,6 +2071,27 @@ export function createServerTriviaService(
           `Unsupported theme "${String(theme)}".`
         );
       }
+
+      if (input.topic !== undefined) {
+        if (!isQuestionTopic(input.topic)) {
+          throw new TriviaServiceError(
+            400,
+            "INVALID_TOPIC",
+            `Unsupported topic "${String(input.topic)}".`
+          );
+        }
+        if (input.mode !== "casual" && input.topic !== DEFAULT_QUESTION_TOPIC) {
+          throw new TriviaServiceError(
+            400,
+            "TOPIC_NOT_ALLOWED",
+            "Question topics are only available in Casual Mode."
+          );
+        }
+      }
+      const topic: QuestionTopic | undefined =
+        input.mode === "casual"
+          ? input.topic ?? DEFAULT_QUESTION_TOPIC
+          : undefined;
 
       const nowMs = now();
       const clientId = parseOptionalClientId(
@@ -2131,7 +2277,8 @@ export function createServerTriviaService(
               theme,
               input.packId,
               clientId,
-              input.recentPromptIds
+              input.recentPromptIds,
+              topic ?? DEFAULT_QUESTION_TOPIC
             );
 
       if (selectedPrompts.length === 0) {
@@ -2179,6 +2326,7 @@ export function createServerTriviaService(
         clientId,
         mode: input.mode,
         theme,
+        ...(topic !== undefined ? { topic } : {}),
         equippedSkinId,
         skinBonusActive,
         promptIds: selectedPrompts.map((p) => p.id),
@@ -2760,9 +2908,10 @@ export function createServerTriviaService(
         return await finishMatchInTx(tx, match, nowMs, forceForfeit);
       });
 
-      const examplePromptIds = isOnePromptAtATime(completed.mode)
-        ? completed.promptIds.slice(0, completed.shownPromptCount)
-        : completed.promptIds;
+      const examplePromptIds = completed.promptIds.slice(
+        0,
+        completed.shownPromptCount
+      );
       const rareExamples = await getPostMatchRareExamples(
         completed.mode,
         examplePromptIds

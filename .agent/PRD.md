@@ -170,7 +170,7 @@ Semua skin dibangun di atas **Modular Layered 64-Bit Sprite Rig** (layer tubuh/a
 
 ### 6.1 Game Modes
 1. **Daily Challenge:** 1 paket global berisi 7 prompt yang sama setiap hari (reset 00:00 UTC). Fair (tanpa bonus skin), mencatat **Daily Streak**, masuk ke **Daily Leaderboard**.
-2. **Casual Mode:** Replayable tanpa batas harian (acak / paket bertema). **Bonus Skin Rarity AKTIF** dan ditampilkan terpisah (`Base Score + Skin Bonus`).
+2. **Casual Mode:** Replayable tanpa batas harian dengan pemilih topik pertanyaan (**General**, **Clubs**, **National Teams**, **Players**, **Managers** — terpetakan ketat menurut `answerEntityType`; anti-repeat *longest-unseen first* lintas topik; keputusan pemilik D1–D10, 2 Januari 2027, rincian di `docs/casual-topics-spec.md`). **Bonus Skin Rarity AKTIF** dan ditampilkan terpisah (`Base Score + Skin Bonus`).
 3. **Ranked Mode:** Kompetitif murni; pemain **tetap bisa memakai skin apa pun sebagai kosmetik**, tetapi **0 bonus gameplay/skor**. Validasi timer & skor dilakukan di server. Wajib login, 15 match per minggu, 5 skor terbaik dijumlahkan menjadi skor mingguan, dan rating divisi berubah setelah setiap match (keputusan pemilik 29 Desember 2026; rincian di `docs/pb11-ranked-spec.md`). Memiliki divisi (*Sunday League* → *Amateur* → *Semi-Pro* → *Pro* → *World Class* → *Shooz Legend*) dan **reset leaderboard setiap minggu** (Senin 00:00 UTC) beserta reward badge & *Gacha Tickets*.
 
 ### 6.2 Leaderboard

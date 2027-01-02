@@ -51,6 +51,7 @@ export default function PrivacyPage() {
           <ul className={LIST}>
             <li>They keep you signed in, remember your guest number and your sound, theme and motion settings, and keep a copy of your last balance and results.</li>
             <li>There are no advertising or tracking cookies.</li>
+            <li>Cloudflare also counts visits for us: the page, the site you came from, country, browser and loading speed. It uses no cookies for this.</li>
           </ul>
         </Part>
 

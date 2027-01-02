@@ -507,7 +507,9 @@ export function AnswerCombobox({
             value={value}
             maxLength={MATCH_CONFIG.maxAnswerLength}
             placeholder={isLocked ? "Get ready…" : "Type a name…"}
-            readOnly={!isInteractive}
+            // Not while locked: a phone opens no keyboard for a read-only box, and would keep it closed
+            // after the question opens. What is typed too early is dropped above.
+            readOnly={!isInteractive && !isLocked}
             onBeforeInput={handleBeforeInput}
             onChange={(e) => handleInputChange(e.target.value)}
             onCompositionEnd={handleCompositionEnd}

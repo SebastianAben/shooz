@@ -290,7 +290,7 @@ it("keeps keys out of the match while a question about the account lies over it"
   await screen.findByRole("button", { name: "Your profile: Nutmeg_77" });
   fireEvent.click(screen.getByTestId("kick-off-button"));
   const input = (await screen.findByRole("combobox", {}, { timeout: 8000 })) as HTMLInputElement;
-  await waitFor(() => expect(input.disabled || input.readOnly).toBe(false), { timeout: 8000 });
+  await waitFor(() => expect(input.getAttribute("aria-disabled")).toBeNull(), { timeout: 8000 });
   input.blur();
   act(() => emitIdentityEvent({ code: "PLAYER_CHANGED" }));
   await screen.findByRole("dialog");

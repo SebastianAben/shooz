@@ -159,3 +159,41 @@ it("a wallet answer from before an equip does not take the new skin off", async 
   expect(screen.getByTestId("skin-card-skin-samba-star").getAttribute("aria-pressed")).toBe("true");
   expect(repo.getWallet.mock.calls.length).toBeGreaterThanOrEqual(3);
 });
+
+// iPhones open no keyboard for a read-only box, and a second tap on the box that already has the focus
+// does not open it either (docs/pb02-match-ui-spec.md, "Input, locked").
+describe("the answer box while the question is still locked", () => {
+  const box = (substate: "locked" | "ready" | "submitting", onChange = vi.fn()) => (
+    <AnswerCombobox substate={substate} value="" onChange={onChange} suggestions={[]} placement="above-card"
+      maxVisibleRows={3} onSubmitSuggestion={vi.fn()} onSubmitRaw={vi.fn()} inputRef={createRef()} />
+  );
+
+  it("can take the focus and the keyboard, and keeps both when the question opens", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(box("locked", onChange));
+    const input = screen.getByRole("combobox") as HTMLInputElement;
+    input.focus();
+    expect(input.readOnly).toBe(false);
+    expect(input.disabled).toBe(false);
+
+    rerender(box("ready", onChange));
+    expect(screen.getByRole("combobox")).toBe(input);
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "Put" } });
+    expect(onChange).toHaveBeenLastCalledWith("Put");
+  });
+
+  it("drops what is typed before the question opens", () => {
+    const onChange = vi.fn();
+    render(box("locked", onChange));
+    const input = screen.getByRole("combobox") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "Put" } });
+    expect(onChange.mock.calls.every(([value]) => value === "")).toBe(true);
+    expect(input.value).toBe("");
+  });
+
+  it("cannot be changed once the answer is sent", () => {
+    render(box("submitting"));
+    expect((screen.getByRole("combobox") as HTMLInputElement).readOnly).toBe(true);
+  });
+});

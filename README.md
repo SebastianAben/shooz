@@ -2,7 +2,7 @@
 
 Shooz is a football trivia game you play in the browser, on a phone or a computer. Every question has many right answers, and the rarer yours is, the better the goal you score.
 
-The game's address is https://shooz.albern.space. It is not open yet.
+Play it at https://shooz.albern.space
 
 ![The goalkeeper catches a burning ball that was shot from the halfway line](docs/readme/goal.png)
 

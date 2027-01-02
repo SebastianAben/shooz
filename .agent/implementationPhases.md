@@ -215,7 +215,7 @@ Syarat sebuah PBI berstatus `done`:
 - **Deliverable:** *Christmas Limited Banner* (*Santa Bear #25*, *Festive Red Devil*, *Winter Liver Bird*, *Snowman Goalkeeper*) dan paket prompt trivia bertema Natal (*Boxing Day Classics*, *Snow Match Legends*).
 
 ### `PB16` — Cross-Browser QA, Performance Audit & Production Readiness
-- **Status:** `in_progress` — 31 Desember 2026: audit, perbaikan, dan bahan rilis selesai (`docs/pb16-release-audit.md`, `docs/pb16-release-runbook.md`). `F01`, `F03`–`F08` terverifikasi di Chrome dan WebKit; 60 FPS untuk `F02` belum terbukti di HP. Bug hunt Phase 4 dengan tiga agent selesai, termasuk tiga perubahan gambar dan durasi yang disetujui pemilik (handoff §0ag). Menunggu pemilik: uji HP fisik dan Safari asli, Google client.
+- **Status:** `in_progress` — 31 Desember 2026: audit, perbaikan, dan bahan rilis selesai (`docs/pb16-release-audit.md`, `docs/pb16-release-runbook.md`). `F01`, `F03`–`F08` terverifikasi di Chrome dan WebKit; 60 FPS untuk `F02` belum terbukti di HP. Bug hunt Phase 4 dengan tiga agent selesai, termasuk tiga perubahan gambar dan durasi yang disetujui pemilik (handoff §0ag). 2 Januari 2027: situs tes dan situs pemain online di server rumah (handoff §0ai). Menunggu pemilik: uji HP fisik dan Safari asli, login Google penuh.
 - **Dependency:** `PB01`–`PB15`
 - **Skill Prioritas:** `animation-performance`, `systematic-debugging`, `chrome-browser`, `test-driven-development`.
 - **Deliverable:** Audit 60 FPS di mobile Safari/Chrome & desktop, verifikasi seluruh acceptance criteria `F01`–`F08`, pengecekan security & anti-cheat, dan kesiapan deploy web produksi.

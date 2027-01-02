@@ -1,6 +1,6 @@
 # PB16: releasing Shooz on the home server
 
-> Status on 31 December 2026: prepared and tried on a Mac with Docker, **never run on the home server**. Every step on the server, in Cloudflare, in Nginx Proxy Manager, or in Google needs the owner's permission.
+> Status on 2 January 2027: both sites run on the home server, first release `release-20270102-1`. Every further step on the server, in Cloudflare, in Nginx Proxy Manager, or in Google needs the owner's permission.
 
 ```text
 player -> Cloudflare -> tunnel -> Nginx Proxy Manager -> 172.17.0.1:4400 -> app -> db (PostgreSQL 17)
@@ -49,7 +49,7 @@ openssl rand -hex 32   # once for POSTGRES_PASSWORD, once more for BETTER_AUTH_S
 
 Fill in `.env.server`. Check that the ports are free: `ss -ltn | grep -E '440[01]'`.
 
-**GitHub runner:** install a runner for `shooz-private` with the label `shooz-server`, as a user that may use Docker, and set the two variables above to the folders. Without `SHOOZ_TEST_DIR` the test site step is skipped. Moving to another server means: a runner there, and the variables.
+**GitHub runner:** install a runner for `shooz-private` with the label `shooz-server`, as a user that may use Docker (here a user service without sudo: `systemctl --user status actions-runner-shooz`), and set the two variables above to the folders. Without `SHOOZ_TEST_DIR` the test site step is skipped. Moving to another server means: a runner there, and the variables.
 
 **Test site only for the owner:** a Cloudflare Access rule on `shooz-test.albern.space` that lets in only the owner's email.
 
